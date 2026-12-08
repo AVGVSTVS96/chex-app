@@ -109,7 +109,7 @@ test("a day is named Today, Yesterday or by its date", () => {
   assert.equal(dayLabel(new Date(2026, 11, 2, 9, 0).toISOString(), now), "Dec 2");
 });
 
-test("Tasks leaves out a call that said nothing and ran no agent", () => {
+test("Tasks leaves out a session that said nothing and ran no agent", () => {
   const { tasks } = TaskList.parse(answers["/tasks"]);
 
   assert.deepEqual(
