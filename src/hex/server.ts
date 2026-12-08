@@ -33,7 +33,7 @@ export const SERVERS: readonly [Server, ...Server[]] = [
   },
   {
     id: "fresh",
-    label: "fresh",
+    label: "chex",
     url: Address.parse(process.env.EXPO_PUBLIC_HEX_FRESH_URL),
     token: Address.parse(process.env.EXPO_PUBLIC_HEX_FRESH_TOKEN),
     tasks: "sessions",
@@ -49,10 +49,11 @@ export const offered = ([first, ...rest]: readonly [Server, ...Server[]]): [
   ...Server[],
 ] => [first, ...rest.filter(({ url, token }) => set(url) && set(token))];
 
-const DEFAULT = "hex-next";
+const PREFERRED = ["fresh", "hex-next"];
 
 export const chosen = (servers: readonly [Server, ...Server[]], saved: string) =>
-  servers.find(({ id }) => id === saved) ?? servers.find(({ id }) => id === DEFAULT) ?? servers[0];
+  [saved, ...PREFERRED].map((want) => servers.find(({ id }) => id === want)).find(Boolean) ??
+  servers[0];
 
 export interface Kept {
   exists: boolean;

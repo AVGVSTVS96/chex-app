@@ -211,6 +211,16 @@ const next: Server = {
   reach: "Check your connection",
 };
 
+const fresh: Server = {
+  id: "fresh",
+  label: "chex",
+  url: "https://fresh.example",
+  token: "fresh",
+  tasks: "sessions",
+  kept: "fresh:",
+  reach: "Check your connection",
+};
+
 const kept = (text?: string): Kept & { text: string | undefined } => ({
   text,
   get exists() {
@@ -224,7 +234,16 @@ const kept = (text?: string): Kept & { text: string | undefined } => ({
   },
 });
 
-test("the app calls hex-next until hex is picked, and hex-next again once it's picked back", () => {
+test("the app calls chex until another is picked, and chex again once it's picked back", () => {
+  const servers = offered([old, next, fresh]);
+  assert.equal(chosen(servers, savedIn(kept())), fresh);
+  assert.equal(chosen(servers, savedIn(kept("hex-next\n"))), next);
+  assert.equal(chosen(servers, savedIn(kept("hex"))), old);
+  assert.equal(chosen(servers, savedIn(kept("fresh"))), fresh);
+  assert.equal(chosen(servers, savedIn(kept("gone"))), fresh);
+});
+
+test("a build without chex calls hex-next until hex is picked, and hex-next again once it's picked back", () => {
   const servers = offered([old, next]);
   assert.equal(chosen(servers, savedIn(kept())), next);
   assert.equal(chosen(servers, savedIn(kept("hex\n"))), old);
