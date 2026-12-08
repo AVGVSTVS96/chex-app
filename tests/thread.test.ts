@@ -91,14 +91,14 @@ test("a folded line says how long the work took and counts its steps and agents"
 
   assert.ok(work);
   assert.equal(workSpan(work), 230_000);
-  assert.equal(workWords(work, "4 min"), "Worked · 4 min · 3 steps · 1 agent");
+  assert.equal(workWords(work, "4 min"), "Worked 4 min · 3 steps · 1 agent");
 });
 
 test("live work reads as working", () => {
   const work = thread("hs_garden").at(-1);
 
   assert.ok(work?.kind === "work");
-  assert.equal(workWords(work, "2 min"), "Working · 2 min · 1 step · 2 agents");
+  assert.equal(workWords(work, "2 min"), "Working 2 min · 1 step · 2 agents");
 });
 
 test("a day is named Today, Yesterday or by its date", () => {

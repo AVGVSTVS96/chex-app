@@ -108,8 +108,7 @@ export const workWords = (work: Work, took: string) => {
   const steps = work.steps.filter((step) => step.kind !== "think" && step.kind !== "agent").length;
 
   return [
-    work.live ? "Working" : "Worked",
-    took,
+    [work.live ? "Working" : "Worked", took].filter(Boolean).join(" "),
     steps ? count(steps, "step") : "",
     agents ? count(agents, "agent") : "",
   ]

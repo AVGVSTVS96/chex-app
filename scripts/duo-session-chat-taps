@@ -6,7 +6,7 @@ wait 3
 tap Weekend trip, idle
 wait 2
 shoot thread
-tap Worked 4 min
+tap Worked 4 min ·
 wait 1
 shoot steps
 tap Find a cabin

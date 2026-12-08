@@ -1,5 +1,5 @@
 import { Column, Icon, Row, Spacer } from "@expo/ui";
-import { ScrollView } from "@expo/ui/swift-ui";
+import { Circle, ScrollView } from "@expo/ui/swift-ui";
 import {
   accessibilityIdentifier,
   accessibilityLabel,
@@ -7,6 +7,7 @@ import {
   clipShape,
   contentShape,
   defaultScrollAnchor,
+  foregroundStyle,
   frame,
   monospacedDigit,
   onTapGesture,
@@ -15,6 +16,7 @@ import {
   shapes,
 } from "@expo/ui/swift-ui/modifiers";
 import { useState } from "react";
+import type { ReactNode } from "react";
 
 import { Markdown } from "@/components/markdown";
 import { Header } from "@/components/tasks/bar";
@@ -23,7 +25,7 @@ import { useField } from "@/components/tasks/pages";
 import { Failure, Faded, Waiting } from "@/components/tasks/parts";
 import { Said, Sent } from "@/components/tasks/said";
 import { Composer } from "@/components/tasks/thread";
-import { KIND, Lead, Live, Output } from "@/components/tasks/trace";
+import { Output } from "@/components/tasks/trace";
 import { useNow } from "@/hooks/use-now";
 import type { Answered } from "@/hooks/use-watch";
 import type { Sending } from "@/live/chat";
@@ -55,7 +57,7 @@ export const statusOf = (thread: TaskRow) => {
       .join(" · ");
   }
 
-  return time;
+  return `Idle · ${time}`;
 };
 
 export const SessionThread = ({
@@ -261,7 +263,7 @@ const Worked = ({
           onTapGesture(() => {
             setOpen(!open);
           }),
-          accessibilityLabel(`${words}. ${open ? "Hides" : "Shows"} its steps`),
+          accessibilityLabel(`${words}. ${open ? "Hides" : "Shows"} what it did`),
         ]}
       >
         {work.live ? <Mark state="working" /> : null}
@@ -270,6 +272,7 @@ const Worked = ({
             <Text
               numberOfLines={1}
               variant="detail"
+              weight="medium"
               modifiers={[frame({ maxWidth: Infinity, alignment: "leading" })]}
             >
               {doing}
@@ -278,7 +281,7 @@ const Worked = ({
           <Text
             numberOfLines={1}
             variant="caption"
-            tone={work.live ? "secondary" : "tertiary"}
+            tone="secondary"
             modifiers={[monospacedDigit(), frame({ maxWidth: Infinity, alignment: "leading" })]}
           >
             {words}
@@ -287,21 +290,137 @@ const Worked = ({
         <Icon name={open ? "chevron.down" : "chevron.right"} size={11} color={theme.tertiary} />
       </Row>
       {busy.map((one) => (
-        <AgentCard key={one.id} agent={one} />
+        <Card key={one.id}>
+          <AgentDid agent={one} />
+        </Card>
       ))}
-      {open ? <Trail steps={work.steps} agents={agents} focus={focus} /> : null}
+      {open ? (
+        <Card>
+          <Trail steps={work.steps} agents={agents} focus={focus} />
+        </Card>
+      ) : null}
     </Column>
   );
 };
 
-const stepTime = (step: TaskStep, now: Date) => {
-  const at = Date.parse(step.at);
+const Card = ({ children }: { children: ReactNode }) => (
+  <Column
+    alignment="start"
+    spacing={0}
+    modifiers={[
+      padding({ top: space[2], bottom: space[2] }),
+      frame({ maxWidth: Infinity, alignment: "leading" }),
+      background(theme.surface),
+      clipShape("roundedRectangle", radius.control),
+      padding({ leading: EDGE - space[1], trailing: EDGE - space[1] }),
+    ]}
+  >
+    {children}
+  </Column>
+);
 
-  if (step.end !== undefined && step.end !== "") {
-    return took(Date.parse(step.end) - at);
+type Ticked = "done" | "working" | "failed" | "stopped" | "note";
+
+const TICKS = {
+  done: { icon: "checkmark.circle.fill", ink: theme.secondary },
+  failed: { icon: "exclamationmark.circle.fill", ink: theme.danger },
+  stopped: { icon: "stop.circle.fill", ink: theme.tertiary },
+} as const;
+
+const Tick = ({ state }: { state: Ticked }) => {
+  if (state === "working") {
+    return <Mark state="working" />;
   }
 
-  return step.state === "running" ? took(now.getTime() - at) : "";
+  if (state === "note") {
+    return (
+      <Circle
+        modifiers={[frame({ width: space[1], height: space[1] }), foregroundStyle(theme.tertiary)]}
+      />
+    );
+  }
+
+  return (
+    <Icon name={TICKS[state].icon} size={metrics.symbol.row - space[1]} color={TICKS[state].ink} />
+  );
+};
+
+const Did = ({
+  state,
+  title,
+  sub = "",
+  open,
+  label,
+  onToggle,
+  children,
+}: {
+  state: Ticked;
+  title: string;
+  sub?: string;
+  open: boolean;
+  label?: string;
+  onToggle?: (() => void) | undefined;
+  children?: ReactNode;
+}) => {
+  const note = state === "note";
+
+  return (
+    <Row
+      alignment="start"
+      spacing={space[3]}
+      modifiers={[
+        padding({ leading: space[3], trailing: space[4], top: space[2], bottom: space[2] }),
+        frame({ maxWidth: Infinity, alignment: "leading" }),
+        contentShape(shapes.rectangle()),
+        ...(onToggle ? [onTapGesture(onToggle)] : []),
+        ...(label === undefined ? [] : [accessibilityLabel(label)]),
+      ]}
+    >
+      <Row
+        alignment="center"
+        spacing={0}
+        modifiers={[frame({ width: metrics.list.mark, height: metrics.list.line })]}
+      >
+        <Tick state={state} />
+      </Row>
+      <Column alignment="start" spacing={space[0.5]} modifiers={[frame({ maxWidth: Infinity })]}>
+        {note ? (
+          <Markdown
+            inline
+            lines={open ? undefined : 3}
+            variant="detail"
+            tone="secondary"
+            modifiers={[frame({ maxWidth: Infinity, alignment: "leading" })]}
+          >
+            {title}
+          </Markdown>
+        ) : (
+          <Text
+            {...(open ? {} : { numberOfLines: 2 })}
+            variant="detail"
+            weight={state === "working" ? "medium" : "regular"}
+            tone={state === "stopped" ? "secondary" : "text"}
+            paragraph
+            modifiers={[frame({ maxWidth: Infinity, alignment: "leading" })]}
+          >
+            {title}
+          </Text>
+        )}
+        {sub ? (
+          <Markdown
+            inline
+            lines={open ? undefined : 2}
+            variant="caption"
+            tone="secondary"
+            modifiers={[frame({ maxWidth: Infinity, alignment: "leading" })]}
+          >
+            {sub}
+          </Markdown>
+        ) : null}
+        {children}
+      </Column>
+    </Row>
+  );
 };
 
 const ALONE: AgentTrail[] = [];
@@ -316,7 +435,6 @@ const Trail = ({
   focus?: string | null;
 }) => {
   const [opened, setOpened] = useState<string | null>(null);
-  const now = useNow(steps.some((step) => step.state === "running"));
 
   return (
     <Column alignment="start" spacing={0} modifiers={[frame({ maxWidth: Infinity })]}>
@@ -325,14 +443,13 @@ const Trail = ({
         const agent = step.kind === "agent" ? agents.find((one) => one.id === step.id) : undefined;
 
         if (agent) {
-          return <AgentCard key={key} agent={agent} opened={agent.id === focus} />;
+          return <AgentDid key={key} agent={agent} opened={agent.id === focus} />;
         }
 
         return (
-          <StepLine
+          <StepDid
             key={key}
             step={step}
-            time={stepTime(step, now)}
             open={opened === key}
             onToggle={() => {
               setOpened(opened === key ? null : key);
@@ -344,180 +461,75 @@ const Trail = ({
   );
 };
 
-const stepIcon = (step: TaskStep) => {
-  if (step.state === "running") {
-    return <Live />;
+const stateOf = (step: TaskStep): Ticked => {
+  if (step.kind === "think") {
+    return "note";
   }
 
-  return (
-    <Icon
-      name={step.state === "failed" ? "exclamationmark.circle" : KIND[step.kind]}
-      size={metrics.symbol.small}
-      color={step.state === "failed" ? theme.danger : theme.tertiary}
-    />
-  );
+  return step.state === "running" ? "working" : (step.state ?? "done");
 };
 
-const StepLine = ({
+const StepDid = ({
   step,
-  time,
   open,
   onToggle,
 }: {
   step: TaskStep;
-  time: string;
   open: boolean;
   onToggle: () => void;
 }) => {
-  const words = step.kind === "think";
   const detail = step.detail ?? "";
-  const result = step.result ?? "";
-  const opens = words || detail !== "" || result !== "";
-  const failed = step.state === "failed";
+  const result = (step.result ?? "").trim();
+  const lines = result.split("\n");
+  const more = step.kind === "think" || detail !== "" || lines.length > 1;
 
   return (
-    <Row
-      alignment="start"
-      spacing={space[2]}
-      modifiers={[
-        padding({ leading: EDGE, trailing: EDGE, top: space[1], bottom: space[1] }),
-        frame({ maxWidth: Infinity, alignment: "leading" }),
-        contentShape(shapes.rectangle()),
-        ...(opens ? [onTapGesture(onToggle)] : []),
-      ]}
+    <Did
+      state={stateOf(step)}
+      title={step.text}
+      sub={open ? "" : (lines[0] ?? "")}
+      open={open}
+      onToggle={more ? onToggle : undefined}
     >
-      <Row
-        alignment="center"
-        spacing={0}
-        modifiers={[frame({ width: metrics.list.mark, height: metrics.list.line })]}
-      >
-        {words ? null : stepIcon(step)}
-      </Row>
-      <Column alignment="start" spacing={0} modifiers={[frame({ maxWidth: Infinity })]}>
-        {words ? (
-          <Markdown
-            inline
-            lines={open ? undefined : 2}
-            variant="detail"
-            tone="secondary"
-            modifiers={[frame({ maxWidth: Infinity, alignment: "leading" })]}
-          >
-            {step.text}
-          </Markdown>
-        ) : (
-          <Text
-            {...(open ? {} : { numberOfLines: 1 })}
-            variant="detail"
-            tone={failed ? "danger" : "secondary"}
-            paragraph
-            modifiers={[frame({ maxWidth: Infinity, alignment: "leading" })]}
-          >
-            {step.text}
-          </Text>
-        )}
-        {open && detail ? <Output lines={[detail]} wraps={4} tone="secondary" /> : null}
-        {open && result ? (
-          <Output
-            lines={result.split("\n").slice(0, 6)}
-            wraps={1}
-            tone={failed ? "danger" : "tertiary"}
-          />
-        ) : null}
-      </Column>
-      {time ? (
-        <Text numberOfLines={1} variant="caption" tone="tertiary" modifiers={[monospacedDigit()]}>
-          {time}
-        </Text>
+      {open && detail ? <Output lines={[detail]} wraps={4} tone="secondary" /> : null}
+      {open && result ? (
+        <Output
+          lines={lines.slice(0, 8)}
+          wraps={1}
+          tone={step.state === "failed" ? "danger" : "tertiary"}
+        />
       ) : null}
-    </Row>
+    </Did>
   );
 };
 
-const AgentCard = ({ agent, opened = false }: { agent: AgentTrail; opened?: boolean }) => {
+const AgentDid = ({ agent, opened = false }: { agent: AgentTrail; opened?: boolean }) => {
   const [open, setOpen] = useState(opened);
   const working = agent.state === "working";
   const now = useNow(working);
   const meta = agentMeta(agent, now);
-  const newest = working ? (agent.line ?? agent.steps[0]?.text ?? "") : "";
-  const result = working ? "" : (agent.result ?? "");
-  const under = newest || result;
+  const newest = working ? (agent.line ?? agent.steps[0]?.text ?? "") : (agent.result ?? "");
+  const steps = agent.steps.toReversed().filter((step) => step.kind !== "say");
 
   return (
-    <Column
-      alignment="start"
-      spacing={0}
-      modifiers={[
-        frame({ maxWidth: Infinity, alignment: "leading" }),
-        background(theme.surface),
-        clipShape("roundedRectangle", radius.control),
-        padding({
-          leading: EDGE - space[1],
-          trailing: EDGE - space[1],
-          top: space[1],
-          bottom: space[1],
-        }),
-      ]}
-    >
-      <Row
-        alignment="start"
-        spacing={space[2]}
-        modifiers={[
-          padding({ leading: space[3], trailing: space[4], top: space[3], bottom: space[3] }),
-          frame({ maxWidth: Infinity, alignment: "leading" }),
-          contentShape(shapes.rectangle()),
-          onTapGesture(() => {
-            setOpen(!open);
-          }),
-          accessibilityLabel(
-            `${agent.label}, ${meta || agent.state}. ${open ? "Hides" : "Shows"} what it did`,
-          ),
-        ]}
-      >
-        <Row
-          alignment="center"
+    <Column alignment="start" spacing={0} modifiers={[frame({ maxWidth: Infinity })]}>
+      <Did
+        state={agent.state}
+        title={[agent.label, meta].filter(Boolean).join(" · ")}
+        sub={newest}
+        open={open}
+        label={`${agent.label}, ${meta || agent.state}. ${open ? "Hides" : "Shows"} what it did`}
+        onToggle={() => {
+          setOpen(!open);
+        }}
+      />
+      {open && steps.length ? (
+        <Column
+          alignment="start"
           spacing={0}
-          modifiers={[frame({ width: metrics.list.mark, height: metrics.list.line })]}
+          modifiers={[padding({ leading: metrics.list.mark }), frame({ maxWidth: Infinity })]}
         >
-          <Lead state={agent.state} />
-        </Row>
-        <Column alignment="start" spacing={space[0.5]} modifiers={[frame({ maxWidth: Infinity })]}>
-          <Row alignment="start" spacing={space[2]} modifiers={[frame({ maxWidth: Infinity })]}>
-            <Text
-              numberOfLines={2}
-              variant="detail"
-              weight="medium"
-              paragraph
-              modifiers={[frame({ maxWidth: Infinity, alignment: "leading" })]}
-            >
-              {agent.label}
-            </Text>
-            {meta ? (
-              <Text
-                numberOfLines={1}
-                variant="caption"
-                tone="tertiary"
-                modifiers={[monospacedDigit()]}
-              >
-                {meta}
-              </Text>
-            ) : null}
-          </Row>
-          {under ? (
-            <Markdown
-              inline
-              lines={open ? undefined : 2}
-              variant="detail"
-              tone="secondary"
-              modifiers={[frame({ maxWidth: Infinity, alignment: "leading" })]}
-            >
-              {under}
-            </Markdown>
-          ) : null}
-        </Column>
-      </Row>
-      {open && agent.steps.length ? (
-        <Column alignment="start" spacing={0} modifiers={[padding({ bottom: space[2] })]}>
-          <Trail steps={agent.steps.toReversed().filter((step) => step.kind !== "say")} />
+          <Trail steps={steps} />
         </Column>
       ) : null}
     </Column>

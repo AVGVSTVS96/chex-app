@@ -85,7 +85,7 @@ const LEADS: Partial<Record<MarkState, { icon: SFSymbol; ink: ColorValue; wash?:
   failed: { icon: "exclamationmark", ink: theme.danger, wash: theme.dangerMuted },
 };
 
-export const Lead = ({ state }: { state: MarkState }) => {
+const Lead = ({ state }: { state: MarkState }) => {
   if (state === "working") {
     return (
       <Well wash={theme.progressMuted}>
