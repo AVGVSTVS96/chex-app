@@ -30,8 +30,7 @@ import {
   rowFrame,
 } from "@/components/tasks/parts";
 import { Count, Meta } from "@/components/tasks/rows";
-import { Messages, ThreadPage } from "@/components/tasks/thread";
-import { StepsLoading, Trace } from "@/components/tasks/trace";
+import { SessionThread } from "@/components/tasks/session-thread";
 import { useToolbarBack } from "@/components/toolbar-back";
 import { useChat } from "@/hooks/use-chat";
 import { useNow } from "@/hooks/use-now";
@@ -40,6 +39,7 @@ import type { Counts } from "@/hooks/use-tasks";
 import { taskIn, titleOf } from "@/live/inbox";
 import { STATE_WORDS, agentWords, atWork, taskTime } from "@/live/tasks";
 import type { TaskId, TaskRow } from "@/live/tasks";
+import { listed } from "@/live/thread";
 import { motion, rowsKey } from "@/motion";
 import { theme } from "@/theme";
 import { Text } from "@/ui/text";
@@ -58,12 +58,13 @@ export const SessionTasks = ({
   pages: Pages;
   room: Room;
 }) => {
-  const { tasks, version, offline } = useTasks(open);
+  const { tasks: all, version, offline } = useTasks(open);
+  const tasks = all && listed(all);
   const { needs, working } = countsOf(tasks ?? []);
-  const chosen = chosenOf(pages, tasks ?? []);
-  const traced = useTask(chosen, version);
+  const chosen = chosenOf(pages, all ?? []);
+  const { task, ...answered } = useTask(chosen, version);
   const said = useChat(chosen, open);
-  const session = traced.task ?? tasks?.find((row) => row.id === chosen);
+  const thread = task ?? all?.find((row) => row.id === chosen);
 
   const spot = (level: Level) => spotOf(level, pages, room);
 
@@ -79,18 +80,10 @@ export const SessionTasks = ({
     };
   }, [open, tasks, needs, working, onCounts]);
 
-  const names: Record<Level | "call", string> = {
-    call: "Call",
-    list: "Tasks",
-    topic: "Steps",
-    thread: "Messages",
-    steps: "",
-    check: "",
-    picks: "",
-    pick: "",
-  };
-
-  const backTo = (back: Level | "call"): Back => ({ to: names[back], onPress: pages.back });
+  const backTo = (back: Level | "call"): Back => ({
+    to: back === "call" ? "Call" : "Tasks",
+    onPress: pages.back,
+  });
 
   const shownBack = pages.levels.map(spot).find((at) => at.shown && at.back !== undefined)?.back;
 
@@ -103,8 +96,6 @@ export const SessionTasks = ({
   const chromeOf = ({ back }: Spot): Chrome => ({
     back: back && !inToolbar ? backTo(back) : undefined,
   });
-
-  const paired = spot("topic").shown && spot("thread").shown;
 
   const page = (level: Level, children: ReactNode) => {
     const at = spot(level);
@@ -120,7 +111,7 @@ export const SessionTasks = ({
 
   return (
     <PagesView
-      pages={["list", "topic", "thread"]}
+      pages={["list", "topic"]}
       one={levelsOf(pages, "one")}
       two={levelsOf(pages, "panes")}
       columns={levelsOf(pages, "columns")}
@@ -149,44 +140,17 @@ export const SessionTasks = ({
         ),
         page(
           "topic",
-          traced.task ? (
-            <Trace
-              task={traced.task}
-              focus={pages.agent}
-              messages={
-                said.chat && !paired ? (
-                  <Messages
-                    thread={traced.task}
-                    chat={said.chat}
-                    onOpen={() => {
-                      pages.go({ to: "thread" });
-                    }}
-                  />
-                ) : undefined
-              }
-              onOpen={openLink}
-            />
-          ) : (
-            <StepsLoading {...traced} />
-          ),
-        ),
-        page(
-          "thread",
-          session ? (
-            <ThreadPage
-              thread={session}
-              beside={paired}
+          thread ? (
+            <SessionThread
+              thread={thread}
+              task={task}
+              answered={answered}
               chat={said.chat}
               pending={said.pending}
               failed={said.failed}
-              focus={pages.focusComposer}
-              foot={spot("thread").foot}
-              onOpen={({ link }) => {
-                if (link !== undefined) {
-                  openLink(link);
-                }
-              }}
-              onSteps={pages.back}
+              agent={pages.agent}
+              foot={spot("topic").foot}
+              onOpen={openLink}
               onSend={said.send}
               onRetry={said.retry}
               onStop={() => {
@@ -213,7 +177,7 @@ const countsOf = (tasks: TaskRow[]): Counts => ({
 
 const chosenOf = (pages: Pages, tasks: TaskRow[]) => {
   const holder = tasks.find((row) => row.agents.some((agent) => agent.id === pages.agent));
-  const first = pages.shape === "one" ? undefined : tasks[0];
+  const first = pages.shape === "one" ? undefined : listed(tasks)[0];
 
   return taskIn(pages.task) ?? holder?.id ?? first?.id ?? null;
 };
@@ -235,8 +199,12 @@ const SessionList = ({
   selected: TaskId | null;
   onOpen: (id: TaskId) => void;
 }) => {
-  const { working } = countsOf(tasks ?? []);
+  const { needs, working } = countsOf(tasks ?? []);
   const now = useNow(working > 0);
+
+  const counts = [needs ? `${needs} waiting on you` : "", working ? `${working} working` : ""]
+    .filter(Boolean)
+    .join(" · ");
 
   const sections = SECTIONS.flatMap(({ title, has }) => {
     const rows = (tasks ?? []).filter(has);
@@ -250,7 +218,7 @@ const SessionList = ({
       spacing={0}
       modifiers={[frame({ maxWidth: Infinity, maxHeight: Infinity, alignment: "top" })]}
     >
-      <Header title="Tasks" subtitle={working ? `${working} working` : " "} />
+      <Header title="Tasks" subtitle={counts || " "} />
       {tasks ? (
         <Faded>
           <ScrollView
@@ -309,7 +277,7 @@ const SessionRow = ({
 }) => {
   const working = row.state === "working";
   const agents = atWork(row.agents).length;
-  const lines = [row.line, agentWords(row.agents, working) ?? ""].filter(Boolean);
+  const lines = [row.line, working ? (agentWords(row.agents, true) ?? "") : ""].filter(Boolean);
 
   return (
     <Row
@@ -317,7 +285,7 @@ const SessionRow = ({
       spacing={metrics.list.gap}
       modifiers={[
         ...rowFrame(selected, onOpen),
-        accessibilityLabel(`${titleOf(row)}, ${STATE_WORDS[row.state]}. Shows its steps`),
+        accessibilityLabel(`${titleOf(row)}, ${STATE_WORDS[row.state]}. Opens it`),
       ]}
     >
       <Mark state={row.state} />

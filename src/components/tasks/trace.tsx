@@ -85,7 +85,7 @@ const LEADS: Partial<Record<MarkState, { icon: SFSymbol; ink: ColorValue; wash?:
   failed: { icon: "exclamationmark", ink: theme.danger, wash: theme.dangerMuted },
 };
 
-const Lead = ({ state }: { state: MarkState }) => {
+export const Lead = ({ state }: { state: MarkState }) => {
   if (state === "working") {
     return (
       <Well wash={theme.progressMuted}>
@@ -415,7 +415,7 @@ const Turn = ({
 const agentOf = (step: TaskStep, agents: TaskAgent[] | undefined) =>
   (step.agent ?? "") === "" ? undefined : agents?.find((one) => one.id === step.agent);
 
-const Output = ({ lines, wraps, tone }: { lines: string[]; wraps: number; tone: Tone }) => (
+export const Output = ({ lines, wraps, tone }: { lines: string[]; wraps: number; tone: Tone }) => (
   <Column alignment="start" spacing={0} modifiers={[padding({ top: space[1] })]}>
     {lines.map((line, i) => (
       <Text

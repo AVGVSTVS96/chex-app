@@ -1,14 +1,17 @@
-# On hex-next, a session's Steps page leads with its Messages, which open its thread with a box
-# that writes into the session, over invented answers:
+# On chex, a task is one thread: its messages with the work between them folded to a line that
+# opens its steps and agents, and a box that writes into the session, over invented answers:
 # ANSWERS=scripts/duo-sessions.json HEX=kept scripts/duo tap <ref> scripts/duo-session-chat-taps
 launch hexvoice:///?tasks
 wait 3
 tap Weekend trip, idle
 wait 2
-shoot steps
-tap Weekend trip. Opens its messages
-wait 2
 shoot thread
+tap Worked 4 min
+wait 1
+shoot steps
+tap Find a cabin
+wait 1
+shoot agent
 type thread-input typed
 above-keyboard thread-input
 shoot typing

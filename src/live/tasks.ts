@@ -152,6 +152,7 @@ export type TaskList = z.infer<typeof TaskList>;
 const ChatTurn = z.object({
   from: z.catch(z.enum(["me", "hex"]), "hex"),
   text: z.string(),
+  at: z.optional(z.string()),
   media: z.optional(z.array(Shared)),
 });
 
@@ -216,7 +217,7 @@ const duration = (ms: number) => {
   return hours < 24 ? `${hours} hr` : `${Math.round(hours / 24)} d`;
 };
 
-const took = (ms: number) => {
+export const took = (ms: number) => {
   const seconds = Math.max(1, Math.round(ms / 1000));
 
   return seconds < 60 ? `${seconds}s` : duration(ms);

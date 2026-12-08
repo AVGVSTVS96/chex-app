@@ -264,7 +264,7 @@ const ThreadHead = ({
   );
 };
 
-const Composer = ({
+export const Composer = ({
   field: input,
   draft,
   title,
