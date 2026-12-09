@@ -1,4 +1,4 @@
-# On hex-next, with no call on, a task in a past call's transcript opens Tasks at its agent's steps, and Tasks
+# On chex, with no call on, a task in a past call's transcript opens Tasks at its agent's steps, and Tasks
 # opens again from the toolbar, over invented answers: ANSWERS=scripts/duo-call-tasks-past.json HEX=kept scripts/duo tap <ref> scripts/duo-call-tasks-past-taps
 launch hexvoice:///?open=calls
 wait 2

@@ -479,7 +479,6 @@ prepare() {
   runtime=$(runtime_version "$verify")
   rm -rf "$js" && mkdir -p "$js"
   (cd "$verify" && EXPO_PUBLIC_HEX_URL=https://127.0.0.1:$hexport EXPO_PUBLIC_HEX_TOKEN=check \
-    EXPO_PUBLIC_HEX_NEXT_URL=https://127.0.0.1:$hexport EXPO_PUBLIC_HEX_NEXT_TOKEN=check \
     EXPO_PUBLIC_HEX_FRESH_URL=https://127.0.0.1:$hexport EXPO_PUBLIC_HEX_FRESH_TOKEN=check \
     turn npx expo export:embed --platform ios --dev false --minify true \
     --entry-file node_modules/expo-router/entry.js --bundle-output "$js/main.jsbundle" \
@@ -489,8 +488,6 @@ prepare() {
   }
   (set -a && . "$release/.env.local" &&
     ! grep -qF -e "$EXPO_PUBLIC_HEX_TOKEN" -e "$EXPO_PUBLIC_HEX_URL" \
-      ${EXPO_PUBLIC_HEX_NEXT_TOKEN:+-e "$EXPO_PUBLIC_HEX_NEXT_TOKEN"} \
-      ${EXPO_PUBLIC_HEX_NEXT_URL:+-e "$EXPO_PUBLIC_HEX_NEXT_URL"} \
       ${EXPO_PUBLIC_HEX_FRESH_TOKEN:+-e "$EXPO_PUBLIC_HEX_FRESH_TOKEN"} \
       ${EXPO_PUBLIC_HEX_FRESH_URL:+-e "$EXPO_PUBLIC_HEX_FRESH_URL"} "$js/main.jsbundle") ||
     die "$title's bundle can reach hex itself, so it isn't checked"

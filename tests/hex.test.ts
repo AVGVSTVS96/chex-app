@@ -177,7 +177,7 @@ test("an unreachable hex points at Tailscale", async () => {
   await assert.rejects(hex.activity.watch(undefined, new AbortController().signal), /Tailscale/u);
 });
 
-test("an unreachable hex-next points at the connection, not Tailscale", async () => {
+test("an unreachable chex points at the connection, not Tailscale", async () => {
   const hex = createHex(
     createClient({
       url: hexUrl,
@@ -199,16 +199,6 @@ const old: Server = {
   tasks: "hex",
   kept: "",
   reach: "Check that Tailscale is on",
-};
-
-const next: Server = {
-  id: "hex-next",
-  label: "hex-next",
-  url: "https://next.example",
-  token: "new",
-  tasks: "sessions",
-  kept: "hex-next:",
-  reach: "Check your connection",
 };
 
 const fresh: Server = {
@@ -235,24 +225,16 @@ const kept = (text?: string): Kept & { text: string | undefined } => ({
 });
 
 test("the app calls chex until another is picked, and chex again once it's picked back", () => {
-  const servers = offered([old, next, fresh]);
+  const servers = offered([old, fresh]);
   assert.equal(chosen(servers, savedIn(kept())), fresh);
-  assert.equal(chosen(servers, savedIn(kept("hex-next\n"))), next);
+  assert.equal(chosen(servers, savedIn(kept("hex-next\n"))), fresh);
   assert.equal(chosen(servers, savedIn(kept("hex"))), old);
   assert.equal(chosen(servers, savedIn(kept("fresh"))), fresh);
   assert.equal(chosen(servers, savedIn(kept("gone"))), fresh);
 });
 
-test("a build without chex calls hex-next until hex is picked, and hex-next again once it's picked back", () => {
-  const servers = offered([old, next]);
-  assert.equal(chosen(servers, savedIn(kept())), next);
-  assert.equal(chosen(servers, savedIn(kept("hex\n"))), old);
-  assert.equal(chosen(servers, savedIn(kept("hex-next"))), next);
-  assert.equal(chosen(servers, savedIn(kept("gone"))), next);
-});
-
 test("a pick is on the device before the app restarts, so the restart opens it", async () => {
-  const servers = offered([old, next]);
+  const servers = offered([old, fresh]);
   const file = kept();
   const opened: string[] = [];
 
@@ -260,12 +242,12 @@ test("a pick is on the device before the app restarts, so the restart opens it",
     opened.push(chosen(servers, savedIn(file)).id);
   };
 
-  await switchIn(file, "hex-next", restart);
+  await switchIn(file, "fresh", restart);
   await switchIn(file, "hex", restart);
-  assert.deepEqual(opened, ["hex-next", "hex"]);
+  assert.deepEqual(opened, ["fresh", "hex"]);
 });
 
-test("a pick that can't be read opens hex-next", () => {
+test("a pick that can't be read opens chex", () => {
   const unreadable: Kept = {
     exists: true,
     textSync: () => {
@@ -274,24 +256,24 @@ test("a pick that can't be read opens hex-next", () => {
     writeSync: () => assert.fail("reading writes nothing"),
   };
 
-  assert.equal(chosen(offered([old, next]), savedIn(unreadable)), next);
+  assert.equal(chosen(offered([old, fresh]), savedIn(unreadable)), fresh);
 });
 
-test("a build without hex-next's address or its token offers only hex, whatever was picked", () => {
+test("a build without chex's address or its token offers only hex, whatever was picked", () => {
   for (const missing of [undefined, "", "  "]) {
     for (const lacking of [
-      { ...next, url: missing },
-      { ...next, token: missing },
+      { ...fresh, url: missing },
+      { ...fresh, token: missing },
     ]) {
       const servers = offered([old, lacking]);
       assert.deepEqual(servers, [old]);
-      assert.equal(chosen(servers, "hex-next"), old);
+      assert.equal(chosen(servers, "fresh"), old);
       assert.equal(chosen(servers, ""), old);
     }
   }
 });
 
-test("what hex-next answers before its first call reads in this app", () => {
+test("what chex answers before its first call reads in this app", () => {
   const version = 1_795_407_911_295;
   assert.deepEqual(CallList.parse({ version, calls: [] }).calls, []);
   assert.equal(AgentActivity.parse({ version, call: null, tasks: [] }).call, null);
@@ -305,7 +287,7 @@ test("what hex-next answers before its first call reads in this app", () => {
   assert.equal(talk.settings.voice, undefined);
 });
 
-const nextCall = {
+const chexCall = {
   id: "sess_9f2c",
   started: "2026-11-22T17:04:10.000Z",
   from: "app",
@@ -331,19 +313,19 @@ const nextCall = {
   ],
 };
 
-const endedNextCall = {
-  ...nextCall,
+const endedChexCall = {
+  ...chexCall,
   ended: "2026-11-22T17:05:44.000Z",
   end: "you",
   summary: "The update server is stopped with old hex.",
 };
 
-test("a call as hex-next records one reads in this app, with what the app doesn't draw left out", () => {
-  const going = CallRecord.parse({ ...nextCall, version: 7 });
+test("a call as chex records one reads in this app, with what the app doesn't draw left out", () => {
+  const going = CallRecord.parse({ ...chexCall, version: 7 });
   assert.equal(going.version, 7);
   assert.equal(going.ended, undefined);
 
-  const ended = CallRecord.parse(endedNextCall);
+  const ended = CallRecord.parse(endedChexCall);
   assert.equal(ended.end, "you");
   assert.equal(ended.version, undefined);
 
@@ -352,16 +334,16 @@ test("a call as hex-next records one reads in this app, with what the app doesn'
     ["turn", "task", "turn", "media", "mark"],
   );
 
-  const listed = { ...endedNextCall, seconds: 94, tasks: 1, preview: "Is the update server up?" };
+  const listed = { ...endedChexCall, seconds: 94, tasks: 1, preview: "Is the update server up?" };
   assert.equal(nth(CallList.parse({ version: 8, calls: [listed] }).calls, 0).tasks, 1);
 });
 
-test("a call's long-poll asks again with each version and stops once hex-next sends it ended", async () => {
+test("a call's long-poll asks again with each version and stops once chex sends it ended", async () => {
   const answers = [
-    { ...nextCall, version: 7 },
-    { ...nextCall, version: 8 },
-    endedNextCall,
-    endedNextCall,
+    { ...chexCall, version: 7 },
+    { ...chexCall, version: 8 },
+    endedChexCall,
+    endedChexCall,
   ];
 
   const asked: (number | undefined)[] = [];
@@ -372,17 +354,17 @@ test("a call's long-poll asks again with each version and stops once hex-next se
     async (after, signal) => {
       asked.push(after);
 
-      return await hex.calls.get(CallId.parse(nextCall.id), after, signal);
+      return await hex.calls.get(CallId.parse(chexCall.id), after, signal);
     },
     (call) => {
       heard.push(call.ended);
     },
-    () => assert.fail("hex-next answered every time"),
+    () => assert.fail("chex answered every time"),
     { signal: new AbortController().signal, version: { current: undefined } },
   );
 
   assert.deepEqual(asked, [undefined, 7, 8]);
-  assert.deepEqual(heard, [undefined, undefined, endedNextCall.ended]);
+  assert.deepEqual(heard, [undefined, undefined, endedChexCall.ended]);
 });
 
 test("an answer that can't be reached is asked for again from the start, until the list closes", async () => {
