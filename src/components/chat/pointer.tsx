@@ -116,7 +116,9 @@ const Named = ({ channel }: { channel: Channel }) => {
 const Signed = ({ sign }: { sign: Sign }) =>
   sign === "working" ? (
     <RNHostView matchContents>
-      <Arc size={pointer.arc} />
+      <View style={styles.arc}>
+        <Arc size={pointer.arc} />
+      </View>
     </RNHostView>
   ) : (
     <Circle
@@ -128,6 +130,7 @@ const Signed = ({ sign }: { sign: Sign }) =>
   );
 
 const styles = StyleSheet.create({
+  arc: { width: pointer.arc, height: pointer.arc },
   hooked: { width: pointer.inset, height: pointer.height + pointer.above },
   hook: {
     position: "absolute",

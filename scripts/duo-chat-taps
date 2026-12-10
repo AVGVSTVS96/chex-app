@@ -15,7 +15,6 @@ wait 2
 shoot chip-opened
 selected tasks-tab
 tap chat-tab
-mark chat-call
 type thread-input hello
 shoot typing
 above-keyboard thread-input
