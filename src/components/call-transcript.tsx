@@ -1,5 +1,5 @@
 import { ActivityIndicator, Pressable, StyleSheet, Text, View } from "react-native";
-import type { ColorValue } from "react-native";
+import type { ColorValue, ViewStyle } from "react-native";
 import type { SFSymbol } from "sf-symbols-typescript";
 
 import { Glyph } from "@/components/glyph";
@@ -36,14 +36,18 @@ interface Props {
   call?: CallRecord | undefined;
   failed: boolean;
   live: boolean;
+  content?: ViewStyle;
   onOpenAgent: (agent: string) => void;
 }
 
-export const CallTranscript = ({ summary, call, failed, live, onOpenAgent }: Props) => {
+export const CallTranscript = ({ summary, call, failed, live, content, onOpenAgent }: Props) => {
   const ending = summary.end && !live ? ENDINGS[summary.end] : undefined;
 
   return (
-    <ScrollView showsVerticalScrollIndicator={false} contentContainerStyle={styles.content}>
+    <ScrollView
+      showsVerticalScrollIndicator={false}
+      contentContainerStyle={[styles.content, content]}
+    >
       <Line symbol={SOURCES[summary.from].symbol}>
         {`${SOURCES[summary.from].started} · ${timeOfDay(summary.started)}`}
       </Line>

@@ -1,30 +1,31 @@
-# Opens and closes Calls by its button and an edge swipe, keeps it as it was across the tabs, from
-# settings goes to Tasks, and on a call opens Calls beside it: scripts/duo tap <ref> scripts/duo-calls-taps
+# Opens call history by its button and an edge swipe and closes it by its scrim, keeps Calls as it
+# was across the tabs, opens settings as a page that leaves the tab bar in reach and Back closes, and
+# on a call (a pretend one) swaps the call for its transcript with the call bar: scripts/duo tap <ref> scripts/duo-calls-taps
 launch hexvoice:///
 wait 3
 tap calls-button
-shoot calls-by-button
-selected calls-button
-tap calls-button
-shoot closed-by-button
-unselected calls-button
+wait 1
+shoot history-by-button
+tap calls-scrim
+wait 1
+absent calls-sheet
+shoot closed-by-scrim
 swipe-back calls-edge
-shoot calls-by-edge
-selected calls-button
-tap calls-button
-shoot closed-after-edge
-unselected calls-button
+wait 1
+shoot history-by-edge
+tap calls-scrim
+wait 1
+absent calls-sheet
 # Tasks is a tab: Calls is as it was left when he comes back to it.
-tap calls-button
+mark calls-button
 tap tasks-tab
 shoot tasks-over-calls
 selected tasks-tab
 tap calls-tab
 shoot calls-kept
-selected calls-button
-tap calls-button
-unselected calls-button
-# From settings, a page over Calls that leaves the tab bar in reach, the Tasks tab still answers.
+selected calls-tab
+still calls-button
+# Settings is a page over Calls, not a sheet: the Tasks tab still answers, and Back closes it.
 tap voice-settings-button
 wait 1
 shoot settings-open
@@ -33,11 +34,29 @@ wait 1
 shoot tasks-from-settings
 selected tasks-tab
 tap calls-tab
-# On a call, Calls leaves the call in view: a peek of it, or the call beside it.
+tap voice-row
+wait 1
+shoot settings-voice
+tap back
+wait 1
+tap back
+wait 1
+shoot settings-closed
+still calls-button
+# On a call the cover shows one page: Transcript swaps the call for its words, with the call kept in
+# a bar, and the bar goes back. Open, the words have their own page and there's no Transcript button.
 launch hexvoice:///?demo=call
 wait 3
+shoot call-live
 tap calls-button
 wait 1
-shoot calls-on-call
-selected calls-button
-tap calls-button
+shoot history-on-call
+tap calls-scrim
+wait 1
+cover: tap transcript-button
+cover: wait 1
+cover: shoot transcript-on-call
+cover: tap call-bar-back
+cover: wait 1
+cover: shoot back-on-call
+open: absent transcript-button

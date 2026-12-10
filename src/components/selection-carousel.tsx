@@ -14,7 +14,7 @@ import { View } from "react-native";
 
 import { theme } from "@/theme";
 import { Text } from "@/ui/text";
-import { metrics, space } from "@/ui/tokens";
+import { calls, metrics, space } from "@/ui/tokens";
 
 interface SelectionOption {
   id: string;
@@ -122,7 +122,7 @@ export const SelectionCarousel = ({
           >
             <Circle
               modifiers={[
-                frame({ width: DOT, height: DOT }),
+                frame({ width: current ? dot.picked : DOT, height: current ? dot.picked : DOT }),
                 foregroundStyle(current ? theme.text : theme.tertiary),
               ]}
             />
@@ -161,7 +161,8 @@ export const SelectionCarousel = ({
   );
 };
 
-const DOT = 7;
+const { dot } = calls.settings;
+const DOT = dot.size;
 const REACH = 30;
 
 const SelectionPage = ({
@@ -181,7 +182,7 @@ const SelectionPage = ({
 }) => (
   <Column
     alignment="center"
-    spacing={space[2]}
+    spacing={0}
     style={{
       width,
       height,
@@ -193,7 +194,7 @@ const SelectionPage = ({
     testID={testID}
   >
     <Spacer flexible />
-    <Text variant="title" align="center">
+    <Text variant="title" weight="semibold" align="center">
       {option.label}
     </Text>
     <Text variant="body" tone="secondary" align="center">

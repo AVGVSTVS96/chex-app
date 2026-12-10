@@ -35,10 +35,10 @@ selected calls-tab
 tap voice-settings-button
 shoot settings
 mark voice-row
-# Settings is a page over Calls, not a sheet: a swipe down leaves it, and its button closes it.
+# Settings is a page over Calls, not a sheet: a swipe down leaves it be, and Back closes it.
 swipe-down voice-settings-sheet
-tap voice-settings-button
-unselected voice-settings-button
+still voice-row
+tap back
 tap voice-settings-button
 shoot settings-again
 still voice-row
