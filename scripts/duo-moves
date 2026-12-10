@@ -12,7 +12,7 @@ shoot settings
 tap tasks-tab
 shoot tasks-from-settings
 launch hexvoice:///tasks
-tap Weekend trip, idle
+tap Weekend trip, Idle
 shoot task
 tap back
 launch hexvoice:///

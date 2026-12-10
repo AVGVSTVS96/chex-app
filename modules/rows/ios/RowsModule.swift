@@ -7,5 +7,8 @@ public final class RowsModule: Module {
     ExpoUIView(FitsView.self)
     ExpoUIView(EvenRowView.self)
     ExpoUIView(LaneView.self)
+    ExpoUIView(SignView.self)
+    ExpoUIView(WorkersView.self)
+    ExpoUIView(PressView.self)
   }
 }

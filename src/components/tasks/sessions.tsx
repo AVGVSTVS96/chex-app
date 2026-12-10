@@ -1,48 +1,23 @@
-import { Column, Row, ScrollView, Spacer } from "@expo/ui";
-import { HStack, ZStack } from "@expo/ui/swift-ui";
-import {
-  accessibilityLabel,
-  animation,
-  clipped,
-  frame,
-  layoutPriority,
-  padding,
-  scrollClipDisabled,
-} from "@expo/ui/swift-ui/modifiers";
+import { Spacer } from "@expo/ui";
+import { ZStack } from "@expo/ui/swift-ui";
+import { animation, clipped, frame } from "@expo/ui/swift-ui/modifiers";
 import type { ReactNode } from "react";
 
-import { Markdown } from "@/components/markdown";
 import { PageChrome } from "@/components/tasks/bar";
-import type { Chrome } from "@/components/tasks/bar";
-import { Mark } from "@/components/tasks/mark";
-import { PAGED, PageAt, STACKED, upTo } from "@/components/tasks/page-at";
-import { levelsOf, spotOf, Showing } from "@/components/tasks/pages";
-import type { Level, Pages, Room, Spot } from "@/components/tasks/pages";
-import {
-  Empty,
-  Faded,
-  Loading,
-  SectionHead,
-  Sections,
-  UNREACHED,
-  rowFrame,
-} from "@/components/tasks/parts";
-import { Count, Meta } from "@/components/tasks/rows";
+import { PAGED, PageAt, upTo } from "@/components/tasks/page-at";
+import { Showing, spotOf } from "@/components/tasks/pages";
+import type { Level, Pages, Room } from "@/components/tasks/pages";
+import { TaskList } from "@/components/tasks/task-list";
 import { ThreadHeader } from "@/components/tasks/thread-header";
 import { Thread } from "@/components/thread/thread";
-import { useChannels } from "@/hooks/use-channels";
-import { useNow } from "@/hooks/use-now";
+import { startTask, useChannels } from "@/hooks/use-channels";
 import { useTasks } from "@/hooks/use-tasks";
 import { useThread } from "@/hooks/use-thread";
-import { taskIn, titleOf } from "@/live/inbox";
-import { STATE_WORDS, agentWords, atWork, taskTime } from "@/live/tasks";
-import type { TaskId, TaskRow } from "@/live/tasks";
-import { listed } from "@/live/thread";
+import { taskIn } from "@/live/inbox";
 import { motion, rowsKey } from "@/motion";
 import { useColumnBack } from "@/screens/shell";
 import { theme } from "@/theme";
-import { Text } from "@/ui/text";
-import { metrics, space } from "@/ui/tokens";
+import { metrics } from "@/ui/tokens";
 
 import { PagesView } from "../../../modules/pages";
 
@@ -55,42 +30,41 @@ export const SessionTasks = ({
   pages: Pages;
   room: Room;
 }) => {
-  const { tasks: all, offline } = useTasks(open);
-  const { channels } = useChannels(open, true);
-  const tasks = all && listed(all);
-  const chosen = chosenOf(pages, all ?? []);
+  const { channels, offline } = useChannels(open, true);
+  const chosen = useChosen(open, pages);
   const channel = channels?.find((one) => one.session === chosen);
   const thread = useThread(channel?.id ?? null, open);
 
-  const spot = (level: Level) => spotOf(level, pages, room);
+  // WHY: nothing opens by itself: with no task open the list is the only page, and takes the screen.
+  const levels: Level[] = ["list", ...pages.path];
+  const spot = (level: Level) => spotOf(level, { ...pages, levels }, room);
 
-  const back = pages.levels.some((level) => spot(level).back !== undefined)
-    ? { to: "Tasks", onPress: pages.back }
+  const back = pages.path.length
+    ? {
+        to: "Tasks",
+        onPress: () => {
+          pages.go({ to: "topic", id: null });
+        },
+      }
     : undefined;
 
   const inColumn = useColumnBack(back);
 
-  const chromeOf = (at: Spot): Chrome => ({ back: at.back && !inColumn ? back : undefined });
-
-  const page = (level: Level, children: ReactNode) => {
-    const at = spot(level);
-
-    return (
-      <PageAt key={level} paged={room.paged}>
-        <PageChrome.Provider value={chromeOf(at)}>
-          <Showing.Provider value={open && at.shown}>{children}</Showing.Provider>
-        </PageChrome.Provider>
-      </PageAt>
-    );
-  };
+  const page = (level: Level, children: ReactNode) => (
+    <PageAt key={level} paged>
+      <PageChrome.Provider value={level === "list" || inColumn ? {} : { back }}>
+        <Showing.Provider value={open && spot(level).shown}>{children}</Showing.Provider>
+      </PageChrome.Provider>
+    </PageAt>
+  );
 
   return (
     <PagesView
       pages={["list", "topic"]}
-      one={levelsOf(pages, "one")}
-      two={levelsOf(pages, "panes")}
-      columns={levelsOf(pages, "columns")}
-      {...(room.paged ? PAGED : STACKED)}
+      one={levels}
+      two={levels}
+      columns={levels}
+      {...PAGED}
       meet={room.meet ?? 0}
       edge={theme.edge}
       onShape={pages.placed}
@@ -104,12 +78,18 @@ export const SessionTasks = ({
       {[
         page(
           "list",
-          <SessionList
-            tasks={tasks}
-            failed={offline && !tasks}
+          <TaskList
+            channels={channels}
+            failed={offline && !channels}
             selected={pages.shape === "one" ? null : chosen}
+            alone={pages.shape !== "one" && !pages.path.length}
+            foot={spot("list").foot}
             onOpen={(id) => {
               pages.go({ to: "topic", id });
+            }}
+            onStart={async (prompt, key) => {
+              const made = await startTask(prompt, key);
+              pages.go({ to: "topic", id: made.session });
             }}
           />,
         ),
@@ -137,144 +117,11 @@ export const SessionTasks = ({
   );
 };
 
-const chosenOf = (pages: Pages, tasks: TaskRow[]) => {
-  const holder = tasks.find((row) => row.agents.some((agent) => agent.id === pages.agent));
-  const first = pages.shape === "one" ? undefined : listed(tasks)[0];
+// WHY: a call's agent line names only its agent, and /channels lists no agents, so the session that ran it is still read from /tasks, and only then.
+const useChosen = (open: boolean, pages: Pages) => {
+  const named = pages.path.length ? taskIn(pages.task) : null;
+  const sought = pages.path.length && !named ? pages.agent : null;
+  const { tasks } = useTasks(open && sought !== null);
 
-  return taskIn(pages.task) ?? holder?.id ?? first?.id ?? null;
-};
-
-const SECTIONS = [
-  { title: "Needs you", has: (row: TaskRow) => row.state === "needs" },
-  { title: "Working", has: (row: TaskRow) => row.state === "working" },
-  { title: "Earlier", has: (row: TaskRow) => row.state !== "needs" && row.state !== "working" },
-];
-
-const SessionList = ({
-  tasks,
-  failed,
-  selected,
-  onOpen,
-}: {
-  tasks: TaskRow[] | undefined;
-  failed: boolean;
-  selected: TaskId | null;
-  onOpen: (id: TaskId) => void;
-}) => {
-  const now = useNow(tasks?.some((row) => row.state === "working") === true);
-
-  const sections = SECTIONS.flatMap(({ title, has }) => {
-    const rows = (tasks ?? []).filter(has);
-
-    return rows.length ? [{ title, rows }] : [];
-  });
-
-  return (
-    <Column
-      alignment="center"
-      spacing={0}
-      modifiers={[frame({ maxWidth: Infinity, maxHeight: Infinity, alignment: "top" })]}
-    >
-      {tasks ? (
-        <Faded>
-          <ScrollView
-            showsIndicators={false}
-            modifiers={[
-              scrollClipDisabled(),
-              frame({ maxWidth: Infinity, maxHeight: Infinity, alignment: "top" }),
-            ]}
-          >
-            <Column alignment="start" spacing={0} modifiers={[padding({ bottom: space[10] })]}>
-              {sections.length ? (
-                <Sections>
-                  {sections.map(({ title, rows }) => (
-                    <Column key={title} alignment="start" spacing={0}>
-                      <SectionHead title={title} count={rows.length} />
-                      {rows.map((row) => (
-                        <SessionRow
-                          key={row.id}
-                          row={row}
-                          now={now}
-                          selected={row.id === selected}
-                          onOpen={() => {
-                            onOpen(row.id);
-                          }}
-                        />
-                      ))}
-                    </Column>
-                  ))}
-                </Sections>
-              ) : (
-                <Empty text="Nothing yet" />
-              )}
-            </Column>
-          </ScrollView>
-        </Faded>
-      ) : (
-        <Unloaded failed={failed} />
-      )}
-    </Column>
-  );
-};
-
-const Unloaded = ({ failed }: { failed: boolean }) =>
-  failed ? <Empty text={UNREACHED} /> : <Loading />;
-
-const SessionRow = ({
-  row,
-  now,
-  selected,
-  onOpen,
-}: {
-  row: TaskRow;
-  now: Date;
-  selected: boolean;
-  onOpen: () => void;
-}) => {
-  const working = row.state === "working";
-  const agents = atWork(row.agents).length;
-  const lines = [row.line, working ? (agentWords(row.agents, true) ?? "") : ""].filter(Boolean);
-
-  return (
-    <Row
-      alignment="start"
-      spacing={metrics.list.gap}
-      modifiers={[
-        ...rowFrame(selected, onOpen),
-        accessibilityLabel(`${titleOf(row)}, ${STATE_WORDS[row.state]}. Opens it`),
-      ]}
-    >
-      <Mark state={row.state} />
-      <Column
-        alignment="start"
-        spacing={metrics.list.lines}
-        modifiers={[frame({ maxWidth: Infinity, alignment: "leading" })]}
-      >
-        <HStack
-          alignment="firstTextBaseline"
-          spacing={space[2]}
-          modifiers={[frame({ maxWidth: Infinity, alignment: "leading" })]}
-        >
-          <Text numberOfLines={1} variant="headline" modifiers={[layoutPriority(1)]}>
-            {titleOf(row)}
-          </Text>
-          {working && agents ? <Count count={agents} mark="working" /> : null}
-          <Spacer flexible />
-          <Meta text={taskTime(row, now)} />
-        </HStack>
-        {lines.map((line, i) => (
-          <Markdown
-            key={line}
-            inline
-            lines={i === 0 ? 2 : 1}
-            variant="detail"
-            tone="secondary"
-            modifiers={[frame({ maxWidth: Infinity, alignment: "leading" })]}
-          >
-            {line}
-          </Markdown>
-        ))}
-      </Column>
-    </Row>
-  );
+  return named ?? tasks?.find((row) => row.agents.some((agent) => agent.id === sought))?.id ?? null;
 };

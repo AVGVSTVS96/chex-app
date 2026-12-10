@@ -37,6 +37,7 @@ const GONE = { scale: 0.7, seconds: 0.4 };
 
 interface Shell {
   column: boolean | undefined;
+  cover: boolean;
   dock: number | undefined;
   publish: (from: string, back: Back | undefined) => void;
 }
@@ -48,7 +49,8 @@ export const Shell = ({ room, children }: { room: Room | undefined; children: Re
   const [held, setHeld] = useState<{ from: string; back: Back }>();
   const pill = room && pillOf(room);
   const column = room && !!pill;
-  const dock = pill && metrics.dock[room.size.height > room.size.width ? "cover" : "foot"];
+  const cover = !!pill && room.size.height > room.size.width;
+  const dock = pill && metrics.dock[cover ? "cover" : "foot"];
 
   const publish = useCallback<Shell["publish"]>((from, back) => {
     setHeld((was) => {
@@ -60,7 +62,7 @@ export const Shell = ({ room, children }: { room: Room | undefined; children: Re
     });
   }, []);
 
-  const shell = useMemo(() => ({ column, dock, publish }), [column, dock, publish]);
+  const shell = useMemo(() => ({ column, cover, dock, publish }), [column, cover, dock, publish]);
 
   return (
     <ShellBack value={shell}>
@@ -103,6 +105,8 @@ export const useDockFoot = () => {
 
   return shell?.dock ?? bottom + metrics.dock.lift;
 };
+
+export const useOnCover = () => use(ShellBack)?.cover === true;
 
 const ColumnBack = ({ pill, back }: { pill: Rect; back: Back | undefined }) => {
   const keyboard = useKeyboardUp();

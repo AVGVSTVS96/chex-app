@@ -6,8 +6,8 @@ import * as z from "zod/mini";
 
 import { ChannelDetail, stateOf, whenOf, workOf } from "../src/live/channels";
 import { factsOf, picturedAs } from "../src/live/files";
-import { Chat, TaskList } from "../src/live/tasks";
-import { listed, stampOf, threadOf } from "../src/live/thread";
+import { Chat } from "../src/live/tasks";
+import { stampOf, threadOf } from "../src/live/thread";
 
 const read = (file: string) =>
   z.record(z.string(), z.unknown()).parse(JSON.parse(readFileSync(file, "utf-8")));
@@ -74,13 +74,4 @@ test("a reply's file is named by its kind and size, and pictured as what it is",
   assert.equal(picturedAs(packing), "page");
   assert.equal(picturedAs({ ...packing, mimeType: "image/png" }), "image");
   assert.equal(picturedAs({ ...packing, mimeType: "application/zip" }), "glyph");
-});
-
-test("Tasks leaves out a session that said nothing and ran no agent", () => {
-  const { tasks } = TaskList.parse(read("scripts/duo-sessions.json")["/tasks"]);
-
-  assert.deepEqual(
-    listed(tasks).map((row) => row.id),
-    ["hs_lamp", "hs_garden", "hs_general", "hs_trip", "hs_call"],
-  );
 });
