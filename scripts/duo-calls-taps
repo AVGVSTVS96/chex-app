@@ -24,13 +24,10 @@ shoot calls-kept
 selected calls-button
 tap calls-button
 unselected calls-button
-# From settings, the Tasks tab still answers. Folded, settings is a sheet over the tab bar, so a swipe
-# down closes it first.
+# From settings, a page over Calls that leaves the tab bar in reach, the Tasks tab still answers.
 tap voice-settings-button
 wait 1
 shoot settings-open
-cover: swipe-down voice-settings-sheet
-cover: wait 3
 tap tasks-tab
 wait 1
 shoot tasks-from-settings

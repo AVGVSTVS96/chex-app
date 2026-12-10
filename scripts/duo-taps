@@ -36,12 +36,10 @@ selected calls-tab
 tap voice-settings-button
 shoot settings
 mark voice-row
-# Folded, settings is a sheet a swipe down closes. Open, it holds its place beside the column, so a
-# swipe down leaves it and its button closes it.
+# Settings is a page over Calls, not a sheet: a swipe down leaves it, and its button closes it.
 swipe-down voice-settings-sheet
-# A swiped sheet takes a moment to go, and a tap before then lands on it.
-wait 3
-open: tap voice-settings-button
+tap voice-settings-button
+unselected voice-settings-button
 tap voice-settings-button
 shoot settings-again
 still voice-row

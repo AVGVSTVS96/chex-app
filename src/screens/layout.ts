@@ -65,6 +65,18 @@ export interface Page {
   foot: number | "fold";
 }
 
+// WHY: in a window with no column and no fold of its own, like a tab's page on the Duo's cover, settings takes the whole of it.
+export const wholePage = ({ size, insets }: Room): Page => ({
+  area: {
+    x: 0,
+    y: insets.top,
+    width: size.width,
+    height: size.height - insets.top - insets.bottom,
+  },
+  margin: { top: insets.top, right: 0, bottom: insets.bottom, left: 0 },
+  foot: insets.bottom,
+});
+
 export type Layout = Stage & {
   content: Rect;
   toolbar: Toolbar;

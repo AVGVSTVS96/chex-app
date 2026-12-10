@@ -68,8 +68,8 @@ import type { TaskRow } from "@/live/tasks";
 import type { CallAbout, TranscriptEntry } from "@/live/types";
 import { heard, motion } from "@/motion";
 import { DuoTasks, uncovered, useDuoTasks } from "@/screens/duo-tasks";
-import { screenLayout } from "@/screens/layout";
-import type { Layout } from "@/screens/layout";
+import { screenLayout, wholePage } from "@/screens/layout";
+import type { Layout, Page } from "@/screens/layout";
 import { orbRest } from "@/screens/orb-rest";
 import { logPose } from "@/screens/pose-log";
 import { useColumnBack } from "@/screens/shell";
@@ -202,7 +202,7 @@ const CallScreen = ({
     controlsColumn,
     rowControls,
     footerControls,
-  } = arrangementOf(layout, onCall);
+  } = arrangementOf(layout, onCall, onTasks ? wholePage(room) : undefined);
 
   const shared = !!settingsPlace;
 
@@ -410,6 +410,11 @@ const CallScreen = ({
     inbox: !!inbox,
     reducedMotion,
   });
+
+  const settingsPane = useSharedValue(settingsOpen ? 1 : 0);
+  useEffect(() => {
+    settingsPane.set(settleTo(settingsOpen ? 1 : 0, reducedMotion));
+  }, [settingsOpen, reducedMotion, settingsPane]);
 
   const cardStyle = useAnimatedStyle(() => {
     const card = cardOf(layout, drawer.get(), pane.get(), paneW.get());
@@ -765,7 +770,7 @@ const CallScreen = ({
       callsOpen={callsOpen}
       tasks={onTasks ? undefined : { ...counts, open: tasksOpen }}
       settingsOpen={settingsOpen}
-      holdsBack={!!duo && !backInColumn}
+      holdsBack={!!settingsPlace && !backInColumn}
       back={back}
       onCalls={toggleDrawer}
       onTasks={toggleTasks}
@@ -789,7 +794,7 @@ const CallScreen = ({
   };
 
   return (
-    <ToolbarBackProvider value={duo ? publish : null}>
+    <ToolbarBackProvider value={settingsPlace ? publish : null}>
       <CallsList
         gesture={listClose}
         list={list}
@@ -956,7 +961,12 @@ const CallScreen = ({
         height={height}
         place={
           settingsPlace
-            ? { page: settingsPlace, fold: room.fold, shown: scene.front === "settings", pane }
+            ? {
+                page: settingsPlace,
+                fold: room.fold,
+                shown: scene.front === "settings",
+                pane: duo ? pane : settingsPane,
+              }
             : undefined
         }
         isPresented={settingsOpen}
@@ -1007,7 +1017,7 @@ const CallScreen = ({
   );
 };
 
-const arrangementOf = (layout: Layout, onCall: boolean) => {
+const arrangementOf = (layout: Layout, onCall: boolean, whole: Page | undefined) => {
   const split = layout.kind === "split";
   const moves = split || !!layout.orb.dock;
   const inbox = layout.inbox && !onCall ? layout.inbox : undefined;
@@ -1019,7 +1029,7 @@ const arrangementOf = (layout: Layout, onCall: boolean) => {
     moves,
     follows: moves || !!layout.duo?.beside,
     panes: layout.tasks.place !== "sheet",
-    settingsPlace: layout.duo?.tasks,
+    settingsPlace: layout.duo?.tasks ?? whole,
     inbox,
     paneWidth: inbox ? inbox.width : layout.tasks.width,
     before: layout.duo?.beside?.words ?? { ...layout.words, raise: 0 },

@@ -142,15 +142,10 @@ const PERSONA_PANE_BAR = 60;
 
 const CALL_ROWS = servers.length > 1 ? 4 : 3;
 
+const ROWS = groupHeight(2) + metrics.groupSpacing + groupHeight(CALL_ROWS);
+
 const APPEARANCE_HEIGHT =
-  SHEET_TOP +
-  PERSONA_PAGE +
-  ORB +
-  metrics.groupSpacing +
-  groupHeight(2) +
-  metrics.groupSpacing +
-  groupHeight(CALL_ROWS) +
-  SHEET_BOTTOM;
+  SHEET_TOP + PERSONA_PAGE + ORB + metrics.groupSpacing + ROWS + SHEET_BOTTOM;
 
 const NOTE = 18;
 const WORDS_SHEET = 260;
@@ -207,10 +202,8 @@ const placePanes = (
   };
 
   const across = margin.left + area.width + margin.right;
-  const down = margin.top + area.height + margin.bottom;
 
   const split = fold && "x" in fold ? fold.x : across / 2;
-  const meet = fold && "y" in fold ? fold.y : down / 2;
 
   const personaPane = two
     ? (reported.persona ?? { width: split - edges.leading, height: area.height })
@@ -220,7 +213,10 @@ const placePanes = (
     ? (reported.rows ?? { width: across - split - edges.trailing, height: area.height })
     : personaPane;
 
-  const personaHeight = two ? personaPane.height : meet - edges.top;
+  const stacked =
+    fold && "y" in fold ? fold.y - edges.top : area.height - ROWS - SHEET_TOP - SHEET_BOTTOM;
+
+  const personaHeight = two ? personaPane.height : stacked;
 
   return { two, edges, personaPane, rowsPane, personaHeight };
 };
