@@ -32,6 +32,8 @@ export const color = {
   accent: { dark: "#C4F3E5", light: "#1F8A6D" },
   accentMuted: { dark: "#1B3534", light: "#D7F2EA" },
   accentSolid: { dark: "#1F8A6D", light: "#1F8A6D" },
+  quiet: { dark: "#FFFFFF13", light: "#0000000F" },
+  mono: { dark: "#D2D2D5", light: "#3A3A3C" },
 } as const;
 
 export type Tone = keyof typeof color;
@@ -126,6 +128,7 @@ export const type = {
   headline: { textStyle: "headline", fontSize: size.body, lineHeight: 22, weight: "medium" },
   body: { textStyle: "body", fontSize: size.body, lineHeight: 22, lineSpacing: 5 },
   words: { textStyle: "body", fontSize: size.body, lineHeight: 25 },
+  lead: { textStyle: "body", fontSize: size.body, lineHeight: 24 },
   answer: { textStyle: "callout", fontSize: 16, lineHeight: 20, weight: "medium" },
   detail: {
     textStyle: "subheadline",
@@ -263,6 +266,32 @@ export const metrics = {
   readable: 640,
   picture: { card: 300, turn: 440, line: 96 },
   badge: { size: 20, dot: 8 },
+  drawer: {
+    top: 36,
+    under: 68,
+    width: 653,
+    narrow: 480,
+    clear: 14,
+    foot: space[10],
+    head: { top: space[6], bottom: space[3], title: space[1] },
+    lead: { top: space[1], updated: 6, code: 14.6 },
+    section: { above: 22, below: 18 },
+    bar: { height: 4, gap: 3, above: space[3], below: 6 },
+    row: { pad: 7, gap: space[3], lines: 1, mark: 20, line: 22 },
+    mark: { disc: 19, next: 17, ring: 15, dot: 7, stroke: 1.5 },
+    join: { mark: 31, dot: 24, under: 6 },
+    thumb: { width: 46, height: 58, gap: 14 },
+    activity: {
+      gap: 10,
+      above: space[4],
+      below: space[3],
+      tool: 40,
+      x: 13,
+      y: 11,
+      rows: 5,
+      shown: 6,
+    },
+  },
 } as const;
 
 export const radius = {
@@ -277,6 +306,7 @@ export const radius = {
   block: 14,
   preview: 11,
   thumb: 7,
+  segment: 2,
   field: metrics.field / 2,
   inner: 12,
   option: metrics.pill.regular / 2,

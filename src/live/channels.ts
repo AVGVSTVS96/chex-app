@@ -49,6 +49,8 @@ const StatusStep = z.object({
   note: z.optional(z.string()),
 });
 
+export type StatusStep = z.infer<typeof StatusStep>;
+
 export const ChannelDetail = z.object({
   version: z.number(),
   channel: Channel,

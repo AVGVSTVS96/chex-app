@@ -1,0 +1,7 @@
+# The task drawer over invented channels (scripts/duo-channels.json), which the stand-in always answers:
+# scripts/duo shoot <ref> scripts/duo-drawer-states
+drawer-working hexvoice:///tasks?drawer=ch_garden
+drawer-idle    hexvoice:///tasks?drawer=ch_crash
+drawer-failed  hexvoice:///tasks?drawer=ch_sync
+drawer-needs   hexvoice:///tasks?drawer=ch_lamp
+drawer-files   hexvoice:///tasks?drawer=ch_trip

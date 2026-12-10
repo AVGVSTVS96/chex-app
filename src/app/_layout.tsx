@@ -7,6 +7,7 @@ import { useColorScheme } from "react-native";
 import { GestureHandlerRootView } from "react-native-gesture-handler";
 
 import { CallProvider, useMicHeld } from "@/call/use-call";
+import { TaskDrawer } from "@/components/drawer/task-drawer";
 import { touch, useFront } from "@/hooks/use-front";
 import { server } from "@/hooks/use-server";
 import { useTaskCounts } from "@/hooks/use-tasks";
@@ -45,6 +46,7 @@ const RootLayout = () => {
                     <Tabs />
                   </Shell>
                 )}
+                {room && server.tasks !== "hex" && <TaskDrawer room={room} />}
                 {room && <Update room={room} demo={update === "demo" ? DEMO_UPDATE : undefined} />}
               </>
             )}
