@@ -682,7 +682,13 @@
       {
         "from": "me",
         "text": "2.2.4 crashes on launch with Labs on. Can you find why?",
-        "at": "2026-12-08T08:02:00.000Z"
+        "at": "2026-12-08T08:02:00.000Z",
+        "via": {
+          "kind": "channel",
+          "id": "ch_general",
+          "name": "General",
+          "forwarded": true
+        }
       },
       {
         "from": "hex",

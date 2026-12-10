@@ -4,113 +4,80 @@ import test from "node:test";
 
 import * as z from "zod/mini";
 
-import { Chat, Task, TaskList } from "../src/live/tasks";
-import {
-  agentsIn,
-  dayLabel,
-  doingIn,
-  listed,
-  threadOf,
-  workSpan,
-  workWords,
-} from "../src/live/thread";
-import type { Entry } from "../src/live/thread";
+import { ChannelDetail, stateOf, whenOf, workOf } from "../src/live/channels";
+import { factsOf, picturedAs } from "../src/live/files";
+import { Chat, TaskList } from "../src/live/tasks";
+import { listed, stampOf, threadOf } from "../src/live/thread";
 
-const answers = z
-  .record(z.string(), z.unknown())
-  .parse(JSON.parse(readFileSync("scripts/duo-sessions.json", "utf-8")));
+const read = (file: string) =>
+  z.record(z.string(), z.unknown()).parse(JSON.parse(readFileSync(file, "utf-8")));
 
-const task = (id: string) => Task.parse(answers[`/tasks/${id}`]);
-const chat = (id: string) => Chat.parse(answers[`/tasks/${id}/chat`]);
-const thread = (id: string) => threadOf(task(id), chat(id));
+const channels = read("scripts/duo-channels.json");
+const detail = (id: string) => ChannelDetail.parse(channels[`/channels/${id}`]);
+const chat = (id: string) => Chat.parse(channels[`/channels/${id}/chat`]);
 
-const shape = (entries: Entry[]) =>
-  entries.map((entry) => {
-    if (entry.kind === "said") {
-      return `${entry.turn.from}: ${entry.turn.text.slice(0, 12)}`;
-    }
+const shape = (id: string) =>
+  threadOf(chat(id)).map((entry) =>
+    entry.kind === "said" ? `${entry.turn.from}: ${entry.turn.text.slice(0, 12)}` : "stamp",
+  );
 
-    return entry.kind === "work" ? `work ${entry.steps.length}${entry.live ? " live" : ""}` : "day";
-  });
-
-test("a task's thread is its messages in order, with the work between them folded in", () => {
-  assert.deepEqual(shape(thread("hs_trip")), [
+test("a thread is its messages in order, stamped at its start and after each gap in time", () => {
+  assert.deepEqual(shape("ch_trip"), [
+    "stamp",
     "me: Can you find",
-    "work 4",
     "hex: Found three ",
-    "day",
+    "stamp",
     "me: Pine Hollow,",
-    "work 2",
     "hex: Booked Pine ",
   ]);
 });
 
-test("what a chat session said shows once, from its messages, and never as a step", () => {
-  const steps = thread("hs_trip").flatMap((entry) => (entry.kind === "work" ? entry.steps : []));
-
-  assert.equal(
-    steps.some((step) => step.kind === "say"),
-    false,
-  );
-});
-
-test("its own notes with no step beside them aren't shown as work", () => {
-  assert.equal(shape(thread("hs_trip")).at(-1), "hex: Booked Pine ");
-});
-
-test("a call's thread is what it said, since a call has no messages of its own", () => {
-  assert.deepEqual(shape(thread("hs_call")), [
-    "work 1",
-    "hex: On it. Check",
-    "work 1",
-    "hex: Booked a tab",
-  ]);
-});
-
-test("the work a session is doing now comes last and is live", () => {
-  const last = thread("hs_garden").at(-1);
-
-  assert.equal(last?.kind, "work");
-  assert.ok(last?.kind === "work" && last.live);
-  assert.equal(last.kind === "work" && doingIn(last), "Search the notes for bed sizes");
-  assert.deepEqual(last.kind === "work" && agentsIn(last), ["a_beds", "a_seeds"]);
-});
-
-test("work that's over isn't live, and a session waiting on him has none running", () => {
-  const works = thread("hs_lamp").filter((entry) => entry.kind === "work");
-
-  assert.equal(works.length, 1);
-  assert.equal(
-    works.some((entry) => entry.live),
-    false,
-  );
-});
-
-test("a folded line says how long the work took and counts its steps and agents", () => {
-  const work = thread("hs_trip").find((entry) => entry.kind === "work");
-
-  assert.ok(work);
-  assert.equal(workSpan(work), 230_000);
-  assert.equal(workWords(work, "4 min"), "Worked 4 min · 3 steps · 1 agent");
-});
-
-test("live work reads as working", () => {
-  const work = thread("hs_garden").at(-1);
-
-  assert.ok(work?.kind === "work");
-  assert.equal(workWords(work, "2 min"), "Working 2 min · 1 step · 2 agents");
-});
-
-test("a day is named Today, Yesterday or by its date", () => {
+test("a stamp names its day, then its time", () => {
   const now = new Date(2026, 11, 8, 10, 0);
 
-  assert.equal(dayLabel(new Date(2026, 11, 8, 1, 0).toISOString(), now), "Today");
-  assert.equal(dayLabel(new Date(2026, 11, 7, 23, 0).toISOString(), now), "Yesterday");
-  assert.equal(dayLabel(new Date(2026, 11, 2, 9, 0).toISOString(), now), "Dec 2");
+  assert.match(stampOf(new Date(2026, 11, 8, 8, 51).toISOString(), now), /^Today 8:51/u);
+  assert.match(stampOf(new Date(2026, 11, 7, 23, 0).toISOString(), now), /^Yesterday 11:00/u);
+  assert.match(stampOf(new Date(2026, 11, 2, 9, 0).toISOString(), now), /^Dec 2 9:00/u);
+});
+
+test("a channel's state is its session's, stopped once its turn failed or was cut, and done once archived", () => {
+  assert.deepEqual(
+    ["ch_lamp", "ch_garden", "ch_trip", "ch_backup", "ch_crash", "ch_changelog"].map((id) =>
+      stateOf(detail(id).channel),
+    ),
+    ["needs", "working", "idle", "failed", "failed", "done"],
+  );
+});
+
+test("the header says how many workers a working task has, else when, and nothing once done", () => {
+  const now = new Date("2026-12-08T09:00:00.000Z");
+
+  assert.equal(whenOf(detail("ch_garden").channel, now), "2 workers");
+  assert.equal(whenOf(detail("ch_changelog").channel, now), "");
+  assert.notEqual(whenOf(detail("ch_lamp").channel, now), "");
+});
+
+test("the work line says what hex and each worker are doing now, only while the task works", () => {
+  assert.deepEqual(workOf(detail("ch_garden")), {
+    doing: ["Laying out the beds", "Comparing two seed shops", "Reading the yard survey"],
+    workers: 2,
+  });
+  assert.equal(workOf(detail("ch_trip")), null);
+  assert.equal(workOf(detail("ch_lamp")), null);
+});
+
+test("a reply's file is named by its kind and size, and pictured as what it is", () => {
+  const [packing] = chat("ch_trip").turns.flatMap((turn) => turn.files ?? []);
+
+  assert.ok(packing);
+  assert.equal(factsOf(packing), "PDF, 48 KB");
+  assert.equal(picturedAs(packing), "page");
+  assert.equal(picturedAs({ ...packing, mimeType: "image/png" }), "image");
+  assert.equal(picturedAs({ ...packing, mimeType: "application/zip" }), "glyph");
 });
 
 test("Tasks leaves out a session that said nothing and ran no agent", () => {
-  const { tasks } = TaskList.parse(answers["/tasks"]);
+  const { tasks } = TaskList.parse(read("scripts/duo-sessions.json")["/tasks"]);
 
   assert.deepEqual(
     listed(tasks).map((row) => row.id),

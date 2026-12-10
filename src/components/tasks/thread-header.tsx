@@ -1,7 +1,7 @@
 import { Column, Icon, RNHostView, Row } from "@expo/ui";
 import { Button, Circle, ZStack } from "@expo/ui/swift-ui";
 import {
-  accessibilityElement,
+  accessibilityAddTraits,
   accessibilityLabel,
   buttonStyle,
   contentShape,
@@ -24,13 +24,13 @@ import Animated, {
 import type { SFSymbol } from "sf-symbols-typescript";
 
 import { useChrome } from "@/components/tasks/bar";
-import { PlaceTile } from "@/components/tasks/places";
-import { PLACES, placeOf, titleOf } from "@/live/inbox";
-import { atWork, taskTime } from "@/live/tasks";
-import type { TaskRow, TaskState } from "@/live/tasks";
+import { stateOf, whenOf } from "@/live/channels";
+import type { Channel } from "@/live/channels";
+import type { TaskState } from "@/live/tasks";
 import { motion } from "@/motion";
 import { circle, theme } from "@/theme";
 import { GlassButton, glass } from "@/ui/glass-button";
+import { Pressed } from "@/ui/pressed";
 import { Text } from "@/ui/text";
 import { metrics } from "@/ui/tokens";
 import type { Tone } from "@/ui/tokens";
@@ -45,30 +45,20 @@ const SAYS: Record<TaskState, { word: string; tone: Tone }> = {
   done: { word: "Done", tone: "secondary" },
 };
 
-export const whenOf = (thread: TaskRow, now = new Date()) => {
-  if (thread.state === "done") {
-    return "";
-  }
-
-  const workers = atWork(thread.agents).length;
-
-  return thread.state === "working" && workers
-    ? `${workers} worker${workers === 1 ? "" : "s"}`
-    : taskTime(thread, now);
-};
-
 export const ThreadHeader = ({
-  thread,
-  onOpen,
+  channel,
+  onDrawer,
+  onDone,
 }: {
-  thread: TaskRow;
-  onOpen: (link: string) => void;
+  channel: Channel;
+  onDrawer?: (() => void) | undefined;
+  onDone: (done: boolean) => void;
 }) => {
   const { back } = useChrome();
-  const { link } = thread;
-  const says = SAYS[thread.state];
-  const when = whenOf(thread);
-  const place = placeOf(thread.app);
+  const state = stateOf(channel);
+  const says = SAYS[state];
+  const when = whenOf(channel);
+  const done = state === "done";
 
   return (
     <Row
@@ -87,52 +77,66 @@ export const ThreadHeader = ({
           onPress={back.onPress}
         />
       ) : null}
-      <Row
-        alignment="center"
-        spacing={head.sign.after}
+      <Pressed
+        onPress={onDrawer}
         testID="thread-header"
-        modifiers={[
-          padding({ leading: head.sign.before, trailing: head.trailing }),
-          frame({ maxWidth: Infinity, alignment: "leading" }),
-          frame({ height: metrics.tool }),
-          glass("capsule", { disabled: true }),
-          accessibilityElement("combine"),
-        ]}
+        label={`${channel.name}, ${says.word}${when ? `, ${when}` : ""}`}
       >
-        <Sign state={thread.state} />
-        <Column alignment="start" spacing={0}>
-          <Text numberOfLines={1} variant="detail" weight="semibold">
-            {titleOf(thread)}
-          </Text>
-          <Row alignment="center" spacing={0}>
-            <Text numberOfLines={1} variant="caption" tone={says.tone}>
-              {says.word}
+        <Row
+          alignment="center"
+          spacing={head.sign.after}
+          modifiers={[
+            padding({ leading: head.sign.before, trailing: head.trailing }),
+            frame({ maxWidth: Infinity, alignment: "leading" }),
+            frame({ height: metrics.tool }),
+            glass("capsule", { disabled: !onDrawer }),
+            contentShape(shapes.capsule()),
+          ]}
+        >
+          <Sign state={state} />
+          <Column alignment="start" spacing={0}>
+            <Text numberOfLines={1} variant="detail" weight="semibold">
+              {channel.name}
             </Text>
-            {when ? (
-              <Text numberOfLines={1} variant="caption" tone="secondary">
-                {` · ${when}`}
+            <Row alignment="center" spacing={0}>
+              <Text numberOfLines={1} variant="caption" tone={says.tone}>
+                {says.word}
               </Text>
-            ) : null}
-          </Row>
-        </Column>
-      </Row>
-      {link === undefined || link === "" ? null : (
+              {when ? (
+                <Text numberOfLines={1} variant="caption" tone="secondary">
+                  {` · ${when}`}
+                </Text>
+              ) : null}
+            </Row>
+          </Column>
+        </Row>
+      </Pressed>
+      {channel.kind === "general" ? null : (
         <Button
           onPress={() => {
-            onOpen(link);
+            onDone(!done);
           }}
-          modifiers={[buttonStyle("plain"), accessibilityLabel(`Open in ${PLACES[place]}`)]}
+          testID="thread-done"
+          modifiers={[
+            buttonStyle("plain"),
+            accessibilityLabel(done ? "Reopen" : "Mark done"),
+            accessibilityAddTraits(done ? ["isSelected"] : []),
+          ]}
         >
           <Row
             alignment="center"
             spacing={0}
             modifiers={[
               frame({ width: metrics.tool, height: metrics.tool }),
-              glass("circle"),
+              glass("circle", { prominent: done }),
               contentShape(shapes.circle()),
             ]}
           >
-            <PlaceTile place={place} size={head.door} />
+            <Icon
+              name="checkmark"
+              size={metrics.thread.done}
+              color={done ? theme.onProminent : theme.text}
+            />
           </Row>
         </Button>
       )}

@@ -1,6 +1,7 @@
 import * as z from "zod/mini";
 
-import { AgentTrail, ReplyFile, TaskId, TaskStep } from "./tasks";
+import { AgentTrail, ReplyFile, TaskId, TaskStep, taskTime } from "./tasks";
+import type { TaskState } from "./tasks";
 
 export const ChannelId = z.string().brand<"ChannelId">();
 
@@ -49,6 +50,16 @@ const StatusStep = z.object({
   note: z.optional(z.string()),
 });
 
+const Ask = z.object({
+  id: z.string(),
+  question: z.string(),
+  options: z.array(z.string()),
+  multiple: z.boolean(),
+  pick: z.optional(z.string()),
+});
+
+export type Ask = z.infer<typeof Ask>;
+
 export const ChannelDetail = z.object({
   version: z.number(),
   channel: Channel,
@@ -57,15 +68,7 @@ export const ChannelDetail = z.object({
   status: z.optional(
     z.object({ summary: z.string(), steps: z.optional(z.array(StatusStep)), at: z.string() }),
   ),
-  ask: z.optional(
-    z.object({
-      id: z.string(),
-      question: z.string(),
-      options: z.array(z.string()),
-      multiple: z.boolean(),
-      pick: z.optional(z.string()),
-    }),
-  ),
+  ask: z.optional(Ask),
   files: z.array(ReplyFile),
 });
 
@@ -73,3 +76,45 @@ export type ChannelDetail = z.infer<typeof ChannelDetail>;
 
 export const generalOf = (channels: Channel[]) =>
   channels.find((channel) => channel.kind === "general");
+
+export const stateOf = ({ archived, live }: Channel): TaskState => {
+  if (archived) {
+    return "done";
+  }
+
+  if (live?.state === "idle" && (live.failed === true || live.cut === true)) {
+    return "failed";
+  }
+
+  return live?.state ?? "idle";
+};
+
+const count = (n: number, one: string) => `${n} ${one}${n === 1 ? "" : "s"}`;
+
+export const whenOf = (channel: Channel, now = new Date()) => {
+  const state = stateOf(channel);
+  const { live } = channel;
+
+  if (state === "done" || !live) {
+    return "";
+  }
+
+  return state === "working" && live.agents.working
+    ? count(live.agents.working, "worker")
+    : taskTime({ state, since: live.since, at: live.at }, now);
+};
+
+const firstLine = (text: string) => text.trim().split("\n")[0] ?? "";
+
+export const workOf = ({ channel, steps, workers }: ChannelDetail) => {
+  const own = channel.live?.doing ?? steps.find((step) => step.state === "running")?.text ?? "";
+
+  const doing = [
+    own,
+    ...workers.flatMap((one) => (one.state === "working" ? [one.line ?? one.label] : [])),
+  ].flatMap((line) => firstLine(line) || []);
+
+  return stateOf(channel) === "working"
+    ? { doing: doing.length ? doing : ["Working"], workers: channel.live?.agents.working ?? 0 }
+    : null;
+};

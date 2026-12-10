@@ -108,7 +108,7 @@ const Mark = ({ state }: { state: Line["state"] }) => (
   </View>
 );
 
-export const Arc = ({ size = 12 }: { size?: number }) => {
+export const Arc = ({ size = 12, stroke }: { size?: number; stroke?: number }) => {
   const spin = useSharedValue(0);
   const still = useReducedMotion();
   useEffect(() => {
@@ -124,7 +124,16 @@ export const Arc = ({ size = 12 }: { size?: number }) => {
   }, [spin, still]);
   const style = useAnimatedStyle(() => ({ transform: [{ rotate: `${spin.get() * 360}deg` }] }));
 
-  return <Animated.View style={[styles.arc, circle(size), style]} />;
+  return (
+    <Animated.View
+      style={[
+        styles.arc,
+        circle(size),
+        stroke === undefined ? null : { borderWidth: stroke },
+        style,
+      ]}
+    />
+  );
 };
 
 const styles = StyleSheet.create({
