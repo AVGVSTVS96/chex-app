@@ -1,53 +1,74 @@
 import * as Linking from "expo-linking";
 import { useLocalSearchParams, useRouter } from "expo-router";
 import { useEffect, useState } from "react";
+import type { ReactElement } from "react";
 
 import LiveScreen from "@/call/call-screen";
 import type { Opening } from "@/call/call-screen";
-import type { Asking, TasksAt } from "@/components/tasks/pages";
+import { CallsScreen } from "@/calls/calls-screen";
+import type { Asking } from "@/components/tasks/pages";
 import { server } from "@/hooks/use-server";
 import { AskId } from "@/live/asks";
 import { TABS } from "@/live/inbox";
 import { TaskId } from "@/live/tasks";
 import { SplitView } from "@/screens/split-view";
 import { TabPage } from "@/screens/tab-page";
+import { WindowRoom } from "@/screens/window-room";
 import { theme } from "@/theme";
 
 type Params = Partial<Record<string, string | string[]>>;
 
-const tabbed = server.tasks !== "hex";
-
-const Calls = () => {
+const Home = () => {
   const params = useLocalSearchParams<Params>();
-  const router = useRouter();
-  const split = one(params.split);
   const link = useLink();
 
-  const screen = tabbed ? (
-    <LiveScreen
-      opening={{ ...openingOf(params), tasks: undefined }}
-      link={link && { ...link, tasks: undefined }}
-      onTasks={({ task, agent }: TasksAt) => {
-        router.navigate({
-          pathname: "/tasks",
-          params: { ...(task && { task }), ...(agent !== undefined && { agent }) },
-        });
-      }}
-    />
+  return server.tasks === "hex" ? (
+    <Split params={params}>
+      <LiveScreen opening={openingOf(params)} link={link} />
+    </Split>
   ) : (
-    <LiveScreen opening={openingOf(params)} link={link} />
+    <TabPage color={theme.bg}>
+      <Split params={params}>
+        <Calls opening={openingOf(params)} link={link} />
+      </Split>
+    </TabPage>
   );
+};
 
-  const shown =
-    split === "first" || split === "second" ? (
-      <SplitView side={split} share={shareOf(one(params.share))}>
-        {screen}
-      </SplitView>
-    ) : (
-      screen
-    );
+const Calls = ({ opening, link }: { opening: Opening; link: Opening | undefined }) => {
+  const router = useRouter();
 
-  return tabbed ? <TabPage color={theme.bg}>{shown}</TabPage> : shown;
+  return (
+    <WindowRoom>
+      {(room) =>
+        room && (
+          <CallsScreen
+            room={room}
+            opening={opening.open}
+            link={link}
+            onTasks={({ task, agent }) => {
+              router.navigate({
+                pathname: "/tasks",
+                params: { ...(task && { task }), ...(agent !== undefined && { agent }) },
+              });
+            }}
+          />
+        )
+      }
+    </WindowRoom>
+  );
+};
+
+const Split = ({ params, children }: { params: Params; children: ReactElement }) => {
+  const split = one(params.split);
+
+  return split === "first" || split === "second" ? (
+    <SplitView side={split} share={shareOf(one(params.share))}>
+      {children}
+    </SplitView>
+  ) : (
+    children
+  );
 };
 
 const useLink = () => {
@@ -100,4 +121,4 @@ const shareOf = (share?: string) => {
   return part > 0 && part < 1 ? part : 0.5;
 };
 
-export default Calls;
+export default Home;

@@ -15,6 +15,7 @@ export const color = {
   secondary: { dark: "#98989F", light: "#6B6B70" },
   tertiary: { dark: "#5E5E62", light: "#A6A6AB" },
   hair: { dark: "#FFFFFF24", light: "#0000001F" },
+  selected: { dark: "#F5F5F517", light: "#0A0A0A17" },
   prominent: { dark: "#F9F9F9", light: "#0A0A0A" },
   onProminent: { dark: "#080808", light: "#FAFAFA" },
   scrim: { dark: "#00000080", light: "#14141E42" },
@@ -296,3 +297,35 @@ export const stack = (controls: ControlsSize) => {
 };
 
 export const breakpoint = { beside: 600, besideShort: 540, page: 320 } as const;
+
+export const calls = {
+  orb: { size: 156, bar: 36, lift: 7, captioned: 72 },
+  halo: { size: 284, alpha: ["4D", "17", "00"], stops: ["0%", "55%", "100%"] },
+  ring: { size: 178, width: 1.5, alpha: "4D" },
+  muted: { saturation: 0.25, brightness: 0.86 },
+  dot: 7,
+  caption: { width: 300, under: 34, gap: space[2] },
+  notes: { gap: space[2], above: space[4] },
+  foot: { cover: 42, open: 34, fold: 23, bar: space[6] },
+  controls: { gap: space[3], end: space[1], endSide: 28, rise: 40, lift: space[3] },
+  bar: { leading: 9, trailing: space[2], gap: space[2], orb: 11, endSide: space[5] },
+  header: { top: space[4], lines: 80, gap: space[2] },
+  history: {
+    width: 304,
+    open: 340,
+    edge: 22,
+    top: 10,
+    foot: space[6],
+    side: space[2],
+    row: { top: 9, bottom: 10, side: 13, gap: 1, time: 10, live: 7 },
+    group: { top: space[4], bottom: space[1] },
+  },
+  again: { leading: 14, trailing: 18, gap: space[2], glyph: 18 },
+  symbol: { call: 30 },
+  shadow: {
+    call: { color: "#00000073", y: 14, blur: 28, spread: -10 },
+    end: { color: "#E5484DCC", y: 12, blur: 24, spread: -12 },
+  },
+  settings: { top: 44, scale: 0.985 },
+  short: 540,
+} as const;

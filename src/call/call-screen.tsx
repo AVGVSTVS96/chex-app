@@ -1,5 +1,5 @@
 import * as Haptics from "expo-haptics";
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useState } from "react";
 import type { ComponentProps, ReactElement } from "react";
 import { Pressable, StyleSheet, View } from "react-native";
 import { Gesture, GestureDetector } from "react-native-gesture-handler";
@@ -50,13 +50,14 @@ import { useCallFeedback } from "@/hooks/use-call-feedback";
 import { REACTIONS, useCallPreferences } from "@/hooks/use-call-preferences";
 import type { Reaction } from "@/hooks/use-call-preferences";
 import { useCalls, usePastCall } from "@/hooks/use-calls";
+import { useEndedCall } from "@/hooks/use-ended-call";
 import { useEscape } from "@/hooks/use-escape";
-import { failure } from "@/hooks/use-failures";
 import { useNow } from "@/hooks/use-now";
 import { usePersonaPreference } from "@/hooks/use-persona-preference";
 import { useTalk } from "@/hooks/use-talk";
 import { raiseTask, useTaskCounts } from "@/hooks/use-tasks";
 import type { Counts } from "@/hooks/use-tasks";
+import { useTrouble } from "@/hooks/use-trouble";
 import { Viewport } from "@/hooks/use-viewport";
 import type { Size } from "@/hooks/use-viewport";
 import { useVoicePreference } from "@/hooks/use-voice-preference";
@@ -68,11 +69,10 @@ import type { TaskRow } from "@/live/tasks";
 import type { CallAbout, TranscriptEntry } from "@/live/types";
 import { heard, motion } from "@/motion";
 import { DuoTasks, uncovered, useDuoTasks } from "@/screens/duo-tasks";
-import { screenLayout, wholePage } from "@/screens/layout";
-import type { Layout, Page } from "@/screens/layout";
+import { screenLayout } from "@/screens/layout";
+import type { Layout } from "@/screens/layout";
 import { orbRest } from "@/screens/orb-rest";
 import { logPose } from "@/screens/pose-log";
-import { useColumnBack } from "@/screens/shell";
 import { SideColumn } from "@/screens/side-column";
 import { roomOf } from "@/screens/window";
 import type { Room } from "@/screens/window";
@@ -99,15 +99,7 @@ export interface Opening {
   compact?: boolean;
 }
 
-const LiveScreen = ({
-  opening,
-  link,
-  onTasks,
-}: {
-  opening: Opening;
-  link?: Opening | undefined;
-  onTasks?: ((at: TasksAt) => void) | undefined;
-}) => {
+const LiveScreen = ({ opening, link }: { opening: Opening; link?: Opening | undefined }) => {
   const [pose, setPose] = useState<Pose | undefined>(PoseView ? undefined : { regular: false });
   const [size, setSize] = useState<Size>();
   const insets = useSafeAreaInsets();
@@ -135,7 +127,7 @@ const LiveScreen = ({
       {pose && room && (
         <Viewport value={room.size}>
           {opening.reportPose && <PoseReport pose={pose} room={room} />}
-          <CallScreen room={room} opening={opening} link={link} onTasks={onTasks} />
+          <CallScreen room={room} opening={opening} link={link} />
         </Viewport>
       )}
     </View>
@@ -148,12 +140,10 @@ const CallScreen = ({
   room,
   opening,
   link,
-  onTasks,
 }: {
   room: Room;
   opening: Opening;
   link: Opening | undefined;
-  onTasks: ((at: TasksAt) => void) | undefined;
 }) => {
   const { voice, setVoice, loaded: voiceLoaded } = useVoicePreference();
   const { variant, setVariant, loaded: personaLoaded } = usePersonaPreference();
@@ -202,7 +192,7 @@ const CallScreen = ({
     controlsColumn,
     rowControls,
     footerControls,
-  } = arrangementOf(layout, onCall, onTasks ? wholePage(room, layout.toolbar) : undefined);
+  } = arrangementOf(layout, onCall);
 
   const shared = !!settingsPlace;
 
@@ -683,12 +673,7 @@ const CallScreen = ({
 
   const openTasks = (at: TasksAt = {}) => {
     tick();
-
-    if (onTasks) {
-      onTasks(at);
-    } else {
-      send({ to: "tasks", open: true, at });
-    }
+    send({ to: "tasks", open: true, at });
   };
 
   const toggleTasks = () => {
@@ -757,7 +742,6 @@ const CallScreen = ({
   const controls = <CallControls {...buttons} />;
   const { backs, publish } = useToolbarBacks();
   const back = backs[frontOf(settingsOpen, tasksOpen)];
-  const backInColumn = useColumnBack(back);
 
   const screenToolbar = (style: ComponentProps<typeof ScreenToolbar>["style"]) => (
     <ScreenToolbar
@@ -768,9 +752,9 @@ const CallScreen = ({
       gaps={"gaps" in toolbar ? toolbar.gaps : undefined}
       style={style}
       callsOpen={callsOpen}
-      tasks={onTasks ? undefined : { ...counts, open: tasksOpen }}
+      tasks={{ ...counts, open: tasksOpen }}
       settingsOpen={settingsOpen}
-      holdsBack={!!settingsPlace && !backInColumn}
+      holdsBack={!!settingsPlace}
       back={back}
       onCalls={toggleDrawer}
       onTasks={toggleTasks}
@@ -806,7 +790,7 @@ const CallScreen = ({
         onOpen={openCall}
         onRemove={removeCall}
       />
-      {panes && !duo && !onTasks && (
+      {panes && !duo && (
         <TasksPane
           {...tasks}
           top={inbox ? inbox.top : insets.top}
@@ -927,7 +911,7 @@ const CallScreen = ({
             </AnimatedView>
           )}
         </Animated.View>
-        {!panes && !onTasks && (
+        {!panes && (
           <TasksSheet
             {...tasks}
             onCall={onCall}
@@ -945,7 +929,7 @@ const CallScreen = ({
           peekClose={peekClose}
         />
       </Animated.View>
-      {duo && !onTasks && (
+      {duo && (
         <DuoTasks
           duo={duo}
           tasks={{ ...tasks, onClose: closeTasks }}
@@ -1017,7 +1001,7 @@ const CallScreen = ({
   );
 };
 
-const arrangementOf = (layout: Layout, onCall: boolean, whole: Page | undefined) => {
+const arrangementOf = (layout: Layout, onCall: boolean) => {
   const split = layout.kind === "split";
   const moves = split || !!layout.orb.dock;
   const inbox = layout.inbox && !onCall ? layout.inbox : undefined;
@@ -1029,7 +1013,7 @@ const arrangementOf = (layout: Layout, onCall: boolean, whole: Page | undefined)
     moves,
     follows: moves || !!layout.duo?.beside,
     panes: layout.tasks.place !== "sheet",
-    settingsPlace: layout.duo?.tasks ?? whole,
+    settingsPlace: layout.duo?.tasks,
     inbox,
     paneWidth: inbox ? inbox.width : layout.tasks.width,
     before: layout.duo?.beside?.words ?? { ...layout.words, raise: 0 },
@@ -1119,23 +1103,6 @@ const useOrbRest = ({
   }, [rest.y, rest.scale, footer, reducedMotion, restY, restScale, footerHeight]);
 
   return { rest, restY, restScale, footerHeight, setFooter };
-};
-
-const useTrouble = (callNow: CallId | undefined) => {
-  const [trouble, setTrouble] = useState<{ call?: string | undefined; why: string }>();
-
-  const tried = async (what: string, action: Promise<unknown>) => {
-    const on = callNow;
-    setTrouble(undefined);
-
-    try {
-      await action;
-    } catch (error) {
-      setTrouble({ call: on, why: failure(what, error) });
-    }
-  };
-
-  return { tried, troubleNow: trouble && trouble.call === callNow ? trouble.why : undefined };
 };
 
 type Drawer = ReturnType<typeof useDrawer>;
@@ -1328,38 +1295,6 @@ const BarStyledWhenMounted = ({
   const style = useAnimatedStyle(() => barOf(layout, width, drawer.get()));
 
   return toolbar([{ top: layout.toolbar.y }, style]);
-};
-
-const useEndedCall = (call: Call, voice: string, add: (call: CallSummary) => void) => {
-  const started = useRef<string | null>(null);
-  const live = call.kind === "here" && call.phase === "live";
-  const ended = call.kind === "none" ? call.last : undefined;
-  useEffect(() => {
-    if (live && started.current === null) {
-      started.current = new Date().toISOString();
-    }
-
-    if (!ended?.id || ended.from !== "app" || started.current === null) {
-      return;
-    }
-
-    add({
-      id: ended.id,
-      started: started.current,
-      ended: new Date().toISOString(),
-      end: ended.ending,
-      from: "app",
-      voice,
-      seconds: ended.seconds,
-      tasks: 0,
-      preview:
-        ended.words
-          .find((entry) => entry.role === "user")
-          ?.text.trim()
-          .slice(0, 160) ?? "",
-    });
-    started.current = null;
-  }, [call.kind, live]);
 };
 
 const reachable = (on: boolean) =>
