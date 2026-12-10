@@ -36,14 +36,18 @@ push main ── scripts/ship <commit> ─┬─ npm run ship:js -- <commit>   J
 Checks run in lanes, each a Duo simulator on iOS 27.1 and an iPad on 27.3 with its own Mac folder, stand-in port and lock, one of the pair booted at a time and kept booted between checks: a check takes whichever of lanes 1 ("hexvoice Duo") and 2 ("2 hexvoice Duo") is free, and `scripts/duo verify` has its own ("verify hexvoice Duo"), so it never waits behind them. Checks wait for a lane, and for the Mac's simulator turn, in the order they came; `FIRST=1 scripts/duo …` puts the check he's waiting on ahead of the rest. All lanes install the simulator builds lane 1 makes. Stopping a check here (TERM or Ctrl-C) stops all of it on the Mac at once, its UI tests and recorder included, and on the Mac a check holds its lane's own lock while it runs. After a swipe or a change of Split View, a tap script's `settle` waits until the screen holds still. Never copy the app to the Mac.
 
 ```
-scripts/duo shoot [ref] [states]  each state (scripts/duo-states) × the Duo's 4 poses × dark and light
-scripts/duo tap [ref] [taps]      a tap script (scripts/duo-taps) played by XCUITest: real taps, folds
+scripts/duo peek [dir] [url...]   fast warm shot from a working tree (defaults: open-up, dark; no commit/XCUITest; live Metro once dev-build exists)
+scripts/duo dev-build [dir]       builds the cached Debug dev-client simulator app for live Metro (or pass METRO=1 to peek)
+scripts/duo shoot [ref] [states]  states file (default scripts/duo-states) × POSES × APPEARANCES (warm via /__peek; COLD=1 for cold XCUITest)
+scripts/duo tap [ref] [taps]      a tap script (default scripts/duo-taps) played by XCUITest: real taps, folds
+scripts/duo batch [ref] <spec...> prepare/sync once, then run shoot[:file] and tap[:file] back to back
 scripts/duo verify [ref]          check, scripts/duo-moves filmed, judged by a fresh reviewer
 scripts/duo fold [ref] [states]   films Tasks through FOLDS, counts each move's wrong frames
 scripts/duo phone [update]        a screenshot of his real Duo while hex voice alone fills it; OPEN=<url> after a minute untouched
 ```
 
-- UI changes pass `scripts/duo shoot` and `scripts/duo tap` before shipping, and get a `scripts/duo phone` screenshot after. A report says which of these didn't happen ("not seen on your Duo: …") and labels faked states, like the demo call.
+- While iterating (including parallel feature branches), use `scripts/duo peek` on only the screen(s) you edited — or scope `shoot`/`tap` with `POSES=`, `APPEARANCES=dark`, `FAST_FAIL=1`, and a minimal states file. Reserve the full 4-pose dark+light matrix (run via `scripts/duo batch <ref> shoot tap ...`) for once before merging/shipping, and take a `scripts/duo phone` screenshot after. A report says which of these didn't happen ("not seen on your Duo: …") and labels faked states, like the demo call.
+- `HEX` defaults to `kept` (replay cached/fixture answers; pass `ANSWERS=<file>` to overlay, `HEX=live` to proxy live hex). `CLEAN=1` forces a full uninstall; `NO_SHEET=1` skips contact sheets; `DUO_KEEP_TREES=1` saves accessibility trees on passing runs.
 - A change to layout, the toolbar or poses also passes `POSES=open-up scripts/duo tap <ref> scripts/duo-fold-taps`, which folds and turns the Duo with Tasks open and checks the tab bar stays off the Tasks page.
 - A change to what opens and closes (Calls, Tasks, settings) also passes `scripts/duo tap <ref> scripts/duo-calls-taps`.
 - A change meant to make folding, opening or turning smoother proves it with `scripts/duo fold` before and after: it counts the frames the app shows a wrong layout once iOS's own part of each move has landed, timed by a plain UIKit app filmed alongside (`FOLD_PROBE`, its simulator build on the Mac), into `fold/table.md` with a sheet per move.
