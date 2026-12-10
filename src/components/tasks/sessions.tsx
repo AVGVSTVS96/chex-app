@@ -1,5 +1,4 @@
 import { Spacer } from "@expo/ui";
-import { ZStack } from "@expo/ui/swift-ui";
 import { animation, clipped, frame } from "@expo/ui/swift-ui/modifiers";
 import type { ReactNode } from "react";
 
@@ -8,16 +7,13 @@ import { PAGED, PageAt, upTo } from "@/components/tasks/page-at";
 import { Showing, spotOf } from "@/components/tasks/pages";
 import type { Level, Pages, Room } from "@/components/tasks/pages";
 import { TaskList } from "@/components/tasks/task-list";
-import { ThreadHeader } from "@/components/tasks/thread-header";
-import { Thread } from "@/components/thread/thread";
+import { TaskThread } from "@/components/thread/task-thread";
 import { startTask, useChannels } from "@/hooks/use-channels";
 import { useTasks } from "@/hooks/use-tasks";
-import { useThread } from "@/hooks/use-thread";
 import { taskIn } from "@/live/inbox";
 import { motion, rowsKey } from "@/motion";
 import { useColumnBack } from "@/screens/shell";
 import { theme } from "@/theme";
-import { metrics } from "@/ui/tokens";
 
 import { PagesView } from "../../../modules/pages";
 
@@ -33,7 +29,6 @@ export const SessionTasks = ({
   const { channels, offline } = useChannels(open, true);
   const chosen = useChosen(open, pages);
   const channel = channels?.find((one) => one.session === chosen);
-  const thread = useThread(channel?.id ?? null, open);
 
   // WHY: nothing opens by itself: with no task open the list is the only page, and takes the screen.
   const levels: Level[] = ["list", ...pages.path];
@@ -96,18 +91,12 @@ export const SessionTasks = ({
         page(
           "topic",
           channel ? (
-            <ZStack
-              alignment="top"
-              modifiers={[frame({ maxWidth: Infinity, maxHeight: Infinity, alignment: "top" })]}
-            >
-              <Thread
-                channel={thread.detail?.channel ?? channel}
-                thread={thread}
-                foot={spot("topic").foot}
-                head={metrics.head.under}
-              />
-              <ThreadHeader channel={thread.detail?.channel ?? channel} onDone={thread.setDone} />
-            </ZStack>
+            <TaskThread
+              key={channel.id}
+              channel={channel}
+              open={open && spot("topic").shown}
+              foot={spot("topic").foot}
+            />
           ) : (
             <Spacer />
           ),

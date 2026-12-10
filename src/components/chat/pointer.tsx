@@ -18,9 +18,8 @@ import {
 import { StyleSheet, View } from "react-native";
 
 import { Arc } from "@/components/agent-line";
-import type { Channel } from "@/live/channels";
-import { SIGN_WORDS, signOf } from "@/live/general";
-import type { Sign } from "@/live/general";
+import { SIGN_WORDS, signOf } from "@/live/channels";
+import type { Channel, Sign } from "@/live/channels";
 import { theme } from "@/theme";
 import { Text } from "@/ui/text";
 import { metrics } from "@/ui/tokens";
@@ -28,7 +27,7 @@ import { metrics } from "@/ui/tokens";
 const { pointer, chip } = metrics.chat;
 
 const opens = (channel: Channel, onOpen: (channel: Channel) => void) => {
-  const sign = signOf(channel);
+  const sign = flagOf(channel);
 
   return [
     contentShape(shapes.rectangle()),
@@ -37,7 +36,7 @@ const opens = (channel: Channel, onOpen: (channel: Channel) => void) => {
     }),
     accessibilityElement("combine"),
     accessibilityLabel(
-      `${[channel.name, sign && SIGN_WORDS[sign]].filter(Boolean).join(", ")}. Opens it`,
+      `${[channel.name, sign && SIGN_WORDS[sign].toLowerCase()].filter(Boolean).join(", ")}. Opens it`,
     ),
     accessibilityAddTraits(["isButton"]),
     accessibilityIdentifier(`pointer-${channel.id}`),
@@ -46,9 +45,11 @@ const opens = (channel: Channel, onOpen: (channel: Channel) => void) => {
 
 export const Pointer = ({
   channel,
+  lit,
   onOpen,
 }: {
   channel: Channel;
+  lit: boolean;
   onOpen: (channel: Channel) => void;
 }) => (
   <Row
@@ -66,7 +67,7 @@ export const Pointer = ({
         <View style={styles.hook} />
       </View>
     </RNHostView>
-    <Named channel={channel} />
+    <Named channel={channel} lit={lit} />
   </Row>
 );
 
@@ -99,13 +100,14 @@ export const Chips = ({
   </ScrollView>
 );
 
-const Named = ({ channel }: { channel: Channel }) => {
-  const sign = signOf(channel);
+// WHY: lit while its thread is open beside Chat, where the line reads as text.
+const Named = ({ channel, lit = false }: { channel: Channel; lit?: boolean }) => {
+  const sign = flagOf(channel);
 
   return (
     <Row alignment="center" spacing={pointer.gap} modifiers={[frame({ height: pointer.height })]}>
-      <Icon name="bubble" size={pointer.glyph} color={theme.secondary} />
-      <Text numberOfLines={1} variant="note" tone="secondary">
+      <Icon name="bubble" size={pointer.glyph} color={lit ? theme.text : theme.secondary} />
+      <Text numberOfLines={1} variant="note" tone={lit ? "text" : "secondary"}>
         {channel.name}
       </Text>
       {sign ? <Signed sign={sign} /> : null}
@@ -113,7 +115,16 @@ const Named = ({ channel }: { channel: Channel }) => {
   );
 };
 
-const Signed = ({ sign }: { sign: Sign }) =>
+// WHY: a pointer flags only a thread that wants him or is at work; idle and done say nothing.
+type Flag = Exclude<Sign, "idle" | "done">;
+
+const flagOf = (channel: Channel): Flag | undefined => {
+  const sign = signOf(channel);
+
+  return sign === "idle" || sign === "done" ? undefined : sign;
+};
+
+const Signed = ({ sign }: { sign: Flag }) =>
   sign === "working" ? (
     <RNHostView matchContents>
       <View style={styles.arc}>

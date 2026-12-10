@@ -366,7 +366,6 @@ export const metrics = {
     },
     chip: { height: 32, side: space[3], gap: space[2] },
     orb: { top: space[3], size: 30, light: { x: 0.34, y: 0.27 }, reach: 29.5 },
-    field: { leading: 7, trailing: 6, gap: space[0.5], after: 3, lines: 6, text: 9, glyph: 18 },
   },
   readable: 640,
   picture: { card: 300, turn: 440, line: 96 },

@@ -24,9 +24,8 @@ import Animated, {
 import type { SFSymbol } from "sf-symbols-typescript";
 
 import { useChrome } from "@/components/tasks/bar";
-import { stateOf, whenOf } from "@/live/channels";
-import type { Channel } from "@/live/channels";
-import type { TaskState } from "@/live/tasks";
+import { signOf, whenOf } from "@/live/channels";
+import type { Channel, Sign as SignState } from "@/live/channels";
 import { motion } from "@/motion";
 import { circle, theme } from "@/theme";
 import { GlassButton, glass } from "@/ui/glass-button";
@@ -37,7 +36,7 @@ import type { Tone } from "@/ui/tokens";
 
 const { head } = metrics;
 
-const SAYS: Record<TaskState, { word: string; tone: Tone }> = {
+const SAYS: Record<SignState, { word: string; tone: Tone }> = {
   needs: { word: "Needs input", tone: "needs" },
   working: { word: "Working", tone: "progress" },
   failed: { word: "Stopped", tone: "danger" },
@@ -55,7 +54,7 @@ export const ThreadHeader = ({
   onDone: (done: boolean) => void;
 }) => {
   const { back } = useChrome();
-  const state = stateOf(channel);
+  const state = signOf(channel);
   const says = SAYS[state];
   const when = whenOf(channel);
   const done = state === "done";
@@ -145,7 +144,7 @@ export const ThreadHeader = ({
 };
 
 const DISCS: Record<
-  Exclude<TaskState, "working" | "idle">,
+  Exclude<SignState, "working" | "idle">,
   { disc: Tone; glyph: SFSymbol; ink: Tone }
 > = {
   needs: { disc: "needs", glyph: "questionmark", ink: "onNeeds" },
@@ -153,7 +152,7 @@ const DISCS: Record<
   done: { disc: "tertiary", glyph: "checkmark", ink: "bg" },
 };
 
-const Sign = ({ state }: { state: TaskState }) => {
+const Sign = ({ state }: { state: SignState }) => {
   if (state === "working" || state === "idle") {
     return (
       <RNHostView matchContents>

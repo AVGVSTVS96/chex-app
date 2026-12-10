@@ -4,7 +4,7 @@ import test from "node:test";
 
 import * as z from "zod/mini";
 
-import { ChannelDetail } from "../src/live/channels";
+import { ChannelDetail, signOf } from "../src/live/channels";
 import type { ChannelLive } from "../src/live/channels";
 import {
   activityOf,
@@ -15,7 +15,6 @@ import {
   progressOf,
   spansOf,
   standingLine,
-  standingOf,
   stepLook,
   updatesOf,
   workersOf,
@@ -69,7 +68,7 @@ test("a failed session reads as stopped even while the server still calls it wor
 
   const sync = detailOf("ch_sync");
   assert.equal(sync.channel.live?.state, "working");
-  assert.equal(standingOf(sync.channel), "failed");
+  assert.equal(signOf(sync.channel), "failed");
   assert.deepEqual(
     standingLine(sync.channel, now),
     [shownAt("2026-12-08T08:31:00.000Z")],
@@ -98,17 +97,17 @@ test("a waiting step asks only while the task needs him", () => {
 
 test("the status line says where the task stands, how long, and who is on it", () => {
   const garden = detailOf("ch_garden");
-  assert.equal(standingOf(garden.channel), "working");
+  assert.equal(signOf(garden.channel), "working");
   assert.deepEqual(standingLine(garden.channel, now), ["11 min", "2 workers"]);
   assert.deepEqual(progressOf(garden).bar, ["done", "running", "next"]);
   assert.equal(progressOf(garden).count, "1 of 3");
 
   const lamp = detailOf("ch_lamp");
-  assert.equal(standingOf(lamp.channel), "needs");
+  assert.equal(signOf(lamp.channel), "needs");
   assert.deepEqual(standingLine(lamp.channel, now), [shownAt("2026-12-08T08:00:00.000Z")]);
 
   const done = { ...garden, channel: { ...garden.channel, archived: true } };
-  assert.equal(standingOf(done.channel), "done");
+  assert.equal(signOf(done.channel), "done");
   assert.deepEqual(standingLine(done.channel, now), []);
   assert.deepEqual(progressOf(done).bar, ["done", "done", "done"], "marked done, every segment is");
 });

@@ -3,7 +3,7 @@ import test from "node:test";
 
 import { Channel } from "../src/live/channels";
 import type { ChannelLive } from "../src/live/channels";
-import { linesOf, pointersIn, signOf } from "../src/live/general";
+import { linesOf, pointersIn } from "../src/live/general";
 import type { Chat } from "../src/live/tasks";
 
 const channel = (id: string, name: string, more: Partial<Channel> = {}) =>
@@ -66,15 +66,6 @@ test("a link to a thread this app doesn't know, or to General, reads as its labe
 test("other links stay as they are", () => {
   const text = "The [map](https://example.com/map) is ready.";
   assert.deepEqual(pointersIn(text, channels), { text, linked: [] });
-});
-
-test("a thread's sign is what it needs first, then that it stopped, then that it works", () => {
-  assert.equal(signOf(release), "needs");
-  assert.equal(signOf(backup), "failed");
-  assert.equal(signOf(channel("ch_a", "A", live({ state: "needs", failed: true }))), "needs");
-  assert.equal(signOf(channel("ch_b", "B", live({ state: "working", running: true }))), "working");
-  assert.equal(signOf(channel("ch_c", "C", live({}))), undefined);
-  assert.equal(signOf(channel("ch_d", "D")), undefined);
 });
 
 const chat = (turns: Chat["turns"], total = turns.length): Chat => ({

@@ -13,9 +13,10 @@ import { StyleSheet, View } from "react-native";
 import { Chips, Pointer } from "@/components/chat/pointer";
 import { Markdown } from "@/components/markdown";
 import { Album } from "@/components/media/thumb";
-import type { Channel } from "@/live/channels";
-import { sentNote, stampOf } from "@/live/general";
+import type { Channel, ChannelId } from "@/live/channels";
+import { sentNote } from "@/live/general";
 import type { Line, Posted } from "@/live/general";
+import { stampOf } from "@/live/thread";
 import { theme } from "@/theme";
 import { Text, textLook } from "@/ui/text";
 import { metrics, radius } from "@/ui/tokens";
@@ -32,11 +33,13 @@ const inBubble = padding({
 export const Lines = ({
   lines,
   width,
+  beside,
   onOpen,
   onRetry,
 }: {
   lines: Line[];
   width: number;
+  beside: ChannelId | null;
   onOpen: (channel: Channel) => void;
   onRetry: (sent: Posted) => void;
 }) => (
@@ -56,7 +59,7 @@ export const Lines = ({
       }
 
       return line.kind === "hex" ? (
-        <Hex key={line.key} line={line} width={width} onOpen={onOpen} />
+        <Hex key={line.key} line={line} width={width} beside={beside} onOpen={onOpen} />
       ) : (
         <Mine key={line.key} line={line} width={width} onRetry={onRetry} />
       );
@@ -67,10 +70,12 @@ export const Lines = ({
 const Hex = ({
   line: { text, linked },
   width,
+  beside,
   onOpen,
 }: {
   line: Extract<Line, { kind: "hex" }>;
   width: number;
+  beside: ChannelId | null;
   onOpen: (channel: Channel) => void;
 }) => {
   const [one] = linked;
@@ -85,7 +90,9 @@ const Hex = ({
         frame({ maxWidth: Infinity, alignment: "leading" }),
       ]}
     >
-      {one && linked.length === 1 ? <Pointer channel={one} onOpen={onOpen} /> : null}
+      {one && linked.length === 1 ? (
+        <Pointer channel={one} lit={one.id === beside} onOpen={onOpen} />
+      ) : null}
       {linked.length > 1 ? (
         <Column alignment="start" spacing={0} modifiers={[padding({ bottom: pointer.above })]}>
           <Chips channels={linked} onOpen={onOpen} />

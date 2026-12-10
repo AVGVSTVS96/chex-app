@@ -1,9 +1,7 @@
-import { timeOfDay } from "./calls";
 import type { Channel } from "./channels";
 import { said } from "./chat";
 import type { Sending } from "./chat";
 import type { Chat, ChatTurn } from "./tasks";
-import { dayLabel } from "./thread";
 
 export type Posted = Omit<Sending, "id">;
 
@@ -24,26 +22,6 @@ export const pointersIn = (text: string, channels: Channel[]) => {
       (id) => channels.find((channel) => channel.id === id && channel.kind === "channel") ?? [],
     ),
   };
-};
-
-export type Sign = "needs" | "failed" | "working";
-
-export const signOf = ({ live }: Channel): Sign | undefined => {
-  if (live?.state === "needs") {
-    return "needs";
-  }
-
-  if (live?.failed === true) {
-    return "failed";
-  }
-
-  return live?.state === "working" || live?.running === true ? "working" : undefined;
-};
-
-export const SIGN_WORDS: Record<Sign, string> = {
-  needs: "needs input",
-  failed: "stopped",
-  working: "working",
 };
 
 const mine = (turn: ChatTurn, key: string): Line => {
@@ -86,8 +64,6 @@ export const linesOf = (chat: Chat | undefined, channels: Channel[], sending: Po
     ...sending.map((sent): Line => ({ kind: "mine", key: sent.key, text: sent.text, sent })),
   ];
 };
-
-export const stampOf = (at: string, now = new Date()) => `${dayLabel(at, now)} ${timeOfDay(at)}`;
 
 export const sentNote = ({ failed }: Posted) => {
   if (!failed) {

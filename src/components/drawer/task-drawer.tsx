@@ -27,10 +27,9 @@ import { UNREACHED } from "@/components/tasks/parts";
 import { closeDrawer, openDrawer, useChannelDetail, useOpenDrawer } from "@/hooks/use-drawer";
 import { openURL, useFailures } from "@/hooks/use-failures";
 import { useNow } from "@/hooks/use-now";
-import { ChannelId } from "@/live/channels";
-import type { Channel } from "@/live/channels";
-import { standingLine, standingOf } from "@/live/drawer";
-import type { Standing } from "@/live/drawer";
+import { ChannelId, signOf } from "@/live/channels";
+import type { Channel, Sign } from "@/live/channels";
+import { standingLine } from "@/live/drawer";
 import { PLACES, placeOf } from "@/live/inbox";
 import { motion } from "@/motion";
 import { drawerPlace } from "@/screens/drawer-place";
@@ -183,7 +182,7 @@ const Sheet = ({
   );
 };
 
-const SAYS: Record<Standing, { word: string; tone: Tone }> = {
+const SAYS: Record<Sign, { word: string; tone: Tone }> = {
   needs: { word: "Needs input", tone: "needs" },
   working: { word: "Working", tone: "progress" },
   failed: { word: "Stopped", tone: "danger" },
@@ -214,7 +213,7 @@ const Bare = () => (
 const Head = ({ channel, now }: { channel: Channel; now: Date }) => {
   const tries = useFailures();
   const [failed] = Object.values(tries.failed);
-  const { word, tone } = SAYS[standingOf(channel)];
+  const { word, tone } = SAYS[signOf(channel)];
 
   const links = channel.bindings.flatMap(({ platform, link }) =>
     link === null || link === "" ? [] : [{ platform, link }],

@@ -94,10 +94,13 @@ export const Thread = ({
           input={input}
           draft={`thread:${channel.session}`}
           placeholder={ask ? "Answer in your own words" : "Add a reply"}
-          working={channel.live?.running === true && !pending.some((sent) => !sent.failed)}
+          idle={
+            channel.live?.running === true && !pending.some((sent) => !sent.failed)
+              ? { label: "Stop", testID: "thread-stop", onPress: thread.stop }
+              : undefined
+          }
           foot={foot}
           onSend={thread.send}
-          onStop={thread.stop}
         />
       </Column>
     </ZStack>

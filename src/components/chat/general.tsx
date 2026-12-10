@@ -1,5 +1,4 @@
 import { Column, Spacer } from "@expo/ui";
-import type { TextInputRef } from "@expo/ui";
 import { Mask, Rectangle, ScrollView, ZStack } from "@expo/ui/swift-ui";
 import {
   accessibilityIdentifier,
@@ -13,79 +12,103 @@ import {
   scrollDismissesKeyboard,
   shapes,
 } from "@expo/ui/swift-ui/modifiers";
-import type { ReactNode, RefObject } from "react";
 
 import { Lines } from "@/components/chat/lines";
 import { Orb } from "@/components/chat/orb";
-import type { Channel } from "@/live/channels";
+import { useField } from "@/components/tasks/pages";
+import { Composer } from "@/components/thread/composer";
+import type { Idle } from "@/components/thread/composer";
+import type { Channel, ChannelId } from "@/live/channels";
 import type { Line, Posted } from "@/live/general";
+import type { Picked } from "@/live/media";
 import { mask, metrics } from "@/ui/tokens";
 
 const { chat } = metrics;
 const FILLS = frame({ maxWidth: Infinity, maxHeight: Infinity, alignment: "top" });
 
 export const General = ({
+  id,
   lines,
   width,
-  dock,
-  field,
+  foot,
+  beside,
+  call,
   onOpen,
+  onSend,
   onRetry,
-  children,
 }: {
+  id: ChannelId;
   lines: Line[];
   width: number;
-  dock: number;
-  field: RefObject<TextInputRef | null>;
+  foot: number;
+  beside: ChannelId | null;
+  call: Idle;
   onOpen: (channel: Channel) => void;
+  onSend: (text: string, media: Picked[]) => void;
   onRetry: (sent: Posted) => void;
-  children: ReactNode;
-}) => (
-  <ZStack alignment="top" modifiers={[FILLS]}>
-    <Mask alignment="top" modifiers={[FILLS]}>
-      <ScrollView
-        showsIndicators={false}
-        modifiers={[
-          scrollClipDisabled(),
-          scrollDismissesKeyboard("immediately"),
-          defaultScrollAnchor("bottom"),
-          accessibilityIdentifier("thread-messages"),
-          FILLS,
-        ]}
-      >
-        <Column
-          alignment="start"
-          spacing={chat.gap}
+}) => {
+  const field = useField();
+  const dock = foot + metrics.field + chat.foot;
+
+  return (
+    <ZStack alignment="top" modifiers={[FILLS]}>
+      <Mask alignment="top" modifiers={[FILLS]}>
+        <ScrollView
+          showsIndicators={false}
           modifiers={[
-            padding({ top: chat.head, bottom: dock, leading: chat.gutter, trailing: chat.gutter }),
-            frame({ maxWidth: Infinity, alignment: "leading" }),
-            contentShape(shapes.rectangle()),
-            onTapGesture(() => field.current?.blur()),
+            scrollClipDisabled(),
+            scrollDismissesKeyboard("immediately"),
+            defaultScrollAnchor("bottom"),
+            accessibilityIdentifier("thread-messages"),
+            FILLS,
           ]}
         >
-          <Lines lines={lines} width={width} onOpen={onOpen} onRetry={onRetry} />
-        </Column>
-      </ScrollView>
-      <Mask.Content>
-        <Column alignment="center" spacing={0} modifiers={[FILLS]}>
-          <Fade colors={mask.chat.head} height={chat.head} />
-          <Rectangle
+          <Column
+            alignment="start"
+            spacing={chat.gap}
             modifiers={[
-              frame({ maxWidth: Infinity, maxHeight: Infinity }),
-              foregroundStyle(mask.shown),
+              padding({
+                top: chat.head,
+                bottom: dock,
+                leading: chat.gutter,
+                trailing: chat.gutter,
+              }),
+              frame({ maxWidth: Infinity, alignment: "leading" }),
+              contentShape(shapes.rectangle()),
+              onTapGesture(() => field.current?.blur()),
             ]}
-          />
-          <Fade colors={mask.chat.foot} height={dock} />
-        </Column>
-      </Mask.Content>
-    </Mask>
-    <Orb />
-    <Column alignment="center" spacing={0} modifiers={[FILLS]}>
-      <Spacer flexible />
-      {children}
-    </Column>
-  </ZStack>
-);
+          >
+            <Lines lines={lines} width={width} beside={beside} onOpen={onOpen} onRetry={onRetry} />
+          </Column>
+        </ScrollView>
+        <Mask.Content>
+          <Column alignment="center" spacing={0} modifiers={[FILLS]}>
+            <Fade colors={mask.chat.head} height={chat.head} />
+            <Rectangle
+              modifiers={[
+                frame({ maxWidth: Infinity, maxHeight: Infinity }),
+                foregroundStyle(mask.shown),
+              ]}
+            />
+            <Fade colors={mask.chat.foot} height={dock} />
+          </Column>
+        </Mask.Content>
+      </Mask>
+      <Orb />
+      <Column alignment="center" spacing={0} modifiers={[FILLS]}>
+        <Spacer flexible />
+        <Composer
+          input={field}
+          draft={`channel:${id}`}
+          placeholder="Message hex"
+          idle={call}
+          foot={foot}
+          onSend={onSend}
+        />
+      </Column>
+    </ZStack>
+  );
+};
 
 const Fade = ({ colors, height }: { colors: readonly string[]; height: number }) => (
   <Rectangle

@@ -1,3 +1,4 @@
+import { signOf } from "./channels";
 import type { Channel, ChannelDetail, ChannelLive, StatusStep } from "./channels";
 import { agentsInOrder, clock, took } from "./tasks";
 import type { AgentTrail, ReplyFile, StepKind, TaskStep } from "./tasks";
@@ -9,20 +10,10 @@ type Live = ChannelLive | undefined;
 // WHY: the server can leave a worker record working after its session has exited, so a session that failed counts as stopped whatever its state says.
 const exited = (live: Live) => live?.failed === true;
 
-export type Standing = "done" | "failed" | ChannelLive["state"];
-
-export const standingOf = ({ archived, live }: Channel): Standing => {
-  if (archived) {
-    return "done";
-  }
-
-  return exited(live) ? "failed" : (live?.state ?? "idle");
-};
-
 const plural = (count: number, one: string) => `${count} ${one}${count === 1 ? "" : "s"}`;
 
 export const standingLine = (channel: Channel, now: Date) => {
-  const standing = standingOf(channel);
+  const standing = signOf(channel);
   const { live } = channel;
 
   if (!live || standing === "done") {

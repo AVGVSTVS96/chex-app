@@ -4,7 +4,7 @@ import test from "node:test";
 
 import * as z from "zod/mini";
 
-import { ChannelDetail, stateOf, whenOf, workOf } from "../src/live/channels";
+import { ChannelDetail, signOf, whenOf, workOf } from "../src/live/channels";
 import { factsOf, picturedAs } from "../src/live/files";
 import { Chat } from "../src/live/tasks";
 import { stampOf, threadOf } from "../src/live/thread";
@@ -40,12 +40,12 @@ test("a stamp names its day, then its time", () => {
   assert.match(stampOf(new Date(2026, 11, 2, 9, 0).toISOString(), now), /^Dec 2 9:00/u);
 });
 
-test("a channel's state is its session's, stopped once its turn failed or was cut, and done once archived", () => {
+test("a channel's sign is its session's state, stopped once its turn failed, and done once archived", () => {
   assert.deepEqual(
     ["ch_lamp", "ch_garden", "ch_trip", "ch_backup", "ch_crash", "ch_changelog"].map((id) =>
-      stateOf(detail(id).channel),
+      signOf(detail(id).channel),
     ),
-    ["needs", "working", "idle", "failed", "failed", "done"],
+    ["needs", "working", "idle", "failed", "idle", "done"],
   );
 });
 

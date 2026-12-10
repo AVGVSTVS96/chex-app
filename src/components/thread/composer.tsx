@@ -30,18 +30,16 @@ export const Composer = ({
   input,
   draft,
   placeholder,
-  working,
+  idle,
   foot,
   onSend,
-  onStop,
 }: {
   input: RefObject<TextInputRef | null>;
   draft: string;
   placeholder: string;
-  working: boolean;
+  idle?: Idle | undefined;
   foot: number;
   onSend: (text: string, media: Picked[]) => void;
-  onStop: () => void;
 }) => {
   const { first, keep } = useDraft(draft);
   const [text, setText] = useState(first);
@@ -154,17 +152,26 @@ export const Composer = ({
         />
       </Column>
       {sends ? <Act label="Send" testID="thread-send" onPress={send} /> : null}
-      {working && !sends ? <Act label="Stop" testID="thread-stop" onPress={onStop} /> : null}
+      {idle && !sends ? <Act {...idle} /> : null}
     </Row>
   );
 };
+
+// WHY: what the field's button does with nothing to send: a thread stops its turn, Chat calls hex.
+export interface Idle {
+  label: "Stop" | "Call hex";
+  testID: string;
+  onPress: () => void;
+}
+
+const GLYPHS = { Send: "arrow.up", "Call hex": "waveform" } as const;
 
 const Act = ({
   label,
   testID,
   onPress,
 }: {
-  label: "Send" | "Stop";
+  label: "Send" | Idle["label"];
   testID: string;
   onPress: () => void;
 }) => (
@@ -181,9 +188,7 @@ const Act = ({
       ]}
     >
       <Circle modifiers={[foregroundStyle(theme.prominent)]} />
-      {label === "Send" ? (
-        <Icon name="arrow.up" size={field.glyph} color={theme.onProminent} />
-      ) : (
+      {label === "Stop" ? (
         <RoundedRectangle
           cornerRadius={radius.stop}
           modifiers={[
@@ -191,6 +196,8 @@ const Act = ({
             foregroundStyle(theme.onProminent),
           ]}
         />
+      ) : (
+        <Icon name={GLYPHS[label]} size={field.glyph} color={theme.onProminent} />
       )}
     </ZStack>
   </Button>

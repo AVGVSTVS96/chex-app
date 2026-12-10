@@ -1,20 +1,29 @@
-import type { TextInputRef } from "@expo/ui";
-import { useIsFocused, useRouter } from "expo-router";
-import { useEffect, useRef, useState } from "react";
+import { Spacer } from "@expo/ui";
+import { animation, clipped, frame } from "@expo/ui/swift-ui/modifiers";
+import { useIsFocused, useLocalSearchParams, useRouter } from "expo-router";
+import { useMemo, useState } from "react";
 import { View } from "react-native";
+import { useSafeAreaInsets } from "react-native-safe-area-context";
 
 import { useCall, useMicHeld } from "@/call/use-call";
-import { Composer } from "@/components/chat/composer";
 import { General } from "@/components/chat/general";
+import { PageChrome } from "@/components/tasks/bar";
+import { PAGED, PageAt, upTo } from "@/components/tasks/page-at";
+import { Showing } from "@/components/tasks/pages";
+import type { Shape } from "@/components/tasks/pages";
 import { Empty, Loading, UNREACHED } from "@/components/tasks/parts";
+import { TaskThread } from "@/components/thread/task-thread";
 import { useGeneral } from "@/hooks/use-general";
 import { useVoicePreference } from "@/hooks/use-voice-preference";
+import type { ChannelId } from "@/live/channels";
 import { linesOf } from "@/live/general";
-import { useDockFoot } from "@/screens/shell";
+import { motion, rowsKey } from "@/motion";
+import { useColumnBack, useDockFoot } from "@/screens/shell";
 import { TabPage } from "@/screens/tab-page";
 import { theme } from "@/theme";
 import { Host } from "@/ui/host";
-import { metrics } from "@/ui/tokens";
+
+import { PagesView } from "../../modules/pages";
 
 const Chat = () => {
   const [width, setWidth] = useState<number>();
@@ -28,49 +37,103 @@ const Chat = () => {
         }}
       >
         <Host seedColor={theme.tint} avoids="keyboard" testID="chat-page" style={{ flex: 1 }}>
-          {width === undefined ? null : <Page width={width} />}
+          {width === undefined ? null : <Pages width={width} />}
         </Host>
       </View>
     </TabPage>
   );
 };
 
-const Page = ({ width }: { width: number }) => {
+// WHY: a thread a message links opens here, not in Tasks: beside General where the open Duo stands upright, and in General's place elsewhere, with Back to it.
+const Pages = ({ width }: { width: number }) => {
   const open = useIsFocused();
-  const router = useRouter();
+  const { thread: linked } = useLocalSearchParams<{ thread?: string }>();
+  const [opened, setOpened] = useState<string | null>(linked ?? null);
+  const [from, setFrom] = useState(linked);
+  const [shape, setShape] = useState<Shape>("one");
+  const { left, right } = useSafeAreaInsets();
   const { channels, general, chat, offline, pending, send, retry } = useGeneral(open);
-  const field = useRef<TextInputRef>(null);
   const foot = useDockFoot();
   const callHex = useCallHex();
-  useEffect(() => {
-    if (!open) {
-      field.current?.blur();
-    }
-  }, [open]);
 
-  if (!general) {
-    return <Unready text={whyNot(!!channels, offline)} />;
+  if (from !== linked) {
+    setFrom(linked);
+    setOpened(linked ?? null);
   }
 
+  const thread = channels?.find((one) => one.id === opened && one.kind === "channel");
+  const meet = (right - left) / 2;
+  const beside = shape === "panes" && thread !== undefined;
+  const levels = thread ? ["chat", "thread"] : ["chat"];
+
+  const threaded = thread !== undefined;
+
+  const back = useMemo(
+    () =>
+      threaded
+        ? {
+            to: "Chat",
+            onPress: () => {
+              setOpened(null);
+            },
+          }
+        : undefined,
+    [threaded],
+  );
+
+  const inColumn = useColumnBack(back);
+  const chrome = useMemo(() => (inColumn ? {} : { back }), [inColumn, back]);
+
   return (
-    <General
-      lines={linesOf(chat, channels ?? [], pending)}
-      width={width}
-      dock={foot + metrics.field + metrics.chat.foot}
-      field={field}
-      onOpen={({ session }) => {
-        router.navigate({ pathname: "/tasks", params: { task: session } });
-      }}
-      onRetry={retry}
+    <PagesView
+      pages={["chat", "thread"]}
+      one={levels}
+      two={levels}
+      columns={levels}
+      {...PAGED}
+      meet={meet}
+      edge={theme.edge}
+      onShape={setShape}
+      modifiers={[
+        frame({ maxWidth: Infinity, alignment: "top" }),
+        upTo(),
+        clipped(),
+        animation(motion.page, rowsKey([thread?.id ?? ""])),
+      ]}
     >
-      <Composer
-        field={field}
-        draft={`channel:${general.id}`}
-        foot={foot}
-        onSend={send}
-        onCall={callHex}
-      />
-    </General>
+      <PageAt key="chat" paged>
+        <Showing.Provider value={open && (beside || !thread)}>
+          {general ? (
+            <General
+              id={general.id}
+              lines={linesOf(chat, channels ?? [], pending)}
+              width={beside ? width / 2 + meet : width}
+              foot={foot}
+              beside={beside ? thread.id : null}
+              call={{ label: "Call hex", testID: "chat-call", onPress: callHex }}
+              onOpen={({ id }: { id: ChannelId }) => {
+                setOpened(id);
+              }}
+              onSend={send}
+              onRetry={retry}
+            />
+          ) : (
+            <Unready text={whyNot(!!channels, offline)} />
+          )}
+        </Showing.Provider>
+      </PageAt>
+      <PageAt key="thread" paged>
+        <PageChrome.Provider value={chrome}>
+          <Showing.Provider value={open && thread !== undefined}>
+            {thread ? (
+              <TaskThread key={thread.id} channel={thread} open={open} foot={foot} />
+            ) : (
+              <Spacer />
+            )}
+          </Showing.Provider>
+        </PageChrome.Provider>
+      </PageAt>
+    </PagesView>
   );
 };
 

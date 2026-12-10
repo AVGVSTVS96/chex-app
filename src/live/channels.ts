@@ -1,7 +1,6 @@
 import * as z from "zod/mini";
 
 import { AgentTrail, ReplyFile, TaskId, TaskStep, taskTime } from "./tasks";
-import type { TaskState } from "./tasks";
 
 export const ChannelId = z.string().brand<"ChannelId">();
 
@@ -79,50 +78,9 @@ export type ChannelDetail = z.infer<typeof ChannelDetail>;
 export const generalOf = (channels: Channel[]) =>
   channels.find((channel) => channel.kind === "general");
 
-export const stateOf = ({ archived, live }: Channel): TaskState => {
-  if (archived) {
-    return "done";
-  }
-
-  if (live?.state === "idle" && (live.failed === true || live.cut === true)) {
-    return "failed";
-  }
-
-  return live?.state ?? "idle";
-};
-
-const count = (n: number, one: string) => `${n} ${one}${n === 1 ? "" : "s"}`;
-
-export const whenOf = (channel: Channel, now = new Date()) => {
-  const state = stateOf(channel);
-  const { live } = channel;
-
-  if (state === "done" || !live) {
-    return "";
-  }
-
-  return state === "working" && live.agents.working
-    ? count(live.agents.working, "worker")
-    : taskTime({ state, since: live.since, at: live.at }, now);
-};
-
-const firstLine = (text: string) => text.trim().split("\n")[0] ?? "";
-
-export const workOf = ({ channel, steps, workers }: ChannelDetail) => {
-  const own = channel.live?.doing ?? steps.find((step) => step.state === "running")?.text ?? "";
-
-  const doing = [
-    own,
-    ...workers.flatMap((one) => (one.state === "working" ? [one.line ?? one.label] : [])),
-  ].flatMap((line) => firstLine(line) || []);
-
-  return stateOf(channel) === "working"
-    ? { doing: doing.length ? doing : ["Working"], workers: channel.live?.agents.working ?? 0 }
-    : null;
-};
-
 export type Sign = "needs" | "failed" | "working" | "idle" | "done";
 
+// WHY: a channel has one sign on every screen. An open question leads, and a turn that failed counts as stopped whatever its state says, since the server can leave a session working after it has exited.
 export const signOf = ({ archived, live }: Channel): Sign => {
   if (archived) {
     return "done";
@@ -145,6 +103,36 @@ export const SIGN_WORDS: Record<Sign, string> = {
   working: "Working",
   idle: "Idle",
   done: "Done",
+};
+
+const count = (n: number, one: string) => `${n} ${one}${n === 1 ? "" : "s"}`;
+
+export const whenOf = (channel: Channel, now = new Date()) => {
+  const state = signOf(channel);
+  const { live } = channel;
+
+  if (state === "done" || !live) {
+    return "";
+  }
+
+  return state === "working" && live.agents.working
+    ? count(live.agents.working, "worker")
+    : taskTime({ state, since: live.since, at: live.at }, now);
+};
+
+const firstLine = (text: string) => text.trim().split("\n")[0] ?? "";
+
+export const workOf = ({ channel, steps, workers }: ChannelDetail) => {
+  const own = channel.live?.doing ?? steps.find((step) => step.state === "running")?.text ?? "";
+
+  const doing = [
+    own,
+    ...workers.flatMap((one) => (one.state === "working" ? [one.line ?? one.label] : [])),
+  ].flatMap((line) => firstLine(line) || []);
+
+  return signOf(channel) === "working"
+    ? { doing: doing.length ? doing : ["Working"], workers: channel.live?.agents.working ?? 0 }
+    : null;
 };
 
 export interface TaskLine {
