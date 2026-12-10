@@ -13,6 +13,7 @@ import {
   onTapGesture,
   padding,
   scrollClipDisabled,
+  scrollDismissesKeyboard,
   shapes,
 } from "@expo/ui/swift-ui/modifiers";
 import { useState } from "react";
@@ -129,6 +130,7 @@ export const SessionThread = ({
             showsIndicators={false}
             modifiers={[
               scrollClipDisabled(),
+              scrollDismissesKeyboard("immediately"),
               defaultScrollAnchor("bottom"),
               accessibilityIdentifier("thread-messages"),
               frame({ maxWidth: Infinity, maxHeight: Infinity, alignment: "top" }),
