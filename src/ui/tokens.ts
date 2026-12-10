@@ -229,6 +229,7 @@ export const metrics = {
   footerGap: space[6],
   pill: { height: 52, gap: space[2], regular: 44, small: 32 },
   field: touch.row,
+  dock: { gutter: 14, lift: space[2], foot: 18, cover: 26 },
   media: { turn: 240, line: 120, share: "64%", waiting: 64, shutter: 72, ring: 4 },
   bar: { button: touch.sheet, capsule: { leading: space[3], trailing: space[4], gap: space[2] } },
   tabs: { height: 34, gap: space[1], pad: space[2] },

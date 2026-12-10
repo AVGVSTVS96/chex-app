@@ -72,6 +72,7 @@ import { screenLayout } from "@/screens/layout";
 import type { Layout } from "@/screens/layout";
 import { orbRest } from "@/screens/orb-rest";
 import { logPose } from "@/screens/pose-log";
+import { useColumnBack } from "@/screens/shell";
 import { SideColumn } from "@/screens/side-column";
 import { roomOf } from "@/screens/window";
 import type { Room } from "@/screens/window";
@@ -751,6 +752,7 @@ const CallScreen = ({
   const controls = <CallControls {...buttons} />;
   const { backs, publish } = useToolbarBacks();
   const back = backs[frontOf(settingsOpen, tasksOpen)];
+  const backInColumn = useColumnBack(back);
 
   const screenToolbar = (style: ComponentProps<typeof ScreenToolbar>["style"]) => (
     <ScreenToolbar
@@ -763,7 +765,7 @@ const CallScreen = ({
       callsOpen={callsOpen}
       tasks={onTasks ? undefined : { ...counts, open: tasksOpen }}
       settingsOpen={settingsOpen}
-      holdsBack={!!duo}
+      holdsBack={!!duo && !backInColumn}
       back={back}
       onCalls={toggleDrawer}
       onTasks={toggleTasks}

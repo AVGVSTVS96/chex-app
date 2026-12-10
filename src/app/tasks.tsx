@@ -8,10 +8,10 @@ import { move, shapeOf, startAt, usePages } from "@/components/tasks/pages";
 import type { Move, Room, Stack } from "@/components/tasks/pages";
 import { SessionTasks } from "@/components/tasks/sessions";
 import { TaskId } from "@/live/tasks";
+import { useDockFoot } from "@/screens/shell";
 import { TabPage } from "@/screens/tab-page";
 import { theme } from "@/theme";
 import { Host } from "@/ui/host";
-import { space } from "@/ui/tokens";
 
 const Tasks = () => {
   const { task, agent } = useLocalSearchParams<{ task?: string; agent?: string }>();
@@ -48,7 +48,7 @@ const Placed = ({
   stack: Stack;
   onMove: (step: Move) => void;
 }) => {
-  const placed = { ...room, foot: useSafeAreaInsets().bottom + space[2] };
+  const placed = { ...room, foot: useDockFoot() };
   const pages = usePages({ stack, onMove, shape: shapeOf(placed) });
   const open = useIsFocused();
 
