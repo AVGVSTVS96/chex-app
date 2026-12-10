@@ -368,7 +368,7 @@ export const VoiceSettings = ({
         <Animated.View style={orbStyle}>
           <Persona
             variant={persona}
-            size={orbSize}
+            size={orbSize / calls.orb.drawn}
             state="idle"
             paused={!isPresented}
             drawn={!!place || isPresented}

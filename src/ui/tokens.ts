@@ -299,7 +299,7 @@ export const stack = (controls: ControlsSize) => {
 export const breakpoint = { beside: 600, besideShort: 540, page: 320 } as const;
 
 export const calls = {
-  orb: { size: 156, bar: 36, lift: 7, captioned: 84 },
+  orb: { size: 156, bar: 36, lift: 7, captioned: 84, drawn: 0.75 },
   halo: { size: 284, alpha: ["4D", "17", "00"], stops: ["0%", "55%", "100%"] },
   ring: { size: 178, width: 1.5, alpha: "4D" },
   muted: { saturation: 0.25, brightness: 0.86 },

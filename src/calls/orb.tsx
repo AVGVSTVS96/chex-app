@@ -16,6 +16,7 @@ import type { Call } from "@/call/call";
 import { useOrbLife } from "@/call/orb";
 import { useLevels } from "@/call/use-call";
 import { Persona } from "@/components/persona";
+import type { PersonaProps } from "@/components/persona";
 import { PERSONA_MODELS } from "@/components/persona/animation";
 import {
   opalPaletteInput,
@@ -53,11 +54,24 @@ const mutedOf = (call: Call) => call.kind === "here" && call.mic.muted;
 export const orbColor = (call: Call, { variant, color }: OrbLook) =>
   mutedOf(call) && PERSONA_MODELS[variant].dynamicColor ? quieted(color, calls.muted) : color;
 
+// WHY: a persona draws its orb across three quarters of its canvas, the rest left for its glow, so the canvas is that much bigger than the orb v4 sizes.
+export const Orb = ({ size, ...persona }: PersonaProps & { size: number }) => {
+  const canvas = size / calls.orb.drawn;
+
+  return (
+    <View style={{ width: size, height: size }}>
+      <View style={{ position: "absolute", left: (size - canvas) / 2, top: (size - canvas) / 2 }}>
+        <Persona {...persona} size={canvas} />
+      </View>
+    </View>
+  );
+};
+
 export const CallOrb = ({ call, look, size }: { call: Call; look: OrbLook; size: number }) => {
   const speaking = useSpeaking();
 
   return (
-    <Persona
+    <Orb
       variant={look.variant}
       size={size}
       state={personaOf(call, speaking)}
@@ -200,7 +214,7 @@ export const StageOrb = ({
         accessibilityLabel={idle ? "hex" : "hex, on a call"}
         style={[around(size), body]}
       >
-        <Persona
+        <Orb
           variant={look.variant}
           size={size}
           state={personaOf(call, speaking)}
