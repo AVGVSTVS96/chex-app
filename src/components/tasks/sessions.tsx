@@ -10,7 +10,6 @@ import {
   scrollClipDisabled,
 } from "@expo/ui/swift-ui/modifiers";
 import type { ReactNode } from "react";
-import { Linking } from "react-native";
 
 import { Markdown } from "@/components/markdown";
 import { PageChrome } from "@/components/tasks/bar";
@@ -29,11 +28,12 @@ import {
   rowFrame,
 } from "@/components/tasks/parts";
 import { Count, Meta } from "@/components/tasks/rows";
-import { SessionThread } from "@/components/tasks/session-thread";
 import { ThreadHeader } from "@/components/tasks/thread-header";
-import { useChat } from "@/hooks/use-chat";
+import { Thread } from "@/components/thread/thread";
+import { useChannels } from "@/hooks/use-channels";
 import { useNow } from "@/hooks/use-now";
-import { useTask, useTasks } from "@/hooks/use-tasks";
+import { useTasks } from "@/hooks/use-tasks";
+import { useThread } from "@/hooks/use-thread";
 import { taskIn, titleOf } from "@/live/inbox";
 import { STATE_WORDS, agentWords, atWork, taskTime } from "@/live/tasks";
 import type { TaskId, TaskRow } from "@/live/tasks";
@@ -55,12 +55,12 @@ export const SessionTasks = ({
   pages: Pages;
   room: Room;
 }) => {
-  const { tasks: all, version, offline } = useTasks(open);
+  const { tasks: all, offline } = useTasks(open);
+  const { channels } = useChannels(open);
   const tasks = all && listed(all);
   const chosen = chosenOf(pages, all ?? []);
-  const { task, ...answered } = useTask(chosen, version);
-  const said = useChat(chosen, open);
-  const thread = task ?? all?.find((row) => row.id === chosen);
+  const channel = channels?.find((one) => one.session === chosen);
+  const thread = useThread(channel?.id ?? null, open);
 
   const spot = (level: Level) => spotOf(level, pages, room);
 
@@ -115,28 +115,18 @@ export const SessionTasks = ({
         ),
         page(
           "topic",
-          thread ? (
+          channel ? (
             <ZStack
               alignment="top"
               modifiers={[frame({ maxWidth: Infinity, maxHeight: Infinity, alignment: "top" })]}
             >
-              <SessionThread
+              <Thread
+                channel={thread.detail?.channel ?? channel}
                 thread={thread}
-                task={task}
-                answered={answered}
-                chat={said.chat}
-                pending={said.pending}
-                failed={said.failed}
-                agent={pages.agent}
                 foot={spot("topic").foot}
                 head={metrics.head.under}
-                onSend={said.send}
-                onRetry={said.retry}
-                onStop={() => {
-                  void said.stop();
-                }}
               />
-              <ThreadHeader thread={thread} onOpen={openLink} />
+              <ThreadHeader channel={thread.detail?.channel ?? channel} onDone={thread.setDone} />
             </ZStack>
           ) : (
             <Spacer />
@@ -145,10 +135,6 @@ export const SessionTasks = ({
       ]}
     </PagesView>
   );
-};
-
-const openLink = (link: string) => {
-  void Linking.openURL(link).catch(() => null);
 };
 
 const chosenOf = (pages: Pages, tasks: TaskRow[]) => {

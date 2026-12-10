@@ -196,7 +196,7 @@ export const TaskCounts = z.object({
 
 export type TaskCounts = z.infer<typeof TaskCounts>;
 
-export const taskTime = (task: TaskRow, now = new Date()) => {
+export const taskTime = (task: Pick<TaskRow, "state" | "since" | "at">, now = new Date()) => {
   if (task.state === "working") {
     return duration(now.getTime() - Date.parse(task.since));
   }

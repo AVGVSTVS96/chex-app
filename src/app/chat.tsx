@@ -2,11 +2,10 @@ import { Column } from "@expo/ui";
 import { frame } from "@expo/ui/swift-ui/modifiers";
 import { useIsFocused } from "expo-router";
 
-import { Empty, UNREACHED, Waiting } from "@/components/tasks/parts";
-import { SessionThread } from "@/components/tasks/session-thread";
+import { Empty, Loading, UNREACHED } from "@/components/tasks/parts";
+import { Thread } from "@/components/thread/thread";
 import { useChannels } from "@/hooks/use-channels";
-import { useChat } from "@/hooks/use-chat";
-import { useTask } from "@/hooks/use-tasks";
+import { useThread } from "@/hooks/use-thread";
 import { generalOf } from "@/live/channels";
 import { useDockFoot } from "@/screens/shell";
 import { TabPage } from "@/screens/tab-page";
@@ -22,30 +21,13 @@ const Chat = () => (
 );
 
 const General = ({ open }: { open: boolean }) => {
-  const { channels, version, offline } = useChannels(open);
-  const session = (channels && generalOf(channels)?.session) ?? null;
-  const { task, ...answered } = useTask(session, version);
-  const said = useChat(session, open);
+  const { channels, offline } = useChannels(open);
+  const general = channels && generalOf(channels);
+  const thread = useThread(general?.id ?? null, open);
   const foot = useDockFoot();
 
-  if (task) {
-    return (
-      <SessionThread
-        thread={task}
-        task={task}
-        answered={answered}
-        chat={said.chat}
-        pending={said.pending}
-        failed={said.failed}
-        agent={null}
-        foot={foot}
-        onSend={said.send}
-        onRetry={said.retry}
-        onStop={() => {
-          void said.stop();
-        }}
-      />
-    );
+  if (general) {
+    return <Thread channel={thread.detail?.channel ?? general} thread={thread} foot={foot} />;
   }
 
   return (
@@ -54,17 +36,12 @@ const General = ({ open }: { open: boolean }) => {
       spacing={0}
       modifiers={[frame({ maxWidth: Infinity, maxHeight: Infinity, alignment: "top" })]}
     >
-      {channels && !session ? (
-        <Empty text="chex has no General yet" />
-      ) : (
-        <Waiting
-          {...answered}
-          failed={answered.failed || (offline && !channels)}
-          gone={UNREACHED}
-        />
-      )}
+      {channels ? <Empty text="chex has no General yet" /> : <Unloaded failed={offline} />}
     </Column>
   );
 };
+
+const Unloaded = ({ failed }: { failed: boolean }) =>
+  failed ? <Empty text={UNREACHED} /> : <Loading />;
 
 export default Chat;
