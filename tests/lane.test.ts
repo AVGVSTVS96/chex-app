@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import test from "node:test";
 
-import { APART, laneOf } from "../src/live/lane";
+import { APART, laneOf } from "../src/archive/hex/live/lane";
 import type { Turn } from "../src/live/tasks";
 
 const NOW = Date.parse("2026-11-03T12:00:00Z");

@@ -17,11 +17,11 @@ import { useState } from "react";
 import type { ReactNode } from "react";
 import type { SFSymbol } from "sf-symbols-typescript";
 
+import { Links, Shots } from "@/archive/hex/ask-card";
+import { Foot } from "@/archive/hex/thread";
 import { Markdown } from "@/components/markdown";
-import { Links, Shots } from "@/components/tasks/ask-card";
 import { Header, PageBar, useChrome } from "@/components/tasks/bar";
 import { Faded, questions } from "@/components/tasks/parts";
-import { Foot } from "@/components/tasks/thread";
 import { useWords } from "@/hooks/use-asks";
 import { PICK } from "@/live/asks";
 import type { Ask, AskId, AskOption } from "@/live/asks";

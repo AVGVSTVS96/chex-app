@@ -16,10 +16,7 @@ const files = (dir: string): string[] =>
     return /\.tsx?$/u.test(entry.name) ? [at] : [];
   });
 
-const notYetOnTokens = new Set([
-  "src/components/tasks/tasks-view.tsx",
-  "src/screens/duo-tasks.tsx",
-]);
+const notYetOnTokens = new Set(["src/archive/hex/tasks.tsx", "src/screens/duo-tasks.tsx"]);
 
 const widgetWithoutTokens = "src/live/call-activity.tsx";
 

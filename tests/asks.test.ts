@@ -3,6 +3,7 @@ import test from "node:test";
 
 import type * as z from "zod/mini";
 
+import { pinSections } from "../src/archive/hex/live/pinned";
 import {
   checkLine,
   failedOn,
@@ -13,7 +14,6 @@ import {
   Ask,
 } from "../src/live/asks";
 import type { AskList, Yours } from "../src/live/asks";
-import { pinSections } from "../src/live/pinned";
 import { nth } from "./nth";
 
 const ask = (id: string, kind: Ask["kind"], extra: Partial<z.input<typeof Ask>> = {}): Ask =>

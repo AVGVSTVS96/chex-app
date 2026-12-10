@@ -20,12 +20,12 @@ import type { ReactNode } from "react";
 
 import { Markdown } from "@/components/markdown";
 import { Header } from "@/components/tasks/bar";
+import { Composer } from "@/components/tasks/composer";
 import { Mark } from "@/components/tasks/mark";
+import { Output } from "@/components/tasks/output";
 import { useField } from "@/components/tasks/pages";
 import { Failure, Faded, Waiting } from "@/components/tasks/parts";
 import { Said, Sent } from "@/components/tasks/said";
-import { Composer } from "@/components/tasks/thread";
-import { Output } from "@/components/tasks/trace";
 import { useNow } from "@/hooks/use-now";
 import type { Answered } from "@/hooks/use-watch";
 import type { Sending } from "@/live/chat";

@@ -17,6 +17,7 @@ import type { SharedValue } from "react-native-reanimated";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { scheduleOnRN } from "react-native-worklets";
 
+import { goThroughHeight } from "@/archive/hex/list";
 import { buttonsOf, callIdOf, showsWords, statusOf, voiceLocked, wordsOf } from "@/call/call";
 import type { Call } from "@/call/call";
 import { barOf, cardOf } from "@/call/card";
@@ -38,7 +39,6 @@ import { opalPaletteInput } from "@/components/persona/variants";
 import { ScreenToolbar } from "@/components/screen-toolbar";
 import { TasksPane } from "@/components/tasks-pane";
 import { TasksSheet } from "@/components/tasks-sheet";
-import { goThroughHeight } from "@/components/tasks/list";
 import type { Move, TasksAt } from "@/components/tasks/pages";
 import { ToolbarBackProvider, useToolbarBacks } from "@/components/toolbar-back";
 import type { BackFrom } from "@/components/toolbar-back";
