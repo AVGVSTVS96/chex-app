@@ -1,0 +1,40 @@
+# Past calls over invented answers: history lists them by day, a picked call's transcript takes the
+# call's place on the cover (beside it open) and Back returns, and a call with nothing said offers
+# only Call again: ANSWERS=scripts/duo-calls.json HEX=kept scripts/duo tap <ref> scripts/duo-calls-past-taps
+launch hexvoice:///
+wait 3
+shoot call
+tap calls-button
+wait 1
+shoot history
+tap Why sync loses edits offline
+wait 2
+absent calls-sheet
+shoot past-call
+cover: tap back
+cover: wait 1
+cover: shoot back-to-calls
+tap calls-button
+wait 1
+tap A quiet call
+wait 2
+shoot quiet-call
+cover: tap call-again
+open: absent call-again
+# Voice is a page behind settings, and Your words a sheet at the foot that Done closes.
+launch hexvoice:///?open=settings
+wait 2
+shoot settings
+tap voice-row
+wait 1
+shoot voice
+tap words-row
+wait 1
+shoot your-words
+tap words-done
+wait 1
+tap back
+wait 1
+tap back
+wait 1
+shoot settings-closed

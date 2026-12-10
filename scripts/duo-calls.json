@@ -1,0 +1,802 @@
+{
+  "/tasks": {
+    "version": 1,
+    "tasks": [
+      {
+        "place": "",
+        "running": false,
+        "track": [],
+        "agents": [
+          {
+            "id": "a_lamp",
+            "label": "Compare bulbs",
+            "who": "general-purpose",
+            "state": "done",
+            "since": "2026-12-08T07:50:00.000Z",
+            "end": "2026-12-08T07:58:00.000Z"
+          }
+        ],
+        "id": "hs_lamp",
+        "app": "telegram",
+        "name": "Porch lamp",
+        "state": "needs",
+        "line": "Pick a **warm** or *cool* bulb for the [porch](https://example.com/lamp)?",
+        "since": "2026-12-08T08:00:00.000Z",
+        "at": "2026-12-08T08:00:00.000Z",
+        "link": "https://t.me/c/1/2"
+      },
+      {
+        "place": "",
+        "running": true,
+        "track": [],
+        "agents": [
+          {
+            "id": "a_beds",
+            "label": "Measure the beds",
+            "who": "general-purpose",
+            "state": "working",
+            "since": "2026-12-08T08:41:00.000Z",
+            "line": "Reading the yard survey"
+          },
+          {
+            "id": "a_seeds",
+            "label": "Order seeds",
+            "who": "general-purpose",
+            "state": "working",
+            "since": "2026-12-08T08:43:00.000Z",
+            "line": "Comparing two seed shops"
+          }
+        ],
+        "id": "hs_garden",
+        "app": "telegram",
+        "name": "Garden plan",
+        "state": "working",
+        "line": "Laying out the beds: `tomatoes` by the fence, **herbs** near the door, and the rest along the path",
+        "since": "2026-12-08T08:40:00.000Z",
+        "at": "2026-12-08T08:44:00.000Z",
+        "link": "https://t.me/c/1/3"
+      },
+      {
+        "place": "",
+        "running": false,
+        "track": [],
+        "agents": [],
+        "id": "hs_general",
+        "app": "telegram",
+        "name": "General",
+        "state": "idle",
+        "line": "Morning. Nothing needs you; the garden plan is still running.",
+        "since": "2026-12-08T06:30:00.000Z",
+        "at": "2026-12-08T06:30:00.000Z",
+        "link": "https://t.me/c/1/1"
+      },
+      {
+        "place": "",
+        "running": false,
+        "track": [],
+        "agents": [
+          {
+            "id": "a_cabin",
+            "label": "Find a cabin",
+            "who": "general-purpose",
+            "state": "done",
+            "since": "2026-12-06T23:01:00.000Z",
+            "end": "2026-12-06T23:04:00.000Z"
+          }
+        ],
+        "id": "hs_trip",
+        "app": "telegram",
+        "name": "Weekend trip",
+        "state": "idle",
+        "line": "Booked Pine Hollow for **Friday and Saturday** night. The [map](https://example.com/map) and packing list are ready.",
+        "since": "2026-12-08T07:09:00.000Z",
+        "at": "2026-12-08T07:09:00.000Z",
+        "link": "https://t.me/c/1/4"
+      },
+      {
+        "place": "Dinner on Friday",
+        "running": false,
+        "track": [],
+        "agents": [],
+        "id": "hs_call",
+        "app": "voice",
+        "name": "Calls",
+        "state": "idle",
+        "line": "Booked a table for four at 7.",
+        "since": "2026-12-06T22:10:00.000Z",
+        "at": "2026-12-06T22:10:00.000Z",
+        "call": "live_dinner"
+      },
+      {
+        "place": "Call Dec 2, 7:44 AM",
+        "running": false,
+        "track": [],
+        "agents": [],
+        "id": "hs_quiet",
+        "app": "voice",
+        "name": "Calls",
+        "state": "idle",
+        "line": "",
+        "since": "2026-12-06T20:00:00.000Z",
+        "at": "2026-12-06T20:00:00.000Z",
+        "call": "live_quiet"
+      }
+    ]
+  },
+  "/tasks/summary": {
+    "version": 1,
+    "needs": 1,
+    "working": 1
+  },
+  "/tasks/hs_lamp": {
+    "place": "",
+    "running": false,
+    "track": [],
+    "agents": [
+      {
+        "id": "a_lamp",
+        "label": "Compare bulbs",
+        "who": "general-purpose",
+        "state": "done",
+        "since": "2026-12-08T07:50:00.000Z",
+        "end": "2026-12-08T07:58:00.000Z",
+        "result": "**Warm** (2700K) dims and matches the hallway. *Cool* (4000K) is brighter but does not dim.",
+        "steps": [
+          {
+            "id": "la3",
+            "at": "2026-12-08T07:58:00.000Z",
+            "kind": "say",
+            "text": "**Warm** (2700K) dims and matches the hallway."
+          },
+          {
+            "id": "la2",
+            "at": "2026-12-08T07:53:00.000Z",
+            "kind": "web",
+            "text": "Open bulbs.example/compare",
+            "end": "2026-12-08T07:53:20.000Z",
+            "state": "done"
+          },
+          {
+            "id": "la1",
+            "at": "2026-12-08T07:50:10.000Z",
+            "kind": "read",
+            "text": "Read notes/porch.md",
+            "end": "2026-12-08T07:50:12.000Z",
+            "state": "done"
+          }
+        ]
+      }
+    ],
+    "id": "hs_lamp",
+    "app": "telegram",
+    "name": "Porch lamp",
+    "state": "needs",
+    "line": "Pick a **warm** or *cool* bulb for the [porch](https://example.com/lamp)?",
+    "since": "2026-12-08T08:00:00.000Z",
+    "at": "2026-12-08T08:00:00.000Z",
+    "link": "https://t.me/c/1/2",
+    "lately": [],
+    "plan": [],
+    "steps": [
+      {
+        "id": "l3",
+        "at": "2026-12-08T07:58:30.000Z",
+        "kind": "tool",
+        "text": "chex: ask",
+        "end": "2026-12-08T07:58:31.000Z",
+        "state": "done"
+      },
+      {
+        "id": "l2",
+        "at": "2026-12-08T07:58:10.000Z",
+        "kind": "think",
+        "text": "Both bulbs fit the fixture. Warm is 2700K and dims; cool is 4000K and does not."
+      },
+      {
+        "id": "a_lamp",
+        "at": "2026-12-08T07:50:00.000Z",
+        "end": "2026-12-08T07:58:00.000Z",
+        "kind": "agent",
+        "text": "Compare bulbs",
+        "state": "done"
+      },
+      {
+        "id": "l1",
+        "at": "2026-12-08T07:49:40.000Z",
+        "kind": "read",
+        "text": "Read notes/porch.md",
+        "end": "2026-12-08T07:49:42.000Z",
+        "state": "done"
+      }
+    ],
+    "needs": "Pick a **warm** or *cool* bulb for the [porch](https://example.com/lamp)?"
+  },
+  "/tasks/hs_lamp/chat": {
+    "version": 1,
+    "sends": true,
+    "total": 1,
+    "turns": [
+      {
+        "from": "me",
+        "text": "The porch lamp is out again. What bulb should I get?",
+        "at": "2026-12-08T07:49:30.000Z"
+      }
+    ],
+    "waiting": []
+  },
+  "/tasks/hs_garden": {
+    "place": "",
+    "running": true,
+    "track": [],
+    "agents": [
+      {
+        "id": "a_seeds",
+        "label": "Order seeds",
+        "who": "general-purpose",
+        "state": "working",
+        "since": "2026-12-08T08:43:00.000Z",
+        "line": "Comparing two seed shops",
+        "steps": [
+          {
+            "id": "s2",
+            "at": "2026-12-08T08:43:30.000Z",
+            "kind": "web",
+            "text": "Compare two seed shops",
+            "state": "running"
+          },
+          {
+            "id": "s1",
+            "at": "2026-12-08T08:43:05.000Z",
+            "kind": "search",
+            "text": "Search for heirloom tomato seeds",
+            "end": "2026-12-08T08:43:09.000Z",
+            "state": "done"
+          }
+        ]
+      },
+      {
+        "id": "a_beds",
+        "label": "Measure the beds",
+        "who": "general-purpose",
+        "state": "working",
+        "since": "2026-12-08T08:41:00.000Z",
+        "line": "Reading the yard survey",
+        "steps": [
+          {
+            "id": "b2",
+            "at": "2026-12-08T08:42:00.000Z",
+            "kind": "read",
+            "text": "Read the yard survey",
+            "state": "running"
+          },
+          {
+            "id": "b1",
+            "at": "2026-12-08T08:41:10.000Z",
+            "kind": "read",
+            "text": "Read notes/garden.md",
+            "end": "2026-12-08T08:41:12.000Z",
+            "state": "done"
+          }
+        ]
+      }
+    ],
+    "id": "hs_garden",
+    "app": "telegram",
+    "name": "Garden plan",
+    "state": "working",
+    "line": "Laying out the beds: `tomatoes` by the fence, **herbs** near the door, and the rest along the path",
+    "since": "2026-12-08T08:40:00.000Z",
+    "at": "2026-12-08T08:44:00.000Z",
+    "link": "https://t.me/c/1/3",
+    "lately": [],
+    "plan": [],
+    "steps": [
+      {
+        "id": "g6",
+        "at": "2026-12-08T08:44:00.000Z",
+        "kind": "search",
+        "text": "Search the notes for bed sizes",
+        "state": "running"
+      },
+      {
+        "id": "a_seeds",
+        "at": "2026-12-08T08:43:00.000Z",
+        "kind": "agent",
+        "text": "Order seeds",
+        "state": "running"
+      },
+      {
+        "id": "a_beds",
+        "at": "2026-12-08T08:41:00.000Z",
+        "kind": "agent",
+        "text": "Measure the beds",
+        "state": "running"
+      },
+      {
+        "id": "g3",
+        "at": "2026-12-08T08:40:40.000Z",
+        "kind": "think",
+        "text": "Two things can run side by side: the bed sizes and the seed order."
+      },
+      {
+        "id": "g2",
+        "at": "2026-12-08T08:40:20.000Z",
+        "kind": "run",
+        "text": "List last year's beds",
+        "end": "2026-12-08T08:40:23.000Z",
+        "state": "done",
+        "result": "tomatoes 4x8\nherbs 2x4\nsquash 4x4"
+      },
+      {
+        "id": "g1",
+        "at": "2026-12-08T08:40:05.000Z",
+        "kind": "read",
+        "text": "Read notes/garden.md",
+        "end": "2026-12-08T08:40:06.000Z",
+        "state": "done"
+      }
+    ]
+  },
+  "/tasks/hs_garden/chat": {
+    "version": 1,
+    "sends": true,
+    "total": 2,
+    "turns": [
+      {
+        "from": "me",
+        "text": "Plan the garden for spring",
+        "at": "2026-12-08T08:39:55.000Z"
+      },
+      {
+        "from": "hex",
+        "text": "Laying out the beds: `tomatoes` by the fence, **herbs** near the door, and the rest along the path",
+        "at": "2026-12-08T08:40:30.000Z"
+      }
+    ],
+    "waiting": []
+  },
+  "/tasks/hs_general": {
+    "place": "",
+    "running": false,
+    "track": [],
+    "agents": [],
+    "id": "hs_general",
+    "app": "telegram",
+    "name": "General",
+    "state": "idle",
+    "line": "Morning. Nothing needs you; the garden plan is still running.",
+    "since": "2026-12-08T06:30:00.000Z",
+    "at": "2026-12-08T06:30:00.000Z",
+    "link": "https://t.me/c/1/1",
+    "lately": [],
+    "plan": [],
+    "steps": []
+  },
+  "/tasks/hs_general/chat": {
+    "version": 1,
+    "sends": true,
+    "total": 1,
+    "turns": [
+      {
+        "from": "hex",
+        "text": "Morning. Nothing needs you; the garden plan is still running.",
+        "at": "2026-12-08T06:30:00.000Z"
+      }
+    ],
+    "waiting": []
+  },
+  "/tasks/hs_trip": {
+    "place": "",
+    "running": false,
+    "track": [],
+    "agents": [
+      {
+        "id": "a_cabin",
+        "label": "Find a cabin",
+        "who": "general-purpose",
+        "state": "done",
+        "since": "2026-12-06T23:01:00.000Z",
+        "end": "2026-12-06T23:04:00.000Z",
+        "result": "Three cabins have a free **Saturday**: Pine Hollow (dock, $180), Birch Point ($150) and the Ridge cabin ($210).",
+        "steps": [
+          {
+            "id": "ca3",
+            "at": "2026-12-06T23:04:00.000Z",
+            "kind": "say",
+            "text": "Three cabins have a free **Saturday**."
+          },
+          {
+            "id": "ca2",
+            "at": "2026-12-06T23:02:00.000Z",
+            "kind": "web",
+            "text": "Open three listings",
+            "end": "2026-12-06T23:02:40.000Z",
+            "state": "done"
+          },
+          {
+            "id": "ca1",
+            "at": "2026-12-06T23:01:10.000Z",
+            "kind": "search",
+            "text": "Search cabins near the lake",
+            "end": "2026-12-06T23:01:20.000Z",
+            "state": "done"
+          }
+        ]
+      }
+    ],
+    "id": "hs_trip",
+    "app": "telegram",
+    "name": "Weekend trip",
+    "state": "idle",
+    "line": "Booked Pine Hollow for **Friday and Saturday** night. The [map](https://example.com/map) and packing list are ready.",
+    "since": "2026-12-08T07:09:00.000Z",
+    "at": "2026-12-08T07:09:00.000Z",
+    "link": "https://t.me/c/1/4",
+    "lately": [],
+    "plan": [],
+    "steps": [
+      {
+        "id": "t9",
+        "at": "2026-12-08T07:09:05.000Z",
+        "kind": "think",
+        "text": "Replied with the booking."
+      },
+      {
+        "id": "t8",
+        "at": "2026-12-08T07:09:00.000Z",
+        "kind": "say",
+        "text": "Booked Pine Hollow for **Friday and Saturday** night. The [map](https://example.com/map) and packing list are ready."
+      },
+      {
+        "id": "t7",
+        "at": "2026-12-08T07:08:30.000Z",
+        "kind": "web",
+        "text": "Open pinehollow.example/book",
+        "end": "2026-12-08T07:08:50.000Z",
+        "state": "done",
+        "result": "Confirmation PH-2291"
+      },
+      {
+        "id": "t6",
+        "at": "2026-12-08T07:07:40.000Z",
+        "kind": "edit",
+        "text": "Write notes/packing.md",
+        "end": "2026-12-08T07:07:44.000Z",
+        "state": "done"
+      },
+      {
+        "id": "t5",
+        "at": "2026-12-06T23:05:00.000Z",
+        "kind": "say",
+        "text": "Found three with a free **Saturday**: Pine Hollow, Birch Point and the Ridge cabin. Pine Hollow has the dock."
+      },
+      {
+        "id": "a_cabin",
+        "at": "2026-12-06T23:01:00.000Z",
+        "end": "2026-12-06T23:04:00.000Z",
+        "kind": "agent",
+        "text": "Find a cabin",
+        "state": "done"
+      },
+      {
+        "id": "t3",
+        "at": "2026-12-06T23:00:40.000Z",
+        "kind": "run",
+        "text": "Check the calendar for the weekend",
+        "end": "2026-12-06T23:00:52.000Z",
+        "state": "done",
+        "result": "Sat free\nSun free after 2"
+      },
+      {
+        "id": "t2",
+        "at": "2026-12-06T23:00:30.000Z",
+        "end": "2026-12-06T23:00:35.000Z",
+        "kind": "web",
+        "text": "Open lakecabins.example",
+        "state": "failed",
+        "result": "403 Forbidden"
+      },
+      {
+        "id": "t1",
+        "at": "2026-12-06T23:00:10.000Z",
+        "kind": "search",
+        "text": "Search the web for cabins near the lake",
+        "end": "2026-12-06T23:00:12.000Z",
+        "state": "done"
+      }
+    ]
+  },
+  "/tasks/hs_trip/chat": {
+    "version": 1,
+    "sends": true,
+    "total": 4,
+    "turns": [
+      {
+        "from": "me",
+        "text": "Can you find us a cabin near the lake for the weekend?",
+        "at": "2026-12-06T23:00:00.000Z"
+      },
+      {
+        "from": "hex",
+        "text": "Found three with a free **Saturday**: Pine Hollow, Birch Point and the Ridge cabin. Pine Hollow has the dock.",
+        "at": "2026-12-06T23:05:00.000Z"
+      },
+      {
+        "from": "me",
+        "text": "Pine Hollow, two nights",
+        "at": "2026-12-08T07:07:00.000Z"
+      },
+      {
+        "from": "hex",
+        "text": "Booked Pine Hollow for **Friday and Saturday** night. The [map](https://example.com/map) and packing list are ready.",
+        "at": "2026-12-08T07:09:00.000Z"
+      }
+    ],
+    "waiting": []
+  },
+  "/tasks/hs_call": {
+    "place": "Dinner on Friday",
+    "running": false,
+    "track": [],
+    "agents": [],
+    "id": "hs_call",
+    "app": "voice",
+    "name": "Calls",
+    "state": "idle",
+    "line": "Booked a table for four at 7.",
+    "since": "2026-12-06T22:10:00.000Z",
+    "at": "2026-12-06T22:10:00.000Z",
+    "call": "live_dinner",
+    "lately": [],
+    "plan": [],
+    "steps": [
+      {
+        "id": "c4",
+        "at": "2026-12-06T22:10:00.000Z",
+        "kind": "say",
+        "text": "Booked a table for four at 7."
+      },
+      {
+        "id": "c3",
+        "at": "2026-12-06T22:09:20.000Z",
+        "kind": "web",
+        "text": "Open the restaurant's booking page",
+        "end": "2026-12-06T22:09:50.000Z",
+        "state": "done"
+      },
+      {
+        "id": "c2",
+        "at": "2026-12-06T22:09:00.000Z",
+        "kind": "say",
+        "text": "On it. Checking Friday at 7."
+      },
+      {
+        "id": "c1",
+        "at": "2026-12-06T22:08:50.000Z",
+        "kind": "read",
+        "text": "Read notes/places.md",
+        "end": "2026-12-06T22:08:52.000Z",
+        "state": "done"
+      }
+    ]
+  },
+  "/tasks/hs_call/chat": {
+    "version": 1,
+    "sends": true,
+    "total": 0,
+    "turns": [],
+    "waiting": []
+  },
+  "/calls": {
+    "version": 1,
+    "calls": [
+      {
+        "id": "duo-build",
+        "started": "2026-12-10T08:31:00",
+        "ended": "2026-12-10T08:33:00",
+        "end": "you",
+        "from": "app",
+        "seconds": 120,
+        "tasks": 1,
+        "preview": "is the 2.4 build through?",
+        "title": "Is the 2.4 build through"
+      },
+      {
+        "id": "duo-beta",
+        "started": "2026-12-09T18:19:00",
+        "ended": "2026-12-09T18:22:00",
+        "end": "you",
+        "from": "app",
+        "seconds": 180,
+        "tasks": 1,
+        "preview": "",
+        "title": "Beta through review"
+      },
+      {
+        "id": "duo-cabin",
+        "started": "2026-12-09T17:02:00",
+        "ended": "2026-12-09T17:06:00",
+        "end": "you",
+        "from": "app",
+        "seconds": 240,
+        "tasks": 1,
+        "preview": "",
+        "title": "A cabin for the weekend"
+      },
+      {
+        "id": "duo-quiet",
+        "started": "2026-12-05T11:40:00",
+        "ended": "2026-12-05T11:40:01",
+        "end": "dropped",
+        "from": "app",
+        "seconds": 1,
+        "tasks": 0,
+        "preview": ""
+      },
+      {
+        "id": "duo-sync",
+        "started": "2026-12-04T15:12:00",
+        "ended": "2026-12-04T15:24:00",
+        "end": "you",
+        "from": "app",
+        "seconds": 720,
+        "tasks": 2,
+        "preview": "",
+        "title": "Why sync loses edits offline"
+      }
+    ]
+  },
+  "/activity": {
+    "version": 1,
+    "call": null,
+    "tasks": []
+  },
+  "/calls/duo-build": {
+    "id": "duo-build",
+    "started": "2026-12-10T08:31:00",
+    "ended": "2026-12-10T08:33:00",
+    "end": "you",
+    "from": "app",
+    "title": "Is the 2.4 build through",
+    "turns": [
+      {
+        "who": "you",
+        "at": 2000,
+        "text": "is the 2.4 build through?"
+      },
+      {
+        "who": "voice",
+        "at": 5000,
+        "text": "Checking CI for you."
+      },
+      {
+        "who": "voice",
+        "at": 41000,
+        "text": "Yes. CI is green on main and the 2.4 build is archived. It carries the nightly simulator change and 14 fixes."
+      },
+      {
+        "who": "you",
+        "at": 70000,
+        "text": "good, ship it to beta"
+      },
+      {
+        "who": "voice",
+        "at": 74000,
+        "text": "Sent to beta review."
+      }
+    ],
+    "tasks": [
+      {
+        "id": "ci",
+        "state": "running",
+        "text": "Checking CI on main",
+        "at": 6000
+      },
+      {
+        "id": "ci",
+        "state": "done",
+        "text": "CI is green on main",
+        "at": 38000
+      }
+    ]
+  },
+  "/calls/duo-beta": {
+    "id": "duo-beta",
+    "started": "2026-12-09T18:19:00",
+    "ended": "2026-12-09T18:22:00",
+    "end": "you",
+    "from": "app",
+    "title": "Beta through review",
+    "turns": [
+      {
+        "who": "you",
+        "at": 1500,
+        "text": "did the beta get through review?"
+      },
+      {
+        "who": "voice",
+        "at": 4000,
+        "text": "It did, an hour ago. Testers have it now."
+      }
+    ],
+    "tasks": [
+      {
+        "id": "review",
+        "state": "done",
+        "text": "Beta passed review",
+        "at": 3000
+      }
+    ]
+  },
+  "/calls/duo-cabin": {
+    "id": "duo-cabin",
+    "started": "2026-12-09T17:02:00",
+    "ended": "2026-12-09T17:06:00",
+    "end": "you",
+    "from": "app",
+    "title": "A cabin for the weekend",
+    "turns": [
+      {
+        "who": "you",
+        "at": 1500,
+        "text": "find me a cabin for the weekend"
+      },
+      {
+        "who": "voice",
+        "at": 5000,
+        "text": "Two are free within two hours: one by the lake, one in the woods. The lake one has a stove."
+      }
+    ],
+    "tasks": [
+      {
+        "id": "cabin",
+        "state": "done",
+        "text": "Found two cabins",
+        "at": 4000
+      }
+    ]
+  },
+  "/calls/duo-quiet": {
+    "id": "duo-quiet",
+    "started": "2026-12-05T11:40:00",
+    "ended": "2026-12-05T11:40:01",
+    "end": "dropped",
+    "from": "app",
+    "turns": [],
+    "tasks": []
+  },
+  "/calls/duo-sync": {
+    "id": "duo-sync",
+    "started": "2026-12-04T15:12:00",
+    "ended": "2026-12-04T15:24:00",
+    "end": "you",
+    "from": "app",
+    "title": "Why sync loses edits offline",
+    "turns": [
+      {
+        "who": "you",
+        "at": 2000,
+        "text": "why does sync lose edits offline?"
+      },
+      {
+        "who": "voice",
+        "at": 9000,
+        "text": "Fieldnotes drops an offline edit after 30 seconds. Drafts queues every edit on the device and replays the queue on reconnect."
+      }
+    ],
+    "tasks": [
+      {
+        "id": "a",
+        "state": "done",
+        "text": "Read how Drafts replays its queue",
+        "at": 5000
+      },
+      {
+        "id": "b",
+        "state": "done",
+        "text": "Found the 30 s drop in Fieldnotes",
+        "at": 8000
+      }
+    ]
+  }
+}
