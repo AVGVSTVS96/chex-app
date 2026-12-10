@@ -508,7 +508,7 @@ export const VoiceSettings = ({
           : undefined
       }
       edges={panes.edges}
-      persona={panes.personaHeight}
+      persona={two || !onVoicePage ? panes.personaHeight : 0}
       onPane={(pane, size) => {
         setReported((now) =>
           now[pane]?.width === size.width && now[pane]?.height === size.height
@@ -517,7 +517,7 @@ export const VoiceSettings = ({
         );
       }}
     >
-      {carousel}
+      {two || !onVoicePage ? carousel : null}
       <ZStack
         alignment="center"
         modifiers={[frame({ maxWidth: Infinity, maxHeight: Infinity }), clipped()]}
