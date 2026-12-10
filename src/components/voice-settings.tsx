@@ -502,13 +502,9 @@ export const VoiceSettings = ({
       open={isPresented}
       pane={place.pane}
       two={two}
-      row={
-        two && phone
-          ? panes.edges.leading + place.page.area.width * FOLDED_PERSONA_SHARE
-          : undefined
-      }
+      row={rowOf(panes, place.page, phone)}
       edges={panes.edges}
-      persona={two || !onVoicePage ? panes.personaHeight : 0}
+      persona={personaRoom(panes, onVoicePage)}
       onPane={(pane, size) => {
         setReported((now) =>
           now[pane]?.width === size.width && now[pane]?.height === size.height
@@ -517,7 +513,7 @@ export const VoiceSettings = ({
         );
       }}
     >
-      {two || !onVoicePage ? carousel : null}
+      {personaRoom(panes, onVoicePage) > 0 && carousel}
       <ZStack
         alignment="center"
         modifiers={[frame({ maxWidth: Infinity, maxHeight: Infinity }), clipped()]}
@@ -565,6 +561,13 @@ export const VoiceSettings = ({
     </>
   );
 };
+
+const rowOf = (panes: Panes, page: Page, phone: boolean) =>
+  panes.two && phone ? panes.edges.leading + page.area.width * FOLDED_PERSONA_SHARE : undefined;
+
+// WHY: on one page Voice takes the persona's place too; beside the rows the persona stays.
+const personaRoom = (panes: Panes, onVoicePage: boolean) =>
+  panes.two || !onVoicePage ? panes.personaHeight : 0;
 
 const ServerRow = ({
   width,
