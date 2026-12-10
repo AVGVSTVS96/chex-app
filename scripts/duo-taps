@@ -1,6 +1,7 @@
 # The tap script scripts/duo tap plays by default; uitests/DuoTests.swift lists its commands, and a
 # line starting "duo: " plays only on the Duo. Over invented answers:
 # ANSWERS=scripts/duo-sessions.json HEX=kept scripts/duo tap <ref>
+launch hexvoice:///
 shoot call
 selected calls-tab
 mark calls-tab
@@ -8,17 +9,18 @@ tap tasks-tab
 shoot tasks
 selected tasks-tab
 still calls-tab
-apart tasks-tab tasks-page
 tap Weekend trip, idle
 wait 2
 shoot task
 tap chat-tab
 shoot chat
 selected chat-tab
-apart chat-tab chat-page
 type thread-input hello
 shoot typing
 above-keyboard thread-input
+# The tab bar steps aside for the keyboard; a drag down the messages lets it go.
+swipe-down thread-messages
+no-keyboard
 still calls-tab
 tap calls-tab
 shoot call-again
