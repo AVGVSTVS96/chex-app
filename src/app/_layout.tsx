@@ -9,6 +9,7 @@ import { GestureHandlerRootView } from "react-native-gesture-handler";
 import { CallProvider, useMicHeld } from "@/call/use-call";
 import { TaskDrawer } from "@/components/drawer/task-drawer";
 import { touch, useFront } from "@/hooks/use-front";
+import { usePeek } from "@/hooks/use-peek";
 import { server } from "@/hooks/use-server";
 import { useTaskCounts } from "@/hooks/use-tasks";
 import { Shell } from "@/screens/shell";
@@ -19,6 +20,7 @@ import { theme } from "@/theme";
 const RootLayout = () => {
   const system = useColorScheme() === "light" ? DefaultTheme : DarkTheme;
   const { demo, update } = useGlobalSearchParams<{ demo?: string; update?: string }>();
+  const epoch = usePeek();
   useFront();
 
   return (
@@ -35,7 +37,7 @@ const RootLayout = () => {
         }}
       >
         <StatusBar />
-        <CallProvider demo={demo === "call"}>
+        <CallProvider key={epoch} demo={demo === "call"}>
           <WindowRoom>
             {(room) => (
               <>

@@ -23,6 +23,7 @@ export interface Config {
   reach?: string;
   fetch: typeof globalThis.fetch;
   sendFile?: SendFile;
+  onPending?: (delta: 1 | -1) => void;
 }
 
 export type Client = ReturnType<typeof createClient>;
@@ -48,6 +49,7 @@ export const createClient = ({
   reach: check = "Check that Tailscale is on",
   fetch,
   sendFile,
+  onPending,
 }: Config) => {
   const origin = url?.trim().replace(/\/+$/u, "");
 
@@ -102,24 +104,37 @@ export const createClient = ({
     }
   };
 
-  const call = async (path: string, { method = "GET", body, after, ...options }: Options) =>
-    await reach(
-      after === undefined ? path : `${path}${path.includes("?") ? "&" : "?"}after=${after}`,
-      options,
-      async (href, signal) => {
-        const response = await fetch(href, {
-          method,
-          headers: body === undefined ? auth : { ...auth, "Content-Type": "application/json" },
-          ...(body !== undefined && { body: JSON.stringify(body) }),
-          signal,
-        });
+  const call = async (path: string, { method = "GET", body, after, ...options }: Options) => {
+    const tracked = after === undefined && onPending !== undefined;
 
-        return {
-          status: response.status,
-          text: response.status === 204 ? "" : await response.text(),
-        };
-      },
-    );
+    if (tracked) {
+      onPending(1);
+    }
+
+    try {
+      return await reach(
+        after === undefined ? path : `${path}${path.includes("?") ? "&" : "?"}after=${after}`,
+        options,
+        async (href, signal) => {
+          const response = await fetch(href, {
+            method,
+            headers: body === undefined ? auth : { ...auth, "Content-Type": "application/json" },
+            ...(body !== undefined && { body: JSON.stringify(body) }),
+            signal,
+          });
+
+          return {
+            status: response.status,
+            text: response.status === 204 ? "" : await response.text(),
+          };
+        },
+      );
+    } finally {
+      if (tracked) {
+        onPending(-1);
+      }
+    }
+  };
 
   return {
     request: async <S extends z.ZodMiniType>(
