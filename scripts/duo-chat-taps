@@ -1,0 +1,23 @@
+# Chat is General: a link to one thread names it above the message, links to several are chips, and
+# either opens that thread. Over invented answers:
+# ANSWERS=scripts/duo-sessions.json HEX=kept scripts/duo tap <ref> scripts/duo-chat-taps
+launch hexvoice:///chat
+wait 3
+shoot chat
+selected chat-tab
+tap pointer-ch_trip
+wait 2
+shoot chip-opened
+selected tasks-tab
+tap chat-tab
+tap pointer-ch_garden
+wait 2
+shoot pointer-opened
+selected tasks-tab
+tap chat-tab
+type thread-input hello
+shoot typing
+above-keyboard thread-input
+swipe-down thread-messages
+no-keyboard
+shoot typed

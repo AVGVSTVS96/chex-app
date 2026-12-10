@@ -11,7 +11,7 @@ export interface Sending<Id = TaskId> {
   failed?: { why: string; again: boolean };
 }
 
-export const arrived = <Id>(chat: Chat, sent: Sending<Id>) =>
+export const arrived = <Id>(chat: Chat, sent: Omit<Sending<Id>, "id">) =>
   chat.waiting.some(({ key }) => key.endsWith(`:${sent.key}`)) ||
   chat.turns
     .slice(Math.max(0, sent.total - (chat.total - chat.turns.length)))

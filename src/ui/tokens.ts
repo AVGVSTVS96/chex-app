@@ -61,7 +61,16 @@ export const mask = {
   faint: "#00000038",
   hidden: "#00000000",
   thread: { head: ["#00000033", "#000000B3"], foot: ["#0000002E", "#000000A8"] },
-} as const satisfies Record<string, string | Record<string, readonly [string, string]>>;
+  chat: {
+    head: ["#00000000", "#00000000", "#00000000", "#00000066", "#000000"],
+    foot: ["#000000", "#000000A8", "#0000002E"],
+  },
+} as const;
+
+export const orb = {
+  body: ["#F6FFFC", "#C4F3E5", "#87D6C0", "#50B498", "#1F8A6D", "#146650"],
+  shade: ["#06362800", "#06362800", "#06362861"],
+} as const;
 
 export const material = {
   glass: {
@@ -141,6 +150,7 @@ export const type = {
     lineSpacing: 2,
   },
   note: { textStyle: "subheadline", fontSize: 14, lineHeight: 18 },
+  bubble: { textStyle: "body", fontSize: size.body, lineHeight: 22, lineSpacing: 2 },
   caption: { textStyle: "footnote", fontSize: size.caption, lineHeight: 18, lineSpacing: 4 },
   tag: { textStyle: "footnote", fontSize: size.caption, lineHeight: detailLine },
   code: {
@@ -331,6 +341,28 @@ export const metrics = {
     earlier: { top: 18, bottom: 6 },
     workers: { dot: 6, gap: space[1], count: 3, most: 6 },
     field: { height: 52, trailing: 6, gap: space[0.5] },
+  },
+  chat: {
+    gutter: gutters.dock,
+    gap: gaps.chat,
+    head: 104,
+    foot: 26,
+    bubble: { x: space[4], y: 11, mine: { share: 0.84, most: 420 }, hex: { free: 34, most: 520 } },
+    under: { height: 24, gap: 3, hook: { width: 13, height: 13, before: 7, edge: 15 } },
+    pointer: {
+      height: 18,
+      above: 6,
+      inset: 33,
+      gap: 6,
+      glyph: 14,
+      dot: 6,
+      arc: 11,
+      reach: { above: 9, below: 5 },
+      hook: { inset: 18, top: 7, width: 10, height: 13, stroke: 1.6, turn: 6.8 },
+    },
+    chip: { height: 32, side: space[3], gap: space[2] },
+    orb: { top: space[3], size: 30, light: { x: 0.34, y: 0.27 }, reach: 29.5 },
+    field: { leading: 7, trailing: 6, gap: space[0.5], after: 3, lines: 6, text: 9, glyph: 18 },
   },
   readable: 640,
   picture: { card: 300, turn: 440, line: 96 },
