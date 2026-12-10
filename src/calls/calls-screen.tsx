@@ -82,7 +82,7 @@ export const CallsScreen = ({
   const leaves = { to: on ? "your call" : "Calls" };
 
   const column = useColumnBack(
-    backOf(scene, backs.settings, {
+    backOf(scene, !!room.fold, backs.settings, {
       ...leaves,
       onPress: () => {
         send({ to: "view", call: null });
@@ -360,12 +360,13 @@ const useActs = (
   };
 };
 
-const backOf = (scene: Scene, settings: Back | undefined, leave: Back) => {
+// WHY: Back leaves what covers the call: settings, or a transcript on a page it shares with nothing.
+const backOf = (scene: Scene, both: boolean, settings: Back | undefined, leave: Back) => {
   if (scene.settings) {
     return settings;
   }
 
-  return scene.viewing === null ? undefined : leave;
+  return scene.viewing === null || both ? undefined : leave;
 };
 
 const escapeOf = (
