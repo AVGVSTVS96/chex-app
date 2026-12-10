@@ -323,6 +323,12 @@ final class DuoTests: XCTestCase {
         // "Working" means the tab "Working 5" before a row that reads "Working: Telegram…".
         let named = onScreen.filter { $0.element.identifier == query || $0.element.label == query || $0.element.label.hasPrefix(query + " ") }
         let pick = (named.isEmpty ? onScreen : named).first { screen.contains($0.element.frame) } ?? onScreen.first
+        // An element found by its id is asked for by that id: among everything whose label merely holds
+        // the query ("Nightly backup" holds "back"), the query's order isn't the snapshot's.
+        if let pick, pick.element.identifier == query {
+            let before = matching(query, in: tree)[..<pick.offset].filter { $0.identifier == query }.count
+            return app.descendants(matching: .any).matching(identifier: query).element(boundBy: before)
+        }
         return pick.map { matches.element(boundBy: $0.offset) } ?? matches.firstMatch
     }
 

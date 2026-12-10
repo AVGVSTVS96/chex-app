@@ -28,6 +28,8 @@ shoot settings
 tap voice-row
 wait 1
 shoot voice
+# On its side the cover shows the voices and the first row; Your words is a scroll down.
+cover-side: reveal words-row
 tap words-row
 wait 1
 shoot your-words
