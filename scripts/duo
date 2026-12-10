@@ -64,6 +64,7 @@ use_lane() {
   verify=$home/verify$lane
   js=$home/js$lane
 }
+PINNED_LANE=${LANE:-}
 use_lane "${LANE:-}"
 
 # A Duo pose is <fold>-<up|side>: the fold is cover (shut), open (flat) or the hinge's angle in
@@ -254,20 +255,36 @@ shoot_burst() {
 }
 
 # Places a pose mid-check and, when the screen hasn't turned to it, says so and turns it again from
-# upright, as a shot whose shape is wrong does.
+# upright, as a shot whose shape is wrong does. Polls turned() instead of blindly sleeping 6 s.
 place_turned() {
-  local pose=$1
-  place "$pose"
-  sleep 2
+  local pose=$1 tries
+  pose_of "$pose"
+  [ -z "$hinge" ] || [ "$hinge" = "${hinge_at:-}" ] || {
+    hub hinge "$hinge" "${hinge_at:-$([ "$hinge" -gt 90 ] && echo 0 || echo 180)}"
+    [ -z "${burst:-}" ] || shoot_burst
+    sleep 1.5
+    hinge_at=$hinge
+  }
+  hub orientation "$orientation"
+  sleep 0.4
   xcrun simctl io "$id" screenshot ${display:+--display=$display} build/turn.png >/dev/null 2>&1
   turned build/turn.png && return
+  hub orientation "$orientation"
+  for tries in 1 2 3 4; do
+    sleep 0.5
+    xcrun simctl io "$id" screenshot ${display:+--display=$display} build/turn.png >/dev/null 2>&1
+    turned build/turn.png && return
+  done
   echo "$pose: the screen hadn't turned to $pose (the app may have locked it), so it was turned again" >>shots/notes.txt
   hub orientation portrait
-  sleep 1
+  sleep 0.8
   hub orientation "$orientation"
-  sleep 2
-  xcrun simctl io "$id" screenshot ${display:+--display=$display} build/turn.png >/dev/null 2>&1
-  turned build/turn.png || echo "$pose: the screen didn't turn to $pose" >>shots/notes.txt
+  for tries in 1 2 3 4; do
+    sleep 0.5
+    xcrun simctl io "$id" screenshot ${display:+--display=$display} build/turn.png >/dev/null 2>&1
+    turned build/turn.png && return
+  done
+  echo "$pose: the screen didn't turn to $pose" >>shots/notes.txt
 }
 
 # Waits until two screenshots 100 ms apart match, 3 s at most (the call's orb never stops).
@@ -283,110 +300,143 @@ settle() {
 }
 
 # Plays the tap script it reads (uitests/DuoTests.swift has its commands) in each pose and
-# appearance: each "shoot <name>" is shot as shots/<pose>-<name>-<appearance>.png, "pose <pose>"
-# moves the Duo there without relaunching the app (turning it again if the screen didn't turn), a
-# step opened with ?report=pose keeps the pose the app had as <pose>-<name>-<appearance>.json and its
-# last changes as …-log.json, "pose-burst <pose>" also shoots three frames right as the hinge lands,
-# failures go to notes.txt, and the accessibility tree at the end lands beside the shots. A pose whose
-# tests fail, or whose runner never starts, fails the run once every pose has played, naming why.
+# appearance inside one xcodebuild session: each "shoot <name>" is shot as
+# shots/<pose>-<name>-<appearance>.png, "pose <pose>" moves the Duo there without relaunching the
+# app (turning it again if the screen didn't turn), a step opened with ?report=pose keeps the pose
+# the app had as <pose>-<name>-<appearance>.json and its last changes as …-log.json,
+# "pose-burst <pose>" also shoots three frames right as the hinge lands, failures go to notes.txt,
+# and each combo's accessibility tree lands beside the shots.
 mac_tap() {
   local tests=~/$folder/build/uitests taps pose hinge orientation display appearance result line prefs step
-  local failed=() code why
+  local inputs report_pose= status=0 why
   mac_install "$1"
   prefs=$(xcrun simctl get_app_container "$id" "$bundle" data)/Library/Preferences/$bundle
   taps=$(cat)
-  (cd harness/uitests && xcodegen generate -q)
-  xcodebuild build-for-testing -project harness/uitests/DuoTests.xcodeproj -scheme DuoTests \
-    -destination "id=$id" -derivedDataPath "$tests" -quiet >"$tests.log" 2>&1 || {
-    grep -E 'error:' "$tests.log" | sort -u >&2
-    die "the UI tests didn't build"
-  }
+  ! grep -q 'report=pose' <<<"$taps" || report_pose=1
+  inputs=$({ echo "$DEVELOPER_DIR"; cat harness/uitests/DuoTests.swift harness/uitests/project.yml; } | shasum | awk '{print $1}')
+  if [ "$(cat "$tests/.inputs" 2>/dev/null)" != "$inputs" ] ||
+    [ ! -d harness/uitests/DuoTests.xcodeproj ] ||
+    [ ! -d "$tests/Build/Products/Debug-iphonesimulator/DuoTests-Runner.app" ]; then
+    (cd harness/uitests && xcodegen generate -q)
+    xcodebuild build-for-testing -project harness/uitests/DuoTests.xcodeproj -scheme DuoTests \
+      -destination "id=$id" -derivedDataPath "$tests" -quiet >"$tests.log" 2>&1 || {
+      grep -E 'error:' "$tests.log" | sort -u >&2
+      die "the UI tests didn't build"
+    }
+    echo "$inputs" >"$tests/.inputs"
+  fi
+  : >build/taps.txt
   for pose in $POSES; do
+    pose_of "$pose"
     for appearance in $APPEARANCES; do
-      # CoreSimulatorService restarting shuts every simulator down; boot it again for the next pose.
-      xcrun simctl bootstatus "$id" -b >/dev/null
-      place_turned "$pose"
-      xcrun simctl ui "$id" appearance "$appearance"
-      result=$tests/$pose-$appearance.xcresult
-      rm -rf "$result" "$tests/attachments"
-      [ "${VIDEO:-}" != "$appearance" ] || {
-        rm -f build/recording.log
-        xcrun simctl io "$id" recordVideo --codec=h264 ${display:+--display=$display} --force \
-          "shots/$pose-$appearance.mov" >/dev/null 2>build/recording.log &
-        recording=$!
-        # The film's first frame, the moment the steps' ms count from.
-        until grep -q "Recording started" build/recording.log; do sleep 0.1; done
-        filmed=$(ms)
-      }
-      rm -rf build/sync && mkdir -p build/sync
-      answered=0
-      # The Device Hub's turn only drives the Duo, so on the iPad XCUITest turns the device itself.
-      TEST_RUNNER_DUO_TURN=$([ "$DEVICE" != ipad ] || echo "$orientation") \
-        TEST_RUNNER_DUO_TAPS=$(sed -E -e "s/^($pose|${pose%%-*}): //" -e '/^[a-z0-9-]+: /d' <<<"$taps") TEST_RUNNER_DUO_SYNC=$PWD/build/sync xcodebuild test-without-building -project harness/uitests/DuoTests.xcodeproj \
-        -scheme DuoTests -destination "id=$id" -derivedDataPath "$tests" -resultBundlePath "$result" \
-        -collect-test-diagnostics never 2>&1 | tee "$tests-$pose-$appearance.log" | { while IFS= read -r line; do
-        case $line in
-          *"duo-line "*)
-            [ "${VIDEO:-}" != "$appearance" ] || echo "$(($(ms) - filmed)) ${line##*duo-}" >>"shots/$pose-$appearance-steps.txt"
-            ;;
-          *"duo-touch "*)
-            [ "${VIDEO:-}" != "$appearance" ] || echo "$((${line##*duo-touch } - filmed)) touch" >>"shots/$pose-$appearance-steps.txt"
-            ;;
-          *"duo-step "*)
-            step=${line##*duo-step }
-            xcrun simctl io "$id" screenshot ${display:+--display=$display} \
-              "shots/$pose-$step-$appearance.png" >/dev/null 2>&1
-            touch "build/sync/$((answered += 1))"
-            {
-              xcrun simctl spawn "$id" defaults read "$prefs" HexPose 2>/dev/null </dev/null |
-                jq . >"shots/$pose-$step-$appearance.json" 2>/dev/null || rm -f "shots/$pose-$step-$appearance.json"
-              xcrun simctl spawn "$id" defaults read "$prefs" HexPoseLog 2>/dev/null </dev/null |
-                jq . >"shots/$pose-$step-$appearance-log.json" 2>/dev/null || rm -f "shots/$pose-$step-$appearance-log.json"
-            } &
-            ;;
-          *"duo-snap "*)
-            xcrun simctl io "$id" screenshot ${display:+--display=$display} \
-              "shots/$pose-${line##*duo-snap }-$appearance.png" >/dev/null 2>&1 &
-            ;;
-          *"duo-pose "*)
-            place_turned "${line##*duo-pose }"
-            touch "build/sync/$((answered += 1))"
-            ;;
-          *"duo-burst "*)
-            bursts=$((${bursts:-0} + 1))
-            burst=shots/$pose-burst$bursts-${line##*duo-burst }-$appearance
-            place_turned "${line##*duo-burst }"
-            touch "build/sync/$((answered += 1))"
-            ;;
-          *"duo-settle"*)
-            settle
-            touch "build/sync/$((answered += 1))"
-            ;;
-          *"duo-hex down"*) touch hex-down ;;
-          *"duo-hex up"*) rm -f hex-down ;;
-          *error:* | *XCTAssert* | *failed* | *duo-frame*) echo "$pose $appearance: $line" >>shots/notes.txt ;;
-        esac
-      done; wait; } &
-      # In the background, so a stop isn't held off until the tests end. The tests' own poses moved
-      # the hinge there, out of this shell's sight.
-      wait $! || {
-        code=$?
-        why=$(sed -n '/Testing failed:/{n;s/^[[:space:]]*//;p;q;}' "$tests-$pose-$appearance.log" | cut -c1-400)
-        failed+=("$pose $appearance: ${why:-xcodebuild exited $code}")
-      }
-      hinge_at=
-      [ "${VIDEO:-}" != "$appearance" ] || { kill -INT "$recording" && wait "$recording"; } || true
-      [ -d "$result" ] || continue
-      xcrun xcresulttool export attachments --path "$result" --output-path "$tests/attachments" >/dev/null
-      jq -r '.[].attachments[] | select(.suggestedHumanReadableName | startswith("tree")) |
-        "\(.exportedFileName) \(.suggestedHumanReadableName | sub("_[0-9]+_[0-9A-F-]+.*$"; ""))"' \
-        "$tests/attachments/manifest.json" | while read -r exported name; do
-        cp "$tests/attachments/$exported" "shots/$pose-$name-$appearance.txt"
-      done
+      echo "begin $pose $appearance$([ "$DEVICE" != ipad ] || echo " $orientation")" >>build/taps.txt
+      sed -E -e "s/^($pose|${pose%%-*}): //" -e '/^[a-z0-9-]+: /d' <<<"$taps" >>build/taps.txt
     done
   done
-  [ ${#failed[@]} = 0 ] || {
-    printf 'failed in %s\n' "${failed[@]}" | tee -a shots/notes.txt >&2
+  xcrun simctl bootstatus "$id" -b >/dev/null
+  result=$tests/run.xcresult
+  rm -rf "$result" "$tests/attachments" build/sync && mkdir -p build/sync
+  TEST_RUNNER_DUO_TAPS_FILE=$PWD/build/taps.txt \
+    TEST_RUNNER_DUO_SYNC=$PWD/build/sync \
+    TEST_RUNNER_DUO_VIDEO=$([ -z "${VIDEO:-}" ] || echo 1) \
+    TEST_RUNNER_DUO_FAST_FAIL=${FAST_FAIL:-} \
+    xcodebuild test-without-building -project harness/uitests/DuoTests.xcodeproj \
+    -scheme DuoTests -destination "id=$id" -derivedDataPath "$tests" -resultBundlePath "$result" \
+    -collect-test-diagnostics never 2>&1 | tee "$tests-run.log" | {
+    answered=0
+    placed_pose=
+    pose_moved=
+    recording=
+    pose=
+    appearance=
+    while IFS= read -r line; do
+      case $line in
+        *"duo-begin "*)
+          [ -z "$recording" ] || { kill -INT "$recording" && wait "$recording"; recording=; } || true
+          read -r pose appearance <<<"${line##*duo-begin }"
+          pose_of "$pose"
+          if [ "$pose" != "$placed_pose" ] || [ -n "$pose_moved" ]; then
+            xcrun simctl bootstatus "$id" -b >/dev/null
+            place_turned "$pose"
+            placed_pose=$pose
+            pose_moved=
+          fi
+          xcrun simctl ui "$id" appearance "$appearance"
+          [ "${VIDEO:-}" != "$appearance" ] || {
+            rm -f build/recording.log
+            xcrun simctl io "$id" recordVideo --codec=h264 ${display:+--display=$display} --force \
+              "shots/$pose-$appearance.mov" >/dev/null 2>build/recording.log &
+            recording=$!
+            # The film's first frame, the moment the steps' ms count from.
+            until grep -q "Recording started" build/recording.log; do sleep 0.05; done
+            filmed=$(ms)
+          }
+          touch "build/sync/$((answered += 1))"
+          ;;
+        *"duo-launch "*)
+          xcrun simctl terminate "$id" "$bundle" 2>/dev/null || true
+          xcrun simctl openurl "$id" "${line##*duo-launch }" >/dev/null 2>&1 || true
+          touch "build/sync/$((answered += 1))"
+          ;;
+        *"duo-line "*)
+          [ "${VIDEO:-}" != "$appearance" ] || echo "$(($(ms) - filmed)) ${line##*duo-}" >>"shots/$pose-$appearance-steps.txt"
+          ;;
+        *"duo-touch "*)
+          [ "${VIDEO:-}" != "$appearance" ] || echo "$((${line##*duo-touch } - filmed)) touch" >>"shots/$pose-$appearance-steps.txt"
+          ;;
+        *"duo-step "*)
+          step=${line##*duo-step }
+          xcrun simctl io "$id" screenshot ${display:+--display=$display} \
+            "shots/$pose-$step-$appearance.png" >/dev/null 2>&1
+          touch "build/sync/$((answered += 1))"
+          [ -z "$report_pose" ] || {
+            xcrun simctl spawn "$id" defaults read "$prefs" HexPose 2>/dev/null </dev/null |
+              jq . >"shots/$pose-$step-$appearance.json" 2>/dev/null || rm -f "shots/$pose-$step-$appearance.json"
+            xcrun simctl spawn "$id" defaults read "$prefs" HexPoseLog 2>/dev/null </dev/null |
+              jq . >"shots/$pose-$step-$appearance-log.json" 2>/dev/null || rm -f "shots/$pose-$step-$appearance-log.json"
+          } &
+          ;;
+        *"duo-snap "*)
+          xcrun simctl io "$id" screenshot ${display:+--display=$display} \
+            "shots/$pose-${line##*duo-snap }-$appearance.png" >/dev/null 2>&1 &
+          ;;
+        *"duo-pose "*)
+          place_turned "${line##*duo-pose }"
+          pose_moved=1
+          touch "build/sync/$((answered += 1))"
+          ;;
+        *"duo-burst "*)
+          bursts=$((${bursts:-0} + 1))
+          burst=shots/$pose-burst$bursts-${line##*duo-burst }-$appearance
+          place_turned "${line##*duo-burst }"
+          pose_moved=1
+          touch "build/sync/$((answered += 1))"
+          ;;
+        *"duo-settle"*)
+          settle
+          touch "build/sync/$((answered += 1))"
+          ;;
+        *"duo-hex down"*) touch hex-down ;;
+        *"duo-hex up"*) rm -f hex-down ;;
+        *error:* | *XCTAssert* | *failed* | *duo-frame*) echo "$pose $appearance: $line" >>shots/notes.txt ;;
+      esac
+    done
+    [ -z "$recording" ] || { kill -INT "$recording" && wait "$recording"; } || true
+    wait
+  } &
+  # In the background, so a stop isn't held off until the tests end.
+  wait $! || status=$?
+  if [ -d "$result" ]; then
+    xcrun xcresulttool export attachments --path "$result" --output-path "$tests/attachments" >/dev/null
+    jq -r '.[].attachments[] | select(.suggestedHumanReadableName | test("(^|-)tree(-|_)")) |
+      "\(.exportedFileName) \(.suggestedHumanReadableName | sub("_[0-9]+_[0-9A-F-]+.*$"; ""))"' \
+      "$tests/attachments/manifest.json" | while read -r exported name; do
+      cp "$tests/attachments/$exported" "shots/$name.txt"
+    done
+  fi
+  [ "$status" = 0 ] || {
+    why=$(sed -n '/Testing failed:/{n;s/^[[:space:]]*//;p;q;}' "$tests-run.log" | cut -c1-400)
+    printf 'failed: %s\n' "${why:-xcodebuild exited $status}" | tee -a shots/notes.txt >&2
     exit 1
   }
 }
@@ -465,6 +515,20 @@ resolve() {
   commit=$(git -C "$repo" rev-parse --short=7 "$ref^{commit}") || die "no commit $ref"
 }
 
+sync_lane() {
+  local target_lane=$1 target_folder=$2 target_js=$3
+  [ -z "$target_lane" ] || ssh "$mac" "mkdir -p $target_folder && ln -sfn ../hex-voice-sim/apps $target_folder/apps"
+  rsync -a --delete --exclude=DuoTests.xcodeproj "$repo/scripts/duo" "$repo/scripts/release.sh" "$repo/scripts/devicehub.c" \
+    "$repo/scripts/duo-hex.mjs" "$repo/scripts/duo-media.jpg" "$repo/uitests" "$mac:$target_folder/harness/"
+  rsync -a --chmod=600 "$release/.env.local" "$mac:$target_folder/harness/.env.local"
+  if [ -n "${ANSWERS:-}" ]; then
+    rsync -a "$ANSWERS" "$mac:$target_folder/harness/also.json"
+  else
+    ssh "$mac" rm -f "$target_folder/harness/also.json"
+  fi
+  rsync -a --delete "$target_js/" "$mac:$target_folder/js/"
+}
+
 # Checks the ref out in $verify with its node_modules, bundles its JS, and builds its native code
 # on the Mac if no build has its fingerprint.
 prepare() {
@@ -491,16 +555,7 @@ prepare() {
       ${EXPO_PUBLIC_HEX_FRESH_TOKEN:+-e "$EXPO_PUBLIC_HEX_FRESH_TOKEN"} \
       ${EXPO_PUBLIC_HEX_FRESH_URL:+-e "$EXPO_PUBLIC_HEX_FRESH_URL"} "$js/main.jsbundle") ||
     die "$title's bundle can reach hex itself, so it isn't checked"
-  [ -z "$lane" ] || ssh "$mac" "mkdir -p $folder && ln -sfn ../hex-voice-sim/apps $folder/apps"
-  rsync -a --delete "$repo/scripts/duo" "$repo/scripts/release.sh" "$repo/scripts/devicehub.c" \
-    "$repo/scripts/duo-hex.mjs" "$repo/scripts/duo-media.jpg" "$repo/uitests" "$mac:$folder/harness/"
-  rsync -a --chmod=600 "$release/.env.local" "$mac:$folder/harness/.env.local"
-  if [ -n "${ANSWERS:-}" ]; then
-    rsync -a "$ANSWERS" "$mac:$folder/harness/also.json"
-  else
-    ssh "$mac" rm -f "$folder/harness/also.json"
-  fi
-  rsync -a --delete "$js/" "$mac:$folder/js/"
+  sync_lane "$lane" "$folder" "$js"
   ssh "$mac" test -d "$folder/apps/$runtime.app" || {
     exec 6>"$home/build.lock"
     flock 6
@@ -516,16 +571,67 @@ prepare() {
 # Copies the Mac's shots to $1 with a sheet per pose, dark beside light, adds this run's notes
 # to the commit's notes.txt and prints them.
 collect() {
-  local out=$1 pose notes
+  local out=$1 pose notes= src n nl=$'\n'
+  shift
   mkdir -p "$out"
-  rsync -a --exclude=notes.txt "$mac:$folder/shots/" "$out/"
-  notes=$(ssh "$mac" cat "$folder/shots/notes.txt" 2>/dev/null || true)
+  for src in "${@:-$folder}"; do
+    rsync -a --exclude=notes.txt "$mac:$src/shots/" "$out/"
+    if n=$(ssh "$mac" cat "$src/shots/notes.txt" 2>/dev/null) && [ -n "$n" ]; then
+      notes+="${notes:+$nl}$n"
+    fi
+  done
   for pose in $POSES; do
     montage -label '%t' -pointsize 28 -tile 2x -geometry 640x640+12+12 -background '#222' -fill white \
       "$out/$pose"-*.png "$out/sheet-$pose.png" 2>/dev/null || true
   done
   [ -z "$notes" ] || { echo "$notes" >>"$out/notes.txt"; echo "$notes"; }
   echo "shots: $out"
+}
+
+# Plays a tap script read from stdin on the Mac, borrowing the second Duo lane when it is idle and
+# no other check is waiting so poses run across both simulators (e.g. cover on one, open on the other).
+run_taps() {
+  local dir=$1 script status=0 other other_lane other_folder other_port other_js half
+  local poses=($POSES) poses_a poses_b pid_a pid_b
+  script=$(cat)
+  if [ "$DEVICE" = duo ] && [ "$LANE" != verify ] && [ -z "$PINNED_LANE" ] &&
+    [ "${#poses[@]}" -ge 2 ] && [ -z "$(ls -A "$home/queue-checks" 2>/dev/null)" ]; then
+    other=$([ -z "$LANE" ] && echo 2 || echo "")
+    other_lane=${other:+-$other}
+    other_folder=Developer/hex-voice-sim$other_lane
+    other_port=$([ -z "$other" ] && echo 8799 || echo $((8799 + other)))
+    other_js=$home/js$other_lane
+    exec 8>"$home/duo$other_lane.lock"
+    if flock -n 8; then
+      clear_lane_of "$other_folder" "$other_port"
+      if ! ssh "$mac" lsof -nP -iTCP:"$other_port" -sTCP:LISTEN >/dev/null 2>&1; then
+        trap "clear_lane; clear_lane_of $(printf '%q %q' "$other_folder" "$other_port"); exit 143" TERM INT HUP
+        rm -rf "$other_js" && cp -a "$js" "$other_js"
+        sed -i "s|127\.0\.0\.1:$hexport|127.0.0.1:$other_port|g" "$other_js/main.jsbundle"
+        sync_lane "$other_lane" "$other_folder" "$other_js"
+        half=$((${#poses[@]} / 2))
+        poses_a="${poses[*]:0:$half}"
+        poses_b="${poses[*]:$half}"
+        ssh "$mac" "LANE=$LANE DEVICE=$DEVICE HEX=$HEX VIDEO=${VIDEO:-} FAST_FAIL=${FAST_FAIL:-} POSES='$poses_a' APPEARANCES='$APPEARANCES' SIM_REPRO=${SIM_REPRO:-} TURN_POOL=sims TURN_FIRST=${FIRST:-} lockf $folder.lock turn $folder/harness/duo mac tap $runtime" <<<"$script" &
+        pid_a=$!
+        ssh "$mac" "LANE=$other DEVICE=$DEVICE HEX=$HEX VIDEO=${VIDEO:-} FAST_FAIL=${FAST_FAIL:-} POSES='$poses_b' APPEARANCES='$APPEARANCES' SIM_REPRO=${SIM_REPRO:-} TURN_POOL=sims TURN_FIRST=${FIRST:-} lockf $other_folder.lock turn $other_folder/harness/duo mac tap $runtime" <<<"$script" &
+        pid_b=$!
+        wait "$pid_a" || status=$?
+        wait "$pid_b" || status=$?
+        collect "$dir" "$folder" "$other_folder"
+        flock -u 8
+        trap 'clear_lane; exit 143' TERM INT HUP
+        return "$status"
+      fi
+      flock -u 8
+    fi
+  fi
+  # Waited on in the background, since bash holds a trap until a foreground command ends: a stop
+  # here reaches the Mac at once instead of when its half finishes.
+  ssh "$mac" "LANE=$LANE DEVICE=$DEVICE HEX=$HEX VIDEO=${VIDEO:-} FAST_FAIL=${FAST_FAIL:-} POSES='$POSES' APPEARANCES='$APPEARANCES' SIM_REPRO=${SIM_REPRO:-} TURN_POOL=sims TURN_FIRST=${FIRST:-} lockf $folder.lock turn $folder/harness/duo mac tap $runtime" <<<"$script" &
+  wait $! || status=$?
+  collect "$dir" "$folder"
+  return "$status"
 }
 
 shoot() {
@@ -539,11 +645,7 @@ shoot() {
     git -C "$verify" show HEAD:scripts/duo-states 2>/dev/null || cat "$repo/scripts/duo-states"
   fi; } |
     awk '!/^#/ && NF { print "launch " $2; print "shoot " $1 }' |
-    ssh "$mac" "LANE=$LANE DEVICE=$DEVICE HEX=$HEX POSES='$POSES' APPEARANCES='$APPEARANCES' SIM_REPRO=${SIM_REPRO:-} TURN_POOL=sims TURN_FIRST=${FIRST:-} lockf $folder.lock turn $folder/harness/duo mac tap $runtime" &
-  # Waited on in the background, since bash holds a trap until a foreground command ends: a stop
-  # here reaches the Mac at once instead of when its half finishes. tap and fold do the same.
-  wait $! || status=$?
-  collect "$out"
+    run_taps "$out" || status=$?
   [ "$status" = 0 ] || die "a state didn't open on $title, see $out/notes.txt"
   echo "$title" >"$out/done"
 }
@@ -558,9 +660,7 @@ tap() {
   { if [ -n "${1:-}" ]; then cat "$1"; else
     git -C "$verify" show HEAD:scripts/duo-taps 2>/dev/null || cat "$repo/scripts/duo-taps"
   fi; } | sed -E -e "s/^$DEVICE: //" -e '/^(duo|ipad): /d' |
-    ssh "$mac" "LANE=$LANE DEVICE=$DEVICE HEX=$HEX VIDEO=${VIDEO:-} POSES='$POSES' APPEARANCES='$APPEARANCES' SIM_REPRO=${SIM_REPRO:-} TURN_POOL=sims TURN_FIRST=${FIRST:-} lockf $folder.lock turn $folder/harness/duo mac tap $runtime" &
-  wait $! || status=$?
-  collect "$into"
+    run_taps "$into" || status=$?
   [ "$status" = 0 ] || die "the taps failed on $title, see $into/notes.txt"
 }
 
@@ -740,11 +840,16 @@ MAC
   echo "$file"
 }
 
-# Stops the lane's check on the Mac: its harness, which stops what it started, the lane's lock, and a
+# Stops a lane's check on the Mac: its harness, which stops what it started, the lane's lock, and a
 # stand-in still on the lane's port if the harness couldn't stop it.
+clear_lane_of() {
+  local target_folder=$1 target_port=$2
+  ssh "$mac" "! pkill -f \"[${target_folder:0:1}]${target_folder:1}/harness/duo mac \" || sleep 2
+    pkill -f \"lockf [${target_folder:0:1}]${target_folder:1}.lock \"; lsof -ti tcp:$target_port -sTCP:LISTEN | xargs kill" 2>/dev/null || true
+}
+
 clear_lane() {
-  ssh "$mac" "! pkill -f \"[${folder:0:1}]${folder:1}/harness/duo mac \" || sleep 2
-    pkill -f \"lockf [${folder:0:1}]${folder:1}.lock \"; lsof -ti tcp:$hexport -sTCP:LISTEN | xargs kill" 2>/dev/null || true
+  clear_lane_of "$folder" "$hexport"
 }
 
 # Holds the lock of the first free lane of those given. Checks waiting for a lane take one in the
@@ -768,7 +873,7 @@ take_lane() {
         use_lane "$candidate"
         # Holding the lane here, whatever of it still runs on the Mac is a stopped check's.
         clear_lane
-        ssh "$mac" lsof -nP -iTCP:"$hexport" -sTCP:LISTEN >/dev/null || {
+        ssh "$mac" lsof -nP -iTCP:"$hexport" -sTCP:LISTEN >/dev/null 2>&1 || {
           rm -f "$ticket"
           # A check stopped here stops on the Mac too.
           trap 'clear_lane; exit 143' TERM INT HUP
