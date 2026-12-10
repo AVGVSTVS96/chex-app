@@ -79,7 +79,13 @@ const Tabs = () => {
       <NativeTabs.Trigger name="index" testID="calls-tab">
         <NativeTabs.Trigger.Icon sf="waveform" />
         <NativeTabs.Trigger.Label>Calls</NativeTabs.Trigger.Label>
-        <NativeTabs.Trigger.Badge hidden={!onCall} />
+        {onCall ? (
+          <NativeTabs.Trigger.Badge selectedBackgroundColor={theme.plus}>
+            {" "}
+          </NativeTabs.Trigger.Badge>
+        ) : (
+          <NativeTabs.Trigger.Badge hidden />
+        )}
       </NativeTabs.Trigger>
     </NativeTabs>
   );
