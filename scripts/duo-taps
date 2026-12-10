@@ -10,14 +10,13 @@ shoot tasks
 selected tasks-tab
 still calls-tab
 tap Weekend trip, Idle
-wait 2
+wait 0.5
 shoot task
 # Back rides the tab bar's pill in the side column, and leads the thread's header where there's no
 # column. Open upright the thread sits beside its list, and Back closes it for the list alone.
 cover: apart back tasks-tab
 cover: apart back tasks-page
 tap back
-wait 1
 shoot tasks-back
 tap chat-tab
 shoot chat

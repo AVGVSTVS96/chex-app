@@ -228,7 +228,7 @@ final class DuoTests: XCTestCase {
                     print("duo-frame no system alert with \(argument)")
                 }
             case "absent":
-                XCTAssertFalse(app.descendants(matching: .any)[argument].exists, "\(argument) is there")
+                XCTAssertTrue(waitUntil(timeout: 3, interval: 100_000) { !app.descendants(matching: .any)[argument].exists }, "\(argument) is there")
             case "frame": element(argument).map { print("duo-frame \(argument) \($0.frame)") }
             case "wait":
                 usleep(UInt32((Double(argument) ?? 1) * 1_000_000))

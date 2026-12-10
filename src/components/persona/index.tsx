@@ -13,6 +13,7 @@ import { useEffect, useRef, useState } from "react";
 import { StyleSheet, Text, View, useColorScheme } from "react-native";
 import Animated, { FadeIn, FadeOut, useReducedMotion } from "react-native-reanimated";
 
+import { isStandInServer } from "@/hooks/use-peek";
 import { theme } from "@/theme";
 import { textOf } from "@/ui/tokens";
 
@@ -58,7 +59,7 @@ const sameColor = (a: number, b: number) =>
 
 export const Persona = ({ variant = DEFAULT_PERSONA, ...props }: PersonaProps) => {
   const [shown, setShown] = useState(variant);
-  const reducedMotion = useReducedMotion();
+  const reducedMotion = useReducedMotion() || isStandInServer;
   useEffect(() => {
     let active = true;
     void (async () => {
@@ -117,7 +118,7 @@ const PersonaRenderer = ({
   const growing = useRef<ReturnType<typeof setTimeout>>(undefined);
   const still = useRef(false);
   const originalPalette = useRef<number>(undefined);
-  const reducedMotion = useReducedMotion();
+  const reducedMotion = useReducedMotion() || isStandInServer;
   const shown = useColorScheme() === "light" ? personaColorOnLight(color) : color;
 
   useEffect(() => {

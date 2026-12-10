@@ -6,7 +6,7 @@ import * as z from "zod/mini";
 
 import { createHex } from "./api";
 import { createClient } from "./client";
-import { createPendingTracker, startPeekBridge } from "./peek";
+import { createPendingTracker, isStandIn, startPeekBridge } from "./peek";
 import { SERVERS, chosen, offered, savedIn, switchIn } from "./server";
 
 const picked = new File(Paths.document, "server");
@@ -59,6 +59,8 @@ export const installLink = {
   watch: async (after: number | undefined, signal: AbortSignal) =>
     await updates.request("/install/latest.json", LinkBuild, { after, signal }),
 };
+
+export const isStandInServer = isStandIn(server.url, server.token);
 
 export const connectPeek = (onGo: (cmd: { href: string; remount: boolean }) => Promise<void>) =>
   startPeekBridge({

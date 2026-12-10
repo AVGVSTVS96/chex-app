@@ -3,6 +3,8 @@ import { useEffect, useState } from "react";
 
 import { connectPeek, nextPaint } from "@/hex";
 
+export { isStandInServer } from "@/hex";
+
 export const usePeek = () => {
   const router = useRouter();
   const [epoch, setEpoch] = useState(0);

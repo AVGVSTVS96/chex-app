@@ -301,12 +301,19 @@ mac_tls() {
 }
 
 mac_simulator() {
-  local runtime=com.apple.CoreSimulator.SimRuntime.$os other
-  id=$(xcrun simctl list devices -j | jq -r --arg name "$sim" \
-    '.devices[][] | select(.name == $name and .isAvailable) | .udid' | head -1)
-  [ -n "$id" ] || id=$(xcrun simctl create "$sim" "com.apple.CoreSimulator.SimDeviceType.$model" "$runtime")
-  for other in $(xcrun simctl list devices booted -j | jq -r --arg id "$id" --arg duo "$duo" --arg ipad "$ipad" \
-    '.devices[][] | select((.name == $duo or .name == $ipad) and .udid != $id) | .udid'); do
+  local runtime=com.apple.CoreSimulator.SimRuntime.$os other udid_file booted_json
+  mkdir -p build
+  udid_file=build/udid.$(printf '%s' "$sim" | tr ' ' '_')
+  id=$(cat "$udid_file" 2>/dev/null || true)
+  if [ -z "$id" ] || [ ! -d ~/Library/Developer/CoreSimulator/Devices/"$id" ]; then
+    id=$(xcrun simctl list devices -j | jq -r --arg name "$sim" \
+      '.devices[][] | select(.name == $name and .isAvailable) | .udid' | head -1)
+    [ -n "$id" ] || id=$(xcrun simctl create "$sim" "com.apple.CoreSimulator.SimDeviceType.$model" "$runtime")
+    echo "$id" >"$udid_file"
+  fi
+  booted_json=$(xcrun simctl list devices booted -j)
+  for other in $(jq -r --arg id "$id" --arg duo "$duo" --arg ipad "$ipad" \
+    '.devices[][] | select((.name == $duo or .name == $ipad) and .udid != $id) | .udid' <<<"$booted_json"); do
     xcrun simctl shutdown "$other"
   done
   # iOS asks "Open in hex?" for each link until the scheme is approved, and reads approvals at boot.
@@ -320,9 +327,9 @@ mac_simulator() {
       "$approvals" >/dev/null
   }
   local was_booted=0
-  xcrun simctl list devices booted -j | jq -e --arg id "$id" '.devices[][] | select(.udid == $id)' >/dev/null 2>&1 && was_booted=1
-  xcrun simctl bootstatus "$id" -b >/dev/null
+  jq -e --arg id "$id" '.devices[][] | select(.udid == $id)' <<<"$booted_json" >/dev/null 2>&1 && was_booted=1
   if [ "$was_booted" = 0 ]; then
+    xcrun simctl bootstatus "$id" -b >/dev/null
     rm -f "build/hinge.$id" "build/pose.$id"
     xcrun simctl status_bar "$id" clear
   fi
@@ -749,15 +756,19 @@ resolve() {
 
 sync_harness() {
   local target_lane=$1 target_folder=$2
-  [ -z "$target_lane" ] || ssh "$mac" "mkdir -p $target_folder && ln -sfn ../hex-voice-sim/apps $target_folder/apps"
-  rsync -a --delete --exclude=DuoTests.xcodeproj "$repo/scripts/duo" "$repo/scripts/release.sh" "$repo/scripts/devicehub.c" \
-    "$repo/scripts/duo-hex.mjs" "$repo/scripts/duo-channels.json" "$repo/scripts/duo-media.jpg" "$repo/uitests" "$mac:$target_folder/harness/"
-  rsync -a --chmod=600 "$release/.env.local" "$mac:$target_folder/harness/.env.local"
-  if [ -n "${ANSWERS:-}" ]; then
-    rsync -a "$ANSWERS" "$mac:$target_folder/harness/also.json"
-  else
-    ssh "$mac" rm -f "$target_folder/harness/also.json"
+  if [ -n "$target_lane" ] && [ ! -f "$home/lane-linked$target_lane" ]; then
+    ssh "$mac" "mkdir -p $target_folder && ln -sfn ../hex-voice-sim/apps $target_folder/apps"
+    touch "$home/lane-linked$target_lane"
   fi
+  local stage_h=$home/harness-stage-$$
+  mkdir -p "$stage_h"
+  cp -a "$repo/scripts/duo" "$repo/scripts/release.sh" "$repo/scripts/devicehub.c" \
+    "$repo/scripts/duo-hex.mjs" "$repo/scripts/duo-channels.json" "$repo/scripts/duo-media.jpg" "$repo/uitests" "$stage_h/"
+  rm -rf "$stage_h/uitests/DuoTests.xcodeproj"
+  install -m 600 "$release/.env.local" "$stage_h/.env.local"
+  [ -z "${ANSWERS:-}" ] || cp -a "$ANSWERS" "$stage_h/also.json"
+  rsync -a --checksum --delete --exclude=DuoTests.xcodeproj "$stage_h/" "$mac:$target_folder/harness/"
+  rm -rf "$stage_h"
 }
 
 sync_lane() {
@@ -778,7 +789,7 @@ stage_bundle() {
   rm -rf "$out_js" && mkdir -p "$out_js"
   (cd "$srcdir" && EXPO_PUBLIC_HEX_URL=https://127.0.0.1:$PLACEHOLDER_PORT EXPO_PUBLIC_HEX_TOKEN=check \
     EXPO_PUBLIC_HEX_FRESH_URL=https://127.0.0.1:$PLACEHOLDER_PORT EXPO_PUBLIC_HEX_FRESH_TOKEN=check \
-    turn npx expo export:embed --platform ios --dev false --minify "$minify" \
+    npx expo export:embed --platform ios --dev false --minify "$minify" \
     --entry-file node_modules/expo-router/entry.js --bundle-output "$out_js/main.jsbundle" \
     --assets-dest "$out_js") >"$log" 2>&1 || {
     tail -20 "$log" >&2
@@ -857,15 +868,24 @@ prepare() {
 # Copies the Mac's shots to $1 with a sheet per pose, dark beside light, adds this run's notes
 # to the commit's notes.txt and prints them.
 collect() {
-  local out=$1 pose notes= src n nl=$'\n'
+  local out=$1 pose notes= src n nl=$'\n' prev_notes=
   shift
   mkdir -p "$out"
+  if [ -f "$out/notes.txt" ]; then
+    prev_notes=$(cat "$out/notes.txt")
+    rm -f "$out/notes.txt"
+  fi
   for src in "${@:-$folder}"; do
-    rsync -a --exclude=notes.txt "$mac:$src/shots/" "$out/"
-    if n=$(ssh "$mac" cat "$src/shots/notes.txt" 2>/dev/null) && [ -n "$n" ]; then
-      notes+="${notes:+$nl}$n"
+    rsync -a "$mac:$src/shots/" "$out/"
+    if [ -f "$out/notes.txt" ]; then
+      n=$(cat "$out/notes.txt")
+      [ -z "$n" ] || notes+="${notes:+$nl}$n"
+      rm -f "$out/notes.txt"
     fi
   done
+  if [ -n "$prev_notes" ] || [ -n "$notes" ]; then
+    printf '%s\n' "${prev_notes:+$prev_notes${notes:+$nl}}$notes" >"$out/notes.txt"
+  fi
   if [ "${NO_SHEET:-}" != 1 ]; then
     for pose in $POSES; do
       montage -label '%t' -pointsize 28 -tile 2x -geometry 640x640+12+12 -background '#222' -fill white \
@@ -873,15 +893,17 @@ collect() {
     done
     wait
   fi
-  [ -z "$notes" ] || { echo "$notes" >>"$out/notes.txt"; echo "$notes"; }
+  [ -z "$notes" ] || echo "$notes"
   echo "shots: $out"
 }
 
 # Runs mac <subcmd> (shoot or tap) reading stdin, borrowing the second Duo lane when it is idle and
-# no other check is waiting so poses run across both simulators.
+# no other check is waiting so poses run across both simulators. Warm shoot runs without turn's
+# 20 s global start stagger since it launches no xcodebuild.
 run_duo() {
   local subcmd=$1 dir=$2 script status=0 other other_lane other_folder other_port other_js half
-  local poses=($POSES) poses_a poses_b pid_a pid_b env_str
+  local poses=($POSES) poses_a poses_b pid_a pid_b env_str runner="turn "
+  [ "$subcmd" != shoot ] || runner=""
   script=$(cat)
   env_str="DEVICE=$DEVICE HEX=$HEX VIDEO=${VIDEO:-} FAST_FAIL=${FAST_FAIL:-} CLEAN=${CLEAN:-} DUO_KEEP_TREES=${DUO_KEEP_TREES:-} PEEK_SETTLE_MS=${PEEK_SETTLE_MS:-} PEEK_FIRST_SETTLE_MS=${PEEK_FIRST_SETTLE_MS:-} APPEARANCES='$APPEARANCES' SIM_REPRO=${SIM_REPRO:-} TURN_POOL=sims TURN_FIRST=${FIRST:-}"
   if [ "$DEVICE" = duo ] && [ "$LANE" != verify ] && [ -z "$PINNED_LANE" ] &&
@@ -893,17 +915,16 @@ run_duo() {
     other_js=$home/js$other_lane
     exec 8>"$home/duo$other_lane.lock"
     if flock -n 8; then
-      clear_lane_of "$other_folder" "$other_port"
-      if ! ssh "$mac" lsof -nP -iTCP:"$other_port" -sTCP:LISTEN >/dev/null 2>&1; then
+      if clear_lane_free "$other_folder" "$other_port"; then
         trap "rm -rf \"\${stage_js:-}\"; clear_lane; clear_lane_of $(printf '%q %q' "$other_folder" "$other_port"); exit 143" TERM INT HUP
         place_lane_bundle "$stage_js" "$other_js" "$other_port"
         sync_lane "$other_lane" "$other_folder" "$other_js"
         half=$((${#poses[@]} / 2))
         poses_a="${poses[*]:0:$half}"
         poses_b="${poses[*]:$half}"
-        ssh "$mac" "LANE=$LANE POSES='$poses_a' $env_str lockf $folder.lock turn $folder/harness/duo mac $subcmd $runtime" <<<"$script" &
+        ssh "$mac" "LANE=$LANE POSES='$poses_a' $env_str lockf $folder.lock ${runner}$folder/harness/duo mac $subcmd $runtime" <<<"$script" &
         pid_a=$!
-        ssh "$mac" "LANE=$other POSES='$poses_b' $env_str lockf $other_folder.lock turn $other_folder/harness/duo mac $subcmd $runtime" <<<"$script" &
+        ssh "$mac" "LANE=$other POSES='$poses_b' $env_str lockf $other_folder.lock ${runner}$other_folder/harness/duo mac $subcmd $runtime" <<<"$script" &
         pid_b=$!
         wait "$pid_a" || status=$?
         wait "$pid_b" || status=$?
@@ -917,10 +938,62 @@ run_duo() {
   fi
   # Waited on in the background, since bash holds a trap until a foreground command ends: a stop
   # here reaches the Mac at once instead of when its half finishes.
-  ssh "$mac" "LANE=$LANE POSES='$POSES' $env_str lockf $folder.lock turn $folder/harness/duo mac $subcmd $runtime" <<<"$script" &
+  ssh "$mac" "LANE=$LANE POSES='$POSES' $env_str lockf $folder.lock ${runner}$folder/harness/duo mac $subcmd $runtime" <<<"$script" &
   wait $! || status=$?
   collect "$dir" "$folder"
   return "$status"
+}
+
+# Plays several tap scripts inside one XCUITest session, sorting each script's shots back into
+# $out/tap/<script>/ so batch avoids repeated xcodebuild boots and turn staggers.
+tap_batch() {
+  local combined= nl=$'\n' file name body tmp_dir=$out/tap/_batch status=0 file_path base pose rest
+  local names=()
+  for file in "$@"; do
+    name=$(basename "${file:-duo-taps}")
+    names+=("$name")
+    rm -rf "$out/tap/$name"
+    mkdir -p "$out/tap/$name"
+    body=$(if [ -n "$file" ]; then cat "$file"; else
+      git -C "$repo" show "$commit:scripts/duo-taps" 2>/dev/null || cat "$repo/scripts/duo-taps"
+    fi | sed -E -e "s/^$DEVICE: //" -e '/^(duo|ipad): /d' \
+      -e "s/^(([a-z0-9-]+: )?(shoot|snap) )/\1${name}__/")
+    combined+="${combined:+$nl}$body"
+  done
+  echo "tapping through $title (${names[*]})"
+  rm -rf "$tmp_dir"
+  NO_SHEET=1 run_duo tap "$tmp_dir" <<<"$combined" || status=$?
+  for file_path in "$tmp_dir"/*; do
+    [ -f "$file_path" ] || continue
+    base=$(basename "$file_path")
+    for name in "${names[@]}"; do
+      case $base in
+        *-"${name}__"*)
+          pose=${base%%-"${name}__"*}
+          rest=${base#*-"${name}__"}
+          mv "$file_path" "$out/tap/$name/$pose-$rest"
+          break
+          ;;
+      esac
+    done
+  done
+  if [ -f "$tmp_dir/notes.txt" ]; then
+    for name in "${names[@]}"; do
+      cp "$tmp_dir/notes.txt" "$out/tap/$name/notes.txt"
+    done
+  fi
+  rm -rf "$tmp_dir"
+  for name in "${names[@]}"; do
+    if [ "${NO_SHEET:-}" != 1 ]; then
+      for pose in $POSES; do
+        montage -label '%t' -pointsize 28 -tile 2x -geometry 640x640+12+12 -background '#222' -fill white \
+          "$out/tap/$name/$pose"-*.png "$out/tap/$name/sheet-$pose.png" 2>/dev/null || true &
+      done
+    fi
+    echo "shots: $out/tap/$name"
+  done
+  wait
+  [ "$status" = 0 ] || die "the taps failed on $title (${names[*]})"
 }
 
 run_taps() {
@@ -1006,7 +1079,7 @@ ensure_metro() {
     echo "$want" >"$dirfile"
   fi
   if ! ssh "$mac" "lsof -nP -iTCP:$mport -sTCP:LISTEN" >/dev/null 2>&1; then
-    ssh -fN -o ExitOnForwardFailure=yes -o ServerAliveInterval=30 \
+    ssh -fN -o ControlMaster=no -o ControlPath=none -o ExitOnForwardFailure=yes -o ServerAliveInterval=30 \
       -R "127.0.0.1:$mport:127.0.0.1:$mport" "$mac" </dev/null >/dev/null 2>&1 ||
       die "couldn't forward Metro port $mport to the Mac"
   fi
@@ -1040,26 +1113,37 @@ peek() {
   done
   runtime=$(dir_runtime "$dir")
   src_sha=$(dir_source_sha "$dir")
+  local avail
   case ${METRO:-auto} in
     1) ensure_native_build dev "$dir" "$runtime" "$(basename "$dir")"; mode=metro ;;
     0) ensure_native_build release "$dir" "$runtime" "$(basename "$dir")"; mode=bundle ;;
     auto)
-      if ssh "$mac" "test -d Developer/hex-voice-sim/apps/dev-$runtime.app"; then
-        mode=metro
-      else
-        ensure_native_build release "$dir" "$runtime" "$(basename "$dir")"
-        mode=bundle
-      fi
+      avail=$(ssh "$mac" "if [ -d Developer/hex-voice-sim/apps/dev-$runtime.app ]; then echo dev; elif [ -d Developer/hex-voice-sim/apps/$runtime.app ]; then echo release; else echo none; fi")
+      case $avail in
+        dev) mode=metro ;;
+        release) mode=bundle ;;
+        *) ensure_native_build release "$dir" "$runtime" "$(basename "$dir")"; mode=bundle ;;
+      esac
       ;;
     *) die "METRO is auto, 1 or 0" ;;
   esac
   if [ "$mode" = bundle ]; then
     app_name=$runtime
-    stage_js=$home/peek-js
-    if [ "$(cat "$home/peek-src.sha" 2>/dev/null)" != "$src_sha" ] || [ ! -f "$stage_js/main.jsbundle" ]; then
-      stage_bundle "$dir" "$stage_js" false "$home/peek-js.log" "$(basename "$dir")"
-      echo "$src_sha" >"$home/peek-src.sha"
+    local cache_root=$home/peek-cache
+    mkdir -p "$cache_root"
+    stage_js=$cache_root/$src_sha
+    if [ ! -f "$stage_js/.ready" ]; then
+      exec 4>"$cache_root/$src_sha.lock"
+      flock 4
+      if [ ! -f "$stage_js/.ready" ]; then
+        stage_bundle "$dir" "$stage_js.tmp.$$" false "$home/peek-js.log" "$(basename "$dir")"
+        rm -rf "$stage_js" && mv "$stage_js.tmp.$$" "$stage_js"
+        touch "$stage_js/.ready"
+        ls -1dt "$cache_root"/*/ 2>/dev/null | tail -n +7 | xargs rm -rf
+      fi
+      flock -u 4
     fi
+    touch "$stage_js"
   else
     app_name=dev-$runtime
   fi
@@ -1068,6 +1152,9 @@ peek() {
   else
     KEEP_WARM=1 take_lane "" 2
   fi
+  local status=0 peek_env other other_lane other_folder other_port other_js half pid_a pid_b
+  local poses=($POSES) poses_a poses_b collect_dirs=("$folder")
+  peek_env="DEVICE=$DEVICE HEX=$HEX FAST_FAIL=${FAST_FAIL:-1} CLEAN=${CLEAN:-} WIPE_DATA=${WIPE_DATA:-0} FORCE_POSE=${FORCE_POSE:-} PEEK_SETTLE_MS=${PEEK_SETTLE_MS:-} PEEK_FIRST_SETTLE_MS=${PEEK_FIRST_SETTLE_MS:-} APPEARANCES='$APPEARANCES'"
   if [ "$mode" = metro ]; then
     ensure_metro "$dir" "$metroport" "$hexport"
     case ${RELOAD:-auto} in
@@ -1076,17 +1163,52 @@ peek() {
       auto) [ "$(cat "$home/peek-metro$lane.sha" 2>/dev/null)" = "$src_sha" ] || reload=1 ;;
     esac
     sync_harness "$lane" "$folder"
+    ssh "$mac" "LANE=$LANE POSES='$POSES' $peek_env lockf $folder.lock $folder/harness/duo mac peek $app_name $mode $metroport $reload" <<<"$lines" &
+    wait $! || status=$?
   else
     place_lane_bundle "$stage_js" "$js" "$hexport"
     sync_lane "$lane" "$folder" "$js"
+    if [ "$DEVICE" = duo ] && [ "$LANE" != verify ] && [ -z "$PINNED_LANE" ] &&
+      [ "${#poses[@]}" -ge 2 ] && [ -z "$(ls -A "$home/queue-checks" 2>/dev/null)" ]; then
+      other=$([ -z "$LANE" ] && echo 2 || echo "")
+      other_lane=${other:+-$other}
+      other_folder=Developer/hex-voice-sim$other_lane
+      other_port=$([ -z "$other" ] && echo 8799 || echo $((8799 + other)))
+      other_js=$home/js$other_lane
+      exec 8>"$home/duo$other_lane.lock"
+      if flock -n 8; then
+        if ssh "$mac" "mkdir -p ~ && lockf -t 0 $other_folder.lock true" 2>/dev/null; then
+          place_lane_bundle "$stage_js" "$other_js" "$other_port"
+          sync_lane "$other_lane" "$other_folder" "$other_js"
+          half=$((${#poses[@]} / 2))
+          poses_a="${poses[*]:0:$half}"
+          poses_b="${poses[*]:$half}"
+          collect_dirs=("$folder" "$other_folder")
+          ssh "$mac" "LANE=$LANE POSES='$poses_a' $peek_env lockf $folder.lock $folder/harness/duo mac peek $app_name $mode $metroport $reload" <<<"$lines" &
+          pid_a=$!
+          ssh "$mac" "LANE=$other POSES='$poses_b' $peek_env lockf $other_folder.lock $other_folder/harness/duo mac peek $app_name $mode $metroport $reload" <<<"$lines" &
+          pid_b=$!
+          wait "$pid_a" || status=$?
+          wait "$pid_b" || status=$?
+          flock -u 8
+        else
+          flock -u 8
+          ssh "$mac" "LANE=$LANE POSES='$POSES' $peek_env lockf $folder.lock $folder/harness/duo mac peek $app_name $mode $metroport $reload" <<<"$lines" &
+          wait $! || status=$?
+        fi
+      else
+        ssh "$mac" "LANE=$LANE POSES='$POSES' $peek_env lockf $folder.lock $folder/harness/duo mac peek $app_name $mode $metroport $reload" <<<"$lines" &
+        wait $! || status=$?
+      fi
+    else
+      ssh "$mac" "LANE=$LANE POSES='$POSES' $peek_env lockf $folder.lock $folder/harness/duo mac peek $app_name $mode $metroport $reload" <<<"$lines" &
+      wait $! || status=$?
+    fi
   fi
-  local status=0
-  ssh "$mac" "LANE=$LANE DEVICE=$DEVICE HEX=$HEX FAST_FAIL=${FAST_FAIL:-1} CLEAN=${CLEAN:-} WIPE_DATA=${WIPE_DATA:-0} FORCE_POSE=${FORCE_POSE:-} PEEK_SETTLE_MS=${PEEK_SETTLE_MS:-} PEEK_FIRST_SETTLE_MS=${PEEK_FIRST_SETTLE_MS:-} POSES='$POSES' APPEARANCES='$APPEARANCES' lockf $folder.lock $folder/harness/duo mac peek $app_name $mode $metroport $reload" <<<"$lines" &
-  wait $! || status=$?
   [ "$status" = 0 ] || die "peek failed"
   [ "$mode" != metro ] || echo "$src_sha" >"$home/peek-metro$lane.sha"
   peek_out=${OUT:-$home/shots/peek}
-  NO_SHEET=$([ "${SHEET:-}" = 1 ] && echo 0 || echo 1) collect "$peek_out" "$folder"
+  NO_SHEET=$([ "${SHEET:-}" = 1 ] && echo 0 || echo 1) collect "$peek_out" "${collect_dirs[@]}"
   local pose appearance
   for pose in $POSES; do
     for appearance in $APPEARANCES; do
@@ -1280,10 +1402,17 @@ MAC
 
 # Stops a lane's check on the Mac: its harness, which stops what it started, the lane's lock, and a
 # stand-in still on the lane's port if the harness couldn't stop it.
-clear_lane_of() {
+clear_lane_free() {
   local target_folder=$1 target_port=$2
   ssh "$mac" "! pkill -f \"[${target_folder:0:1}]${target_folder:1}/harness/duo mac \" || sleep 2
-    pkill -f \"lockf [${target_folder:0:1}]${target_folder:1}.lock \"; lsof -ti tcp:$target_port -sTCP:LISTEN | xargs kill" 2>/dev/null || true
+    pkill -f \"lockf [${target_folder:0:1}]${target_folder:1}.lock \" 2>/dev/null || true
+    pids=\$(lsof -ti tcp:$target_port -sTCP:LISTEN 2>/dev/null || true)
+    [ -z \"\$pids\" ] || kill \$pids 2>/dev/null || true
+    ! lsof -nP -iTCP:$target_port -sTCP:LISTEN >/dev/null 2>&1" 2>/dev/null
+}
+
+clear_lane_of() {
+  clear_lane_free "$1" "$2" || true
 }
 
 clear_lane() {
@@ -1317,8 +1446,7 @@ take_lane() {
           fi
         else
           # Holding the lane here, whatever of it still runs on the Mac is a stopped check's.
-          clear_lane
-          ssh "$mac" lsof -nP -iTCP:"$hexport" -sTCP:LISTEN >/dev/null 2>&1 || {
+          clear_lane_free "$folder" "$hexport" && {
             rm -f "$ticket"
             # A check stopped here stops on the Mac too.
             trap 'rm -rf "${stage_js:-}"; clear_lane; exit 143' TERM INT HUP
@@ -1331,7 +1459,7 @@ take_lane() {
     [ -n "$told" ] || { echo "every lane is checking; this one checks in its turn, behind:" && ls "$queue" |
       sort -t- -k1,1 -k2,2n | sed "/^${ticket##*/}\$/,\$d" | while read -r waiting; do cat "$queue/$waiting"; done; }
     told=1
-    sleep 5
+    sleep 0.5
   done
 }
 
@@ -1384,15 +1512,26 @@ case ${1:-} in
       batch)
         shift 2
         [ "$#" -gt 0 ] || die "usage: scripts/duo batch <ref> <shoot[:file]|tap[:file]> ..."
+        pending_taps=()
+        flush_taps() {
+          [ "${#pending_taps[@]}" -gt 0 ] || return 0
+          if [ "${#pending_taps[@]}" -eq 1 ]; then
+            tap "${pending_taps[0]}"
+          else
+            tap_batch "${pending_taps[@]}"
+          fi
+          pending_taps=()
+        }
         for spec in "$@"; do
           case $spec in
-            shoot) shoot "" ;;
-            shoot:*) shoot "${spec#shoot:}" ;;
-            tap) tap "" ;;
-            tap:*) tap "${spec#tap:}" ;;
+            shoot) flush_taps; shoot "" ;;
+            shoot:*) flush_taps; shoot "${spec#shoot:}" ;;
+            tap) pending_taps+=("") ;;
+            tap:*) pending_taps+=("${spec#tap:}") ;;
             *) die "unknown batch spec: $spec (use shoot[:file] or tap[:file])" ;;
           esac
         done
+        flush_taps
         ;;
     esac
     echo "took $((SECONDS - start))s"

@@ -1,7 +1,6 @@
 # Folds and turns the Duo with Tasks open, checking the tab bar keeps off the Tasks page each time it's
 # back open upright: POSES=open-up scripts/duo tap <ref> scripts/duo-fold-taps
 launch hexvoice:///tasks
-wait 3
 shoot tasks
 apart tasks-tab tasks-page
 apart calls-tab tasks-page
