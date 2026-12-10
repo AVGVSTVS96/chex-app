@@ -202,7 +202,7 @@ const CallScreen = ({
     controlsColumn,
     rowControls,
     footerControls,
-  } = arrangementOf(layout, onCall, onTasks ? wholePage(room) : undefined);
+  } = arrangementOf(layout, onCall, onTasks ? wholePage(room, layout.toolbar) : undefined);
 
   const shared = !!settingsPlace;
 
