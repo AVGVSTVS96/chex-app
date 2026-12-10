@@ -12,13 +12,14 @@ export type Line =
   | { kind: "hex"; key: string; text: string; linked: Channel[] }
   | { kind: "mine"; key: string; text: string; under?: string; forwarded?: boolean; sent?: Posted };
 
-const LINK = /\[(?<label>[^\]]*)\]\(chex:\/\/channel\/(?<id>ch_[^\s)]+)\)/gu;
+// oxlint-disable-next-line prefer-named-capture-group -- Babel's wrapper for named groups on Hermes loses them in matchAll, so a link's thread was never found
+const LINK = /\[([^\]]*)\]\(chex:\/\/channel\/(ch_[^\s)]+)\)/gu;
 
 export const pointersIn = (text: string, channels: Channel[]) => {
-  const ids = [...new Set([...text.matchAll(LINK)].flatMap(({ groups }) => groups?.id ?? []))];
+  const ids = [...new Set([...text.matchAll(LINK)].flatMap((link) => link[2] ?? []))];
 
   return {
-    text: text.replaceAll(LINK, "$<label>"),
+    text: text.replaceAll(LINK, "$1"),
     linked: ids.flatMap(
       (id) => channels.find((channel) => channel.id === id && channel.kind === "channel") ?? [],
     ),
