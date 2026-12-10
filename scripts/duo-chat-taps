@@ -5,14 +5,14 @@ launch hexvoice:///chat
 wait 3
 shoot chat
 selected chat-tab
-tap pointer-ch_lamp
-wait 2
-shoot pointer-opened
-selected tasks-tab
-tap chat-tab
 tap pointer-ch_trip
 wait 2
 shoot chip-opened
+selected tasks-tab
+tap chat-tab
+tap pointer-ch_garden
+wait 2
+shoot pointer-opened
 selected tasks-tab
 tap chat-tab
 type thread-input hello
