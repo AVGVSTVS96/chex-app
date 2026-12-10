@@ -56,7 +56,7 @@ export const SessionTasks = ({
   room: Room;
 }) => {
   const { tasks: all, offline } = useTasks(open);
-  const { channels } = useChannels(open);
+  const { channels } = useChannels(open, true);
   const tasks = all && listed(all);
   const chosen = chosenOf(pages, all ?? []);
   const channel = channels?.find((one) => one.session === chosen);

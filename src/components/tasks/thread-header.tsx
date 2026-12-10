@@ -5,7 +5,6 @@ import {
   accessibilityLabel,
   buttonStyle,
   contentShape,
-  disabled,
   foregroundStyle,
   frame,
   padding,
@@ -31,6 +30,7 @@ import type { TaskState } from "@/live/tasks";
 import { motion } from "@/motion";
 import { circle, theme } from "@/theme";
 import { GlassButton, glass } from "@/ui/glass-button";
+import { Pressed } from "@/ui/pressed";
 import { Text } from "@/ui/text";
 import { metrics } from "@/ui/tokens";
 import type { Tone } from "@/ui/tokens";
@@ -77,14 +77,10 @@ export const ThreadHeader = ({
           onPress={back.onPress}
         />
       ) : null}
-      <Button
-        {...(onDrawer && { onPress: onDrawer })}
+      <Pressed
+        onPress={onDrawer}
         testID="thread-header"
-        modifiers={[
-          buttonStyle("plain"),
-          disabled(!onDrawer),
-          accessibilityLabel(`${channel.name}, ${says.word}${when ? `, ${when}` : ""}`),
-        ]}
+        label={`${channel.name}, ${says.word}${when ? `, ${when}` : ""}`}
       >
         <Row
           alignment="center"
@@ -114,7 +110,7 @@ export const ThreadHeader = ({
             </Row>
           </Column>
         </Row>
-      </Button>
+      </Pressed>
       {channel.kind === "general" ? null : (
         <Button
           onPress={() => {

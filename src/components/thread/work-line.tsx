@@ -1,12 +1,9 @@
 import { RNHostView, Row } from "@expo/ui";
-import { Button, Circle, Rectangle } from "@expo/ui/swift-ui";
+import { Circle, Rectangle } from "@expo/ui/swift-ui";
 import {
-  accessibilityLabel,
   animation,
-  buttonStyle,
   contentShape,
   contentTransition,
-  disabled,
   foregroundStyle,
   frame,
   glassEffect,
@@ -21,6 +18,7 @@ import { useEffect, useState } from "react";
 import { Arc } from "@/components/agent-line";
 import { motion } from "@/motion";
 import { theme } from "@/theme";
+import { Pressed } from "@/ui/pressed";
 import { Text } from "@/ui/text";
 import { metrics, radius } from "@/ui/tokens";
 
@@ -55,14 +53,10 @@ export const WorkLine = ({
   const now = doing[turn % doing.length] ?? "";
 
   return (
-    <Button
-      {...(onPress && { onPress })}
+    <Pressed
+      onPress={onPress}
       testID="thread-work"
-      modifiers={[
-        buttonStyle("plain"),
-        disabled(!onPress),
-        accessibilityLabel(workers ? `${now}, ${workers} working` : now),
-      ]}
+      label={workers ? `${now}, ${workers} working` : now}
     >
       <Row
         alignment="center"
@@ -120,6 +114,6 @@ export const WorkLine = ({
           </Row>
         ) : null}
       </Row>
-    </Button>
+    </Pressed>
   );
 };
