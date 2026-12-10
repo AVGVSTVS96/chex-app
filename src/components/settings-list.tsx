@@ -57,7 +57,7 @@ export const SettingRow = ({
     <Icon
       name={icon}
       size={metrics.symbol.row}
-      color={theme.text}
+      color={theme.secondary}
       style={{ width: metrics.rowIcon }}
     />
     <Text>{title}</Text>
@@ -94,11 +94,7 @@ export const PickerRow = <Id extends string>({
           <Text tone="secondary" modifiers={[lineLimit(1)]}>
             {choices.find(({ id }) => id === selection)?.label ?? "…"}
           </Text>
-          <Icon
-            name="chevron.up.chevron.down"
-            size={metrics.symbol.small}
-            color={theme.secondary}
-          />
+          <Icon name="chevron.up.chevron.down" size={metrics.symbol.pick} color={theme.tertiary} />
         </Row>
       }
       testID={testID}

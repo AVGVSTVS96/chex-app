@@ -203,7 +203,7 @@ export type GlassSize = keyof typeof glass;
 
 export const metrics = {
   ...glass,
-  symbol: { mark: 10, small: 13, bar: 17, row: 20, regular: 22, prominent: 26, send: 30 },
+  symbol: { mark: 10, small: 13, pick: 14, bar: 17, row: 20, regular: 22, prominent: 26, send: 30 },
   stroke: "light" as const,
   controls: {
     regular: { mute: "mute", call: "call", gap: space[3] },
@@ -217,7 +217,7 @@ export const metrics = {
   },
   gutter: space[6],
   row: touch.row,
-  rowIcon: 26,
+  rowIcon: 20,
   rowInset: space[4],
   rowSpacing: space[3],
   groupSpacing: space[5],
@@ -225,7 +225,7 @@ export const metrics = {
   bubbleY: space[3],
   bubbleRoom: 52,
   fade: 36,
-  pageDots: 38,
+  pageDots: 34,
   emptyTop: 130,
   footerGap: space[6],
   pill: { height: 52, gap: space[2], regular: 44, small: 32 },
@@ -299,7 +299,7 @@ export const stack = (controls: ControlsSize) => {
 export const breakpoint = { beside: 600, besideShort: 540, page: 320 } as const;
 
 export const calls = {
-  orb: { size: 156, bar: 36, lift: 7, captioned: 72 },
+  orb: { size: 156, bar: 36, lift: 7, captioned: 84 },
   halo: { size: 284, alpha: ["4D", "17", "00"], stops: ["0%", "55%", "100%"] },
   ring: { size: 178, width: 1.5, alpha: "4D" },
   muted: { saturation: 0.25, brightness: 0.86 },
@@ -326,6 +326,13 @@ export const calls = {
     call: { color: "#00000073", y: 14, blur: 28, spread: -10 },
     end: { color: "#E5484DCC", y: 12, blur: 24, spread: -12 },
   },
-  settings: { top: 44, scale: 0.985 },
+  settings: {
+    top: 44,
+    scale: 0.985,
+    orb: { cover: 108, roomy: 172, around: 26 },
+    swatch: { size: 28, row: 60, ring: 2, off: 4.5, pressed: 0.88 },
+    dot: { size: 7, picked: 8 },
+    hear: { width: 132, height: 84, bar: 4, gap: 5, bars: [12, 22, 31, 40, 31, 22, 12], room: 232 },
+  },
   short: 540,
 } as const;

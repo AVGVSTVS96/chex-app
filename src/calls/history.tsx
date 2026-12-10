@@ -108,15 +108,14 @@ export const CallHistory = ({ open, onClose, wide, ...list }: Props) => {
       onRequestClose={onClose}
     >
       <GestureHandlerRootView style={styles.window}>
-        <Animated.View style={[styles.scrim, scrim]}>
-          <Pressable
-            accessibilityRole="button"
-            accessibilityLabel="Close call history"
-            testID="calls-scrim"
-            onPress={onClose}
-            style={styles.window}
-          />
-        </Animated.View>
+        <Animated.View pointerEvents="none" style={[styles.scrim, scrim]} />
+        <Pressable
+          accessibilityRole="button"
+          accessibilityLabel="Close call history"
+          testID="calls-scrim"
+          onPress={onClose}
+          style={[styles.beside, { left: width + history.side }]}
+        />
         <GestureDetector gesture={drag}>
           <Animated.View testID="calls-sheet" style={[styles.sheet, { width }, slide]}>
             <Rows {...list} />
@@ -266,6 +265,7 @@ const Row = ({
 
 const styles = StyleSheet.create({
   window: { flex: 1 },
+  beside: { position: "absolute", top: 0, right: 0, bottom: 0 },
   scrim: { ...StyleSheet.absoluteFill, backgroundColor: theme.scrim },
   sheet: {
     position: "absolute",

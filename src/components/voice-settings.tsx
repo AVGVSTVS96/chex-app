@@ -40,7 +40,7 @@ import {
 import * as Haptics from "expo-haptics";
 import { useEffect, useRef, useState } from "react";
 import type { ReactNode } from "react";
-import { Alert, StyleSheet, View } from "react-native";
+import { Alert, DynamicColorIOS, StyleSheet, View, useColorScheme } from "react-native";
 import Animated, {
   Extrapolation,
   interpolate,
@@ -60,6 +60,8 @@ import {
   PERSONA_VARIANTS,
   isPersonaVariant,
   opalPaletteInput,
+  personaAura,
+  personaColorOnLight,
 } from "@/components/persona/variants";
 import type { PersonaVariant } from "@/components/persona/variants";
 import { SelectionCarousel } from "@/components/selection-carousel";
@@ -77,10 +79,10 @@ import type { LiveVoice } from "@/live/voices";
 import { heard, motion } from "@/motion";
 import type { Page } from "@/screens/layout";
 import type { Fold, Size } from "@/screens/window";
-import { theme } from "@/theme";
+import { hairline, theme } from "@/theme";
 import { Host } from "@/ui/host";
 import { Text } from "@/ui/text";
-import { breakpoint, metrics, radius, space } from "@/ui/tokens";
+import { breakpoint, calls, material, metrics, radius, space } from "@/ui/tokens";
 
 import { spanWindow } from "../../modules/sheet";
 
@@ -121,20 +123,23 @@ const PHRASE = [
   { level: 0, pitch: 0, tone: 0 },
 ];
 
+const { settings } = calls;
+const { hear } = settings;
+
 const PREVIEW_ORB = 160;
 
-const BESIDE = { height: 520, carousel: 300, preview: 260, orb: 180 };
+const BESIDE = { height: 520, carousel: 300, preview: 260, orb: settings.orb.roomy };
 
-const SHORT_PREVIEW = 120;
+const SHORT_PREVIEW = settings.orb.cover + settings.orb.around;
 const SHEET_GAP = 24;
 
 const SHEET_TOP = space[6];
 const SHEET_BOTTOM = 26;
-const PERSONA_PAGE = 138;
+const PERSONA_PAGE = 90;
 
 const FOLDED_PERSONA_SHARE = 0.4;
 const ORB = 190;
-const VOICE_CAROUSEL = 180;
+const VOICE_CAROUSEL = PERSONA_PAGE;
 const HEADER_TOP = space[4];
 const HEADER = 44;
 
@@ -142,7 +147,8 @@ const PERSONA_PANE_BAR = 60;
 
 const CALL_ROWS = servers.length > 1 ? 4 : 3;
 
-const ROWS = groupHeight(2) + metrics.groupSpacing + groupHeight(CALL_ROWS);
+const ROWS =
+  settings.swatch.row + groupHeight(1) + hairline + metrics.groupSpacing + groupHeight(CALL_ROWS);
 
 const APPEARANCE_HEIGHT =
   SHEET_TOP + PERSONA_PAGE + ORB + metrics.groupSpacing + ROWS + SHEET_BOTTOM;
@@ -153,6 +159,7 @@ const WORDS_SHEET = 260;
 const VOICE_HEIGHT =
   HEADER_TOP +
   HEADER +
+  hear.room +
   VOICE_CAROUSEL +
   metrics.groupSpacing +
   groupHeight(3) +
@@ -232,7 +239,7 @@ const sizesOf = (width: number, room: number, panes: Panes | undefined) => {
     (width >= breakpoint.beside ||
       (width >= breakpoint.besideShort && room < APPEARANCE_HEIGHT - ORB + SHORT_PREVIEW));
 
-  const contentWidth = Math.min(width - 2 * metrics.gutter, 480);
+  const contentWidth = Math.min(width - 2 * metrics.rowInset, 480);
 
   const carouselWidth = panes
     ? Math.min(panes.personaPane.width - 2 * metrics.gutter, BESIDE.carousel + 80)
@@ -251,7 +258,10 @@ const sizesOf = (width: number, room: number, panes: Panes | undefined) => {
     ? Math.min(Math.max(BESIDE.height, VOICE_HEIGHT), room)
     : APPEARANCE_HEIGHT - ORB + preview;
 
-  const orbSize = Math.min(beside || panes ? BESIDE.orb : PREVIEW_ORB, preview - 30);
+  const orbSize = Math.min(
+    beside || panes ? BESIDE.orb : PREVIEW_ORB,
+    preview - settings.orb.around,
+  );
 
   return { beside, contentWidth, carouselWidth, rowsWidth, preview, appearanceHeight, orbSize };
 };
@@ -273,6 +283,7 @@ export const VoiceSettings = ({
   talk,
 }: Props) => {
   const phone = sheet === "phone";
+  const light = useColorScheme() === "light";
   const insets = useSafeAreaInsets();
   const [given, setGiven] = useState<number>();
   const [reported, setReported] = useState<Partial<Record<Pane, Size>>>({});
@@ -425,7 +436,7 @@ export const VoiceSettings = ({
           <Text tone="secondary" modifiers={[lineLimit(1)]}>
             {voiceLine}
           </Text>
-          <Icon name="chevron.right" size={metrics.symbol.small} color={theme.tertiary} />
+          <Icon name="chevron.right" size={metrics.symbol.pick} color={theme.tertiary} />
         </SettingRow>
         <Separator />
         <SettingRow icon="speaker.wave.2" title="Call sounds" width={rowsWidth}>
@@ -460,6 +471,7 @@ export const VoiceSettings = ({
     <VoicePage
       width={contentWidth}
       backInToolbar={backInToolbar}
+      tint={auraOf(persona, preferences, light)}
       voice={voice}
       enabled={voiceEnabled}
       locked={voiceLocked}
@@ -593,6 +605,7 @@ const ServerRow = ({
 const VoicePage = ({
   width,
   backInToolbar,
+  tint: heardIn,
   voice,
   enabled,
   locked,
@@ -604,6 +617,7 @@ const VoicePage = ({
 }: {
   width: number;
   backInToolbar: boolean;
+  tint: string;
   voice: LiveVoice;
   enabled: boolean;
   locked: boolean;
@@ -614,15 +628,13 @@ const VoicePage = ({
   onChange: (next: string) => void;
 }) => (
   <>
-    <Row
-      alignment="center"
-      spacing={0}
-      style={{ width, height: HEADER }}
-      modifiers={[padding({ top: HEADER_TOP })]}
-    >
-      {backInToolbar ? (
-        <Spacer style={{ width: HEADER }} />
-      ) : (
+    {backInToolbar ? null : (
+      <Row
+        alignment="center"
+        spacing={0}
+        style={{ width, height: HEADER }}
+        modifiers={[padding({ top: HEADER_TOP })]}
+      >
         <NativeButton
           label="Back"
           systemImage="chevron.left"
@@ -635,9 +647,9 @@ const VoicePage = ({
             controlSize("large"),
           ]}
         />
-      )}
-      <Spacer flexible />
-    </Row>
+        <Spacer flexible />
+      </Row>
+    )}
     <ScrollView
       showsIndicators={false}
       modifiers={[frame({ maxWidth: Infinity, maxHeight: Infinity, alignment: "top" })]}
@@ -648,6 +660,8 @@ const VoicePage = ({
           value={voice}
           width={width}
           height={VOICE_CAROUSEL}
+          preview={<Hear color={heardIn} />}
+          previewHeight={hear.room}
           enabled={enabled}
           disabledHint={locked ? "End the conversation to change voices." : "Loading your voice…"}
           label="Voice"
@@ -713,6 +727,29 @@ const VoicePage = ({
   </>
 );
 
+const auraOf = (persona: PersonaVariant, preferences: CallPreferences, light: boolean) => {
+  const aura = personaAura(persona, preferences.personaColor, preferences.opalPalette);
+
+  return light ? personaColorOnLight(aura) : aura;
+};
+
+// WHY: the voice's preview is a glass pill of seven bars in the persona's color; a tap on its page plays the voice again.
+const Hear = ({ color }: { color: string }) => (
+  <View style={styles.hear}>
+    {hear.bars.map((bar, at) => (
+      <View
+        key={at}
+        style={{
+          width: hear.bar,
+          height: bar,
+          borderRadius: hear.bar / 2,
+          backgroundColor: color,
+        }}
+      />
+    ))}
+  </View>
+);
+
 const Words = ({
   width,
   words,
@@ -755,7 +792,7 @@ const Words = ({
         <Text tone="secondary" modifiers={[lineLimit(1)]}>
           {words ?? "Add"}
         </Text>
-        <Icon name="chevron.right" size={metrics.symbol.small} color={theme.tertiary} />
+        <Icon name="chevron.right" size={metrics.symbol.pick} color={theme.tertiary} />
       </SettingRow>
       <BottomSheet
         isPresented={open}
@@ -813,6 +850,7 @@ const Words = ({
                 lineLimit({ min: 3, max: 6 }),
                 padding({ all: metrics.rowInset }),
                 background(theme.card, { shape: "roundedRectangle", cornerRadius: radius.inner }),
+                tint(theme.accent),
                 accessibilityLabel("How hex should talk, in your words"),
               ]}
             />
@@ -1088,3 +1126,19 @@ const SettingsPlace = ({
     </Animated.View>
   );
 };
+
+const styles = StyleSheet.create({
+  hear: {
+    width: hear.width,
+    height: hear.height,
+    borderRadius: hear.height / 2,
+    borderCurve: "continuous",
+    borderWidth: hairline,
+    borderColor: theme.hair,
+    backgroundColor: DynamicColorIOS(material.glass.fill),
+    flexDirection: "row",
+    alignItems: "center",
+    justifyContent: "center",
+    gap: hear.gap,
+  },
+});
