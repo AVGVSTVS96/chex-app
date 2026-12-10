@@ -1391,7 +1391,7 @@ const sheetOf = (split: boolean, regular: boolean): SettingsSheet => {
   return regular ? "form" : "phone";
 };
 
-const FADE = [{ color: theme.background }, { color: "transparent" }];
+const FADE = [{ color: theme.bg }, { color: "transparent" }];
 const FADE_BACKDROP = [{ color: theme.sheet }, { color: "transparent" }];
 
 const styles = StyleSheet.create({
@@ -1399,7 +1399,7 @@ const styles = StyleSheet.create({
   backdrop: { backgroundColor: theme.sheet },
   card: {
     ...StyleSheet.absoluteFill,
-    backgroundColor: theme.background,
+    backgroundColor: theme.bg,
     overflow: "hidden",
     borderColor: theme.edge,
     borderCurve: "continuous",

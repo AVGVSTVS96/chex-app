@@ -47,7 +47,7 @@ const Calls = () => {
       screen
     );
 
-  return tabbed ? <TabPage color={theme.background}>{shown}</TabPage> : shown;
+  return tabbed ? <TabPage color={theme.bg}>{shown}</TabPage> : shown;
 };
 
 const useLink = () => {

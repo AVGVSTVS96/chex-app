@@ -272,7 +272,7 @@ const styles = StyleSheet.create({
   },
   row: {
     marginHorizontal: space[2],
-    borderRadius: radius.control,
+    borderRadius: radius.bubble,
     borderCurve: "continuous",
   },
   selected: { backgroundColor: theme.card },
@@ -280,7 +280,7 @@ const styles = StyleSheet.create({
     gap: space[1],
     paddingHorizontal: metrics.list.inset - space[2],
     paddingVertical: space[3],
-    borderRadius: radius.control,
+    borderRadius: radius.bubble,
     borderCurve: "continuous",
     backgroundColor: theme.sheet,
   },

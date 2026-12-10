@@ -52,7 +52,7 @@ export const Markdown = ({
         surface={theme.surface}
         accent={theme.accent}
         progress={theme.progress}
-        ask={theme.ask}
+        ask={theme.needs}
         danger={theme.danger}
         onLink={(url) => {
           void tries.attempt(url, "Not opened", async () => {

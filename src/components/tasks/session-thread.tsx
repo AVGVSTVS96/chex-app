@@ -232,7 +232,7 @@ const Asked = ({ question }: { question: string }) => (
       padding({ leading: space[4], trailing: space[4], top: space[3], bottom: space[3] }),
       frame({ maxWidth: Infinity, alignment: "leading" }),
       background(theme.accentMuted),
-      clipShape("roundedRectangle", radius.control),
+      clipShape("roundedRectangle", radius.block),
       padding({ leading: EDGE - space[1], trailing: EDGE - space[1] }),
     ]}
   >
@@ -321,7 +321,7 @@ const Card = ({ children }: { children: ReactNode }) => (
       padding({ top: space[2], bottom: space[2] }),
       frame({ maxWidth: Infinity, alignment: "leading" }),
       background(theme.surface),
-      clipShape("roundedRectangle", radius.control),
+      clipShape("roundedRectangle", radius.block),
       padding({ leading: EDGE - space[1], trailing: EDGE - space[1] }),
     ]}
   >

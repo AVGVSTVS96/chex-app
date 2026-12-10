@@ -19,16 +19,13 @@ const RootLayout = () => {
   useFront();
 
   return (
-    <GestureHandlerRootView
-      style={{ flex: 1, backgroundColor: theme.background }}
-      onTouchStart={touch}
-    >
+    <GestureHandlerRootView style={{ flex: 1, backgroundColor: theme.bg }} onTouchStart={touch}>
       <ThemeProvider
         value={{
           ...system,
           colors: {
             ...system.colors,
-            background: theme.background,
+            background: theme.bg,
             card: theme.surface,
             primary: theme.accent,
           },
@@ -45,9 +42,7 @@ const RootLayout = () => {
 };
 
 const CallOnly = () => (
-  <Stack
-    screenOptions={{ headerShown: false, contentStyle: { backgroundColor: theme.background } }}
-  >
+  <Stack screenOptions={{ headerShown: false, contentStyle: { backgroundColor: theme.bg } }}>
     <Stack.Screen name="index" />
   </Stack>
 );

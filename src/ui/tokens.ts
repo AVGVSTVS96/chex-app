@@ -1,28 +1,37 @@
 export const color = {
-  background: { dark: "#000000", light: "#FFFFFF" },
+  bg: { dark: "#1C1C1C", light: "#F2F2F7" },
   sheet: { dark: "#1C1C1C", light: "#F2F2F7" },
   surface: { dark: "#202020", light: "#EEEEF0" },
-  surfaceSelected: { dark: "#363636", light: "#D9D9DE" },
-  card: { dark: "#2C2C2E", light: "#FFFFFF" },
-  fill: { dark: "#3A3A3C", light: "#E9E9EE" },
-  bubble: { dark: "#303032", light: "#ECECEE" },
+  surfaceSelected: { dark: "#2A2A2C", light: "#FFFFFF" },
+  card: { dark: "#262628", light: "#FFFFFF" },
+  bubble: { dark: "#303032", light: "#E4E4E9" },
+  fill: { dark: "#3A3A3C", light: "#E3E3E8" },
+  edge: { dark: "#2C2C2E", light: "#E0E0E5" },
+  pv: { dark: "#1E1E20", light: "#F1F1F5" },
+  paper: { dark: "#F4F2EC", light: "#FBFAF6" },
+  paperInk: { dark: "#1B1B1B", light: "#1B1B1B" },
   skeleton: { dark: "#2C2C2E", light: "#E3E3E8" },
-  edge: { dark: "#262628", light: "#E3E3E6" },
-  prominent: { dark: "#F9F9F9", light: "#0A0A0A" },
-  onProminent: { dark: "#080808", light: "#FAFAFA" },
-  tint: { dark: "#FFFFFF", light: "#0A0A0A" },
   text: { dark: "#F5F5F5", light: "#0A0A0A" },
   secondary: { dark: "#98989F", light: "#6B6B70" },
   tertiary: { dark: "#5E5E62", light: "#A6A6AB" },
+  hair: { dark: "#FFFFFF24", light: "#0000001F" },
+  prominent: { dark: "#F9F9F9", light: "#0A0A0A" },
+  onProminent: { dark: "#080808", light: "#FAFAFA" },
+  scrim: { dark: "#00000080", light: "#14141E42" },
+  tint: { dark: "#FFFFFF", light: "#0A0A0A" },
   switchOn: { dark: "#30D158", light: "#34C759" },
-  accent: { dark: "#C4F3E5", light: "#1F8A6D" },
-  accentMuted: { dark: "#1B3534", light: "#D7F2EA" },
-  accentSolid: { dark: "#1F8A6D", light: "#1F8A6D" },
-  ask: { dark: "#F2C58A", light: "#A35F00" },
+  needs: { dark: "#F2B27A", light: "#C4620F" },
+  needsMuted: { dark: "#3A2C1F", light: "#FBE6D2" },
+  onNeeds: { dark: "#2E1A07", light: "#FFFFFF" },
   progress: { dark: "#8DB8FF", light: "#0A66D2" },
   progressMuted: { dark: "#1F3354", light: "#CFE0F7" },
   danger: { dark: "#F0A5A8", light: "#D93A42" },
   dangerMuted: { dark: "#3A2224", light: "#FBE3E4" },
+  end: { dark: "#E5484D", light: "#E5484D" },
+  plus: { dark: "#7FD8A8", light: "#1F8A4C" },
+  accent: { dark: "#C4F3E5", light: "#1F8A6D" },
+  accentMuted: { dark: "#1B3534", light: "#D7F2EA" },
+  accentSolid: { dark: "#1F8A6D", light: "#1F8A6D" },
 } as const;
 
 export type Tone = keyof typeof color;
@@ -47,15 +56,51 @@ export const film = {
 
 export const mask = { shown: "#000000", hidden: "#00000000" } as const;
 
-export type Weight = "regular" | "medium";
+export const material = {
+  glass: {
+    fill: { dark: "#FFFFFF11", light: "#FFFFFF9E" },
+    pressed: "#FFFFFF24",
+    blur: 16,
+    saturate: 1.5,
+    brightness: 1.08,
+    rim: { width: 1, angle: 150, colors: ["#FFFFFF33", "#FFFFFF0D", "#FFFFFF1A"] },
+    shadow: { color: "#00000073", y: 8, blur: 22, spread: -12 },
+  },
+  drawer: {
+    fill: { dark: "#212123ED", light: "#F7F7FAF0" },
+    blur: 24,
+    saturate: 1.3,
+    rim: { width: 0.5, color: "#FFFFFF17" },
+    grabber: { width: 36, height: 5, top: 6, opacity: 0.7 },
+  },
+  floating: {
+    fill: { dark: "#262628BD", light: "#F6F6FAD6" },
+    blur: 30,
+    saturate: 1.8,
+    highlight: "#FFFFFF29",
+    clear: 8,
+  },
+} as const;
+
+export type Weight = "regular" | "medium" | "semibold";
 
 export interface TextStyle {
-  textStyle?: "title" | "headline" | "body" | "subheadline" | "footnote";
+  textStyle?:
+    | "title"
+    | "title2"
+    | "title3"
+    | "headline"
+    | "body"
+    | "callout"
+    | "subheadline"
+    | "footnote"
+    | "caption";
   fontSize: number;
   lineHeight?: number;
   lineSpacing?: number;
   weight?: Weight;
-  design?: "monospaced";
+  tracking?: number;
+  design?: "monospaced" | "serif";
 }
 
 export const size = { title: 28, body: 17, detail: 15, caption: 13 } as const;
@@ -63,24 +108,47 @@ export const size = { title: 28, body: 17, detail: 15, caption: 13 } as const;
 const detailLine = 20;
 
 export const type = {
-  title: { textStyle: "title", fontSize: size.title, lineHeight: 34, weight: "medium" },
+  title: {
+    textStyle: "title",
+    fontSize: size.title,
+    lineHeight: 34,
+    weight: "medium",
+    tracking: -0.012,
+  },
+  heading: {
+    textStyle: "title2",
+    fontSize: 22,
+    lineHeight: 27,
+    weight: "semibold",
+    tracking: -0.014,
+  },
+  saying: { textStyle: "title3", fontSize: 19, lineHeight: 27, tracking: -0.005 },
   headline: { textStyle: "headline", fontSize: size.body, lineHeight: 22, weight: "medium" },
   body: { textStyle: "body", fontSize: size.body, lineHeight: 22, lineSpacing: 5 },
   words: { textStyle: "body", fontSize: size.body, lineHeight: 25 },
+  answer: { textStyle: "callout", fontSize: 16, lineHeight: 20, weight: "medium" },
   detail: {
     textStyle: "subheadline",
     fontSize: size.detail,
     lineHeight: detailLine,
     lineSpacing: 2,
   },
+  note: { textStyle: "subheadline", fontSize: 14, lineHeight: 18 },
   caption: { textStyle: "footnote", fontSize: size.caption, lineHeight: 18, lineSpacing: 4 },
   tag: { textStyle: "footnote", fontSize: size.caption, lineHeight: detailLine },
-  code: { textStyle: "footnote", fontSize: size.caption, lineSpacing: 4, design: "monospaced" },
+  code: {
+    textStyle: "caption",
+    fontSize: 12,
+    lineHeight: 18,
+    lineSpacing: 4,
+    design: "monospaced",
+  },
+  document: { textStyle: "footnote", fontSize: size.caption, lineHeight: 15, design: "serif" },
 } as const satisfies Record<string, TextStyle>;
 
 export type TextVariant = keyof typeof type;
 
-const fontWeights = { regular: "400", medium: "500" } as const;
+const fontWeights = { regular: "400", medium: "500", semibold: "600" } as const;
 
 export const textOf = (variant: TextVariant, weight?: Weight) => {
   const style: TextStyle = type[variant];
@@ -89,6 +157,7 @@ export const textOf = (variant: TextVariant, weight?: Weight) => {
     fontSize: style.fontSize,
     lineHeight: style.lineHeight,
     fontWeight: fontWeights[weight ?? style.weight ?? "regular"],
+    ...(style.tracking !== undefined && { letterSpacing: style.tracking * style.fontSize }),
   };
 };
 
@@ -111,7 +180,23 @@ export const space = {
   12: 48,
 } as const;
 
-const glass = { tool: 48, docked: 52, mute: 60, call: 64 } as const;
+export const touch = {
+  drawer: 36,
+  inner: 40,
+  sheet: 44,
+  glass: 48,
+  row: 52,
+  bar: 56,
+  call: 72,
+} as const;
+
+export const gutters = { dock: 14, thread: 17, list: 21, drawer: 24, alone: 112 } as const;
+
+export const gaps = { chat: 16, thread: 14, work: space[2], rows: space[0.5] } as const;
+
+export const pages = { leading: 476, trailing: 389 } as const;
+
+const glass = { tool: touch.glass, docked: 52, mute: 60, call: 64 } as const;
 
 export type GlassSize = keyof typeof glass;
 
@@ -130,7 +215,7 @@ export const metrics = {
     compact: { tools: space[3], group: space[2] },
   },
   gutter: space[6],
-  row: 58,
+  row: touch.row,
   rowIcon: 26,
   rowInset: space[4],
   rowSpacing: space[3],
@@ -143,9 +228,9 @@ export const metrics = {
   emptyTop: 130,
   footerGap: space[6],
   pill: { height: 52, gap: space[2], regular: 44, small: 32 },
-  field: 50,
+  field: touch.row,
   media: { turn: 240, line: 120, share: "64%", waiting: 64, shutter: 72, ring: 4 },
-  bar: { button: 44, capsule: { leading: space[3], trailing: space[4], gap: space[2] } },
+  bar: { button: touch.sheet, capsule: { leading: space[3], trailing: space[4], gap: space[2] } },
   tabs: { height: 34, gap: space[1], pad: space[2] },
   tileCorner: 0.27,
   list: {
@@ -171,10 +256,17 @@ export const metrics = {
 } as const;
 
 export const radius = {
-  card: 44,
+  screen: 46,
+  sheet: 38,
+  drawer: 36,
   group: 26,
+  capsule: 24,
+  row: 22,
   bubble: 20,
-  control: 14,
+  card: 18,
+  block: 14,
+  preview: 11,
+  thumb: 7,
   field: metrics.field / 2,
   inner: 12,
   option: metrics.pill.regular / 2,
