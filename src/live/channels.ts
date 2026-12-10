@@ -1,0 +1,72 @@
+import * as z from "zod/mini";
+
+import { AgentTrail, TaskId, TaskStep } from "./tasks";
+
+export const ChannelId = z.string().brand<"ChannelId">();
+
+export type ChannelId = z.infer<typeof ChannelId>;
+
+export const ChannelLive = z.object({
+  state: z.catch(z.enum(["needs", "working", "idle"]), "idle"),
+  running: z.boolean(),
+  line: z.string(),
+  at: z.string(),
+  since: z.string(),
+  agents: z.object({ working: z.number(), total: z.number() }),
+  doing: z.optional(z.string()),
+  progress: z.optional(z.object({ done: z.number(), total: z.number() })),
+});
+
+export type ChannelLive = z.infer<typeof ChannelLive>;
+
+export const Channel = z.object({
+  id: ChannelId,
+  name: z.string(),
+  kind: z.catch(z.enum(["general", "channel"]), "channel"),
+  session: TaskId,
+  archived: z.boolean(),
+  updatedAt: z.string(),
+  bindings: z.array(
+    z.object({ platform: z.string(), link: z.nullable(z.string()), primary: z.boolean() }),
+  ),
+  live: z.optional(ChannelLive),
+});
+
+export type Channel = z.infer<typeof Channel>;
+
+export const ChannelList = z.object({ version: z.number(), channels: z.array(Channel) });
+
+export type ChannelList = z.infer<typeof ChannelList>;
+
+const StatusStep = z.object({
+  title: z.string(),
+  state: z.catch(z.enum(["pending", "in_progress", "waiting", "done"]), "pending"),
+  note: z.optional(z.string()),
+});
+
+export const ChannelDetail = z.object({
+  version: z.number(),
+  channel: Channel,
+  steps: z.array(TaskStep),
+  workers: z.array(AgentTrail),
+  status: z.optional(
+    z.object({ summary: z.string(), steps: z.optional(z.array(StatusStep)), at: z.string() }),
+  ),
+  ask: z.optional(
+    z.object({
+      id: z.string(),
+      question: z.string(),
+      options: z.array(z.string()),
+      multiple: z.boolean(),
+      pick: z.optional(z.string()),
+    }),
+  ),
+  files: z.array(
+    z.object({ id: z.string(), name: z.string(), mimeType: z.string(), size: z.number() }),
+  ),
+});
+
+export type ChannelDetail = z.infer<typeof ChannelDetail>;
+
+export const generalOf = (channels: Channel[]) =>
+  channels.find((channel) => channel.kind === "general");

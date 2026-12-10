@@ -19,6 +19,8 @@ const ownAnswers = Object.fromEntries(
   ),
 );
 
+const channels = JSON.parse(readFileSync(new URL("duo-channels.json", import.meta.url), "utf-8"));
+
 const standInJpeg = {
   type: "image/jpeg",
   body: readFileSync(new URL("duo-media.jpg", import.meta.url)),
@@ -40,7 +42,8 @@ const HEX_MEDIA_TYPES = [
 ];
 
 const KEPT_AS_SENT = new Set(["image/jpeg", "image/png"]);
-const SENDS_MEDIA = /^\/(?:calls|tasks)\/[^/?]+\/(?:media|chat)(?:\?|$)/u;
+const SENDS_MEDIA = /^\/(?:calls|tasks|channels)\/[^/?]+\/(?:media|chat)(?:\?|$)/u;
+const CHANNELS = /^\/channels(?:\/|$)/u;
 
 const bodyOf = async (request) => {
   const chunks = [];
@@ -154,14 +157,14 @@ const dropWrite = (request, response) => {
   }
 };
 
-const replay = (url, response) => {
+const replay = (url, response, from = answers) => {
   const waitsForChange = url.searchParams.has("after");
 
   if (waitsForChange) {
     return;
   }
 
-  const kept = ownAnswers[url.pathname] ?? answers[url.pathname];
+  const kept = ownAnswers[url.pathname] ?? from[url.pathname];
 
   if (kept === undefined) {
     response.writeHead(404).end();
@@ -189,6 +192,24 @@ const forward = async (request, url, response) => {
   } catch {
     response.writeHead(502).end();
   }
+};
+
+const read = async (request, response) => {
+  const url = new URL(request.url, "http://hex");
+
+  if (CHANNELS.test(url.pathname)) {
+    replay(url, response, channels);
+
+    return;
+  }
+
+  if (DUO_HEX_REPLAY) {
+    replay(url, response);
+
+    return;
+  }
+
+  await forward(request, url, response);
 };
 
 const respond = async (request, response) => {
@@ -236,15 +257,7 @@ const respond = async (request, response) => {
     return;
   }
 
-  const url = new URL(request.url, "http://hex");
-
-  if (DUO_HEX_REPLAY) {
-    replay(url, response);
-
-    return;
-  }
-
-  await forward(request, url, response);
+  await read(request, response);
 };
 
 createSecureServer(tls, (request, response) => {

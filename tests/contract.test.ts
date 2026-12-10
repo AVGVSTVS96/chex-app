@@ -15,6 +15,7 @@ import {
   callName,
   timeline,
 } from "../src/live/calls";
+import { ChannelDetail, ChannelList } from "../src/live/channels";
 import { Chat, STATE_WORDS, TaskCounts, TaskList, TaskOrPage, stepMark } from "../src/live/tasks";
 import { nth } from "./nth";
 
@@ -40,6 +41,21 @@ test("every answer hex gives today reads in this app", () => {
   ] as const) {
     const answer = schema.safeParse(real(name));
     assert.ok(answer.success, `${name}: ${answer.error?.message}`);
+  }
+});
+
+test("every channel the checks' stand-in answers reads in this app", () => {
+  const stand = Answer.parse(
+    JSON.parse(readFileSync(new URL("../scripts/duo-channels.json", import.meta.url), "utf-8")),
+  );
+
+  const { "/channels": list, ...rest } = stand;
+  const listed = ChannelList.safeParse(list);
+  assert.ok(listed.success, `/channels: ${listed.error?.message}`);
+
+  for (const [route, answer] of Object.entries(rest)) {
+    const read = (route.endsWith("/chat") ? Chat : ChannelDetail).safeParse(answer);
+    assert.ok(read.success, `${route}: ${read.error?.message}`);
   }
 });
 

@@ -10,6 +10,7 @@ import type { Kept, Server } from "../src/hex/server";
 import { AgentActivity } from "../src/live/agents";
 import { AskId } from "../src/live/asks";
 import { CallId, CallList, CallRecord, timeline } from "../src/live/calls";
+import { ChannelId, generalOf } from "../src/live/channels";
 import { MediaId } from "../src/live/media";
 import { Talk } from "../src/live/talk";
 import { TaskId } from "../src/live/tasks";
@@ -442,6 +443,59 @@ test("lists are asked for, then waited on from the version they last saw", async
       "/tasks/summary?after=2",
       "/tasks/telegram%3A-100%3A908/chat?after=4",
       "/asks?after=5",
+    ],
+  );
+});
+
+test("chex's channels are read where the App API keeps them, and General is the one of kind general", async () => {
+  const seen: { url: string; init: RequestInit | undefined }[] = [];
+  const general = ChannelId.parse("ch_1");
+  const chat = { version: 4, sends: true, total: 0, turns: [], waiting: [] };
+
+  const { channels } = await answering(
+    {
+      version: 7,
+      channels: [
+        {
+          id: "ch_1",
+          name: "General",
+          kind: "general",
+          session: "hs_1",
+          status: null,
+          archived: false,
+          updatedAt: "2026-12-08T06:30:00.000Z",
+          bindings: [
+            { platform: "telegram", link: "https://t.me/c/1", primary: true, threadKey: "x" },
+          ],
+        },
+      ],
+    },
+    seen,
+  ).channels.list(7);
+
+  await answering(chat, seen).channels.chat(general, 4);
+  assert.equal(generalOf(channels)?.session, "hs_1");
+  assert.deepEqual(
+    seen.map(({ url }) => url.slice(url.indexOf("/", 8))),
+    ["/channels?after=7", "/channels/ch_1/chat?after=4"],
+  );
+});
+
+test("writing into a channel, stopping it and answering its question go to the channel", async () => {
+  const seen: { url: string; init: RequestInit | undefined }[] = [];
+  const hex = answering(null, seen);
+  const channel = ChannelId.parse("ch_2");
+  await hex.channels.send(channel, "Ship it", "app-1");
+  await hex.channels.stop(channel);
+  await hex.channels.answer(channel, "app-2", "ask_1", ["Warm"]);
+  assert.deepEqual(
+    seen.map(({ url, init }) =>
+      `${init?.method} ${url.slice(url.indexOf("/", 8))} ${sentTextIfAny(init)}`.trim(),
+    ),
+    [
+      'POST /channels/ch_2/chat {"text":"Ship it","key":"app-1"}',
+      "POST /channels/ch_2/stop",
+      'POST /channels/ch_2/answer {"key":"app-2","askId":"ask_1","choices":["Warm"]}',
     ],
   );
 });

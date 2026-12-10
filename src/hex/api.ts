@@ -4,6 +4,8 @@ import { AgentActivity } from "../live/agents";
 import { AskList, Check, Sent, Words } from "../live/asks";
 import type { AskId } from "../live/asks";
 import { CallId, CallList, CallRecord } from "../live/calls";
+import { ChannelDetail, ChannelList } from "../live/channels";
+import type { ChannelId } from "../live/channels";
 import { Shared } from "../live/media";
 import type { MediaId, Picked } from "../live/media";
 import { Talk } from "../live/talk";
@@ -106,6 +108,25 @@ export const createHex = ({ request, send, source, upload }: Client) => {
       },
       stop: async (id: TaskId) => {
         await send(`/tasks/${enc(id)}/stop`);
+      },
+    },
+    channels: {
+      list: async (after?: number, signal?: AbortSignal) =>
+        await request("/channels", ChannelList, { after, signal }),
+      get: async (id: ChannelId, after?: number, signal?: AbortSignal) =>
+        await request(`/channels/${enc(id)}`, ChannelDetail, { after, signal }),
+      chat: async (id: ChannelId, after?: number, signal?: AbortSignal) =>
+        await request(`/channels/${enc(id)}/chat`, Chat, { after, signal }),
+      send: async (id: ChannelId, text: string, key: string, picked: Picked[] = []) => {
+        await send(`/channels/${enc(id)}/chat`, {
+          body: { text, key, ...(await mediaOf(picked)) },
+        });
+      },
+      stop: async (id: ChannelId) => {
+        await send(`/channels/${enc(id)}/stop`);
+      },
+      answer: async (id: ChannelId, key: string, askId: string, choices: string[]) => {
+        await send(`/channels/${enc(id)}/answer`, { body: { key, askId, choices } });
       },
     },
     asks: {

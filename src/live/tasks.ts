@@ -52,7 +52,7 @@ const TaskAgent = z.object(agentFields);
 
 export type TaskAgent = z.infer<typeof TaskAgent>;
 
-const AgentTrail = z.object({ ...agentFields, steps: z.array(TaskStep) });
+export const AgentTrail = z.object({ ...agentFields, steps: z.array(TaskStep) });
 
 export type AgentTrail = z.infer<typeof AgentTrail>;
 
