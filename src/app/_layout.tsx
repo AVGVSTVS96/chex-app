@@ -76,13 +76,7 @@ const Tabs = () => {
         <NativeTabs.Trigger.Label>Tasks</NativeTabs.Trigger.Label>
         <NativeTabs.Trigger.Badge hidden={!needs}>{String(needs)}</NativeTabs.Trigger.Badge>
       </NativeTabs.Trigger>
-      <NativeTabs.Trigger
-        name="index"
-        testID="calls-tab"
-        unstable_nativeProps={{
-          ios: { standardAppearance: CALLS_TAB, scrollEdgeAppearance: CALLS_TAB },
-        }}
-      >
+      <NativeTabs.Trigger name="index" testID="calls-tab">
         <NativeTabs.Trigger.Icon sf="waveform" />
         <NativeTabs.Trigger.Label>Calls</NativeTabs.Trigger.Label>
         <NativeTabs.Trigger.Badge hidden={!onCall} />
@@ -90,19 +84,6 @@ const Tabs = () => {
     </NativeTabs>
   );
 };
-
-// WHY: iOS draws a tab's badge in its own item's colour, and NativeTabs gives every tab one colour, so Calls states its own appearance: the badge in plus, the selected tab in the tint as the others are.
-const callsTab = {
-  normal: { tabBarItemBadgeBackgroundColor: theme.plus },
-  selected: {
-    tabBarItemBadgeBackgroundColor: theme.plus,
-    tabBarItemIconColor: theme.tint,
-    tabBarItemTitleFontColor: theme.tint,
-  },
-};
-
-const callsItem = { ...callsTab, focused: callsTab.selected };
-const CALLS_TAB = { stacked: callsItem, inline: callsItem, compactInline: callsItem };
 
 const DEMO_UPDATE = { version: 0, runtime: "demo", install: "" };
 
