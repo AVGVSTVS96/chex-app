@@ -45,6 +45,25 @@ export const roomOf = (pose: Pose, size: Size, insets: Insets): Room => {
   };
 };
 
+// WHY: iOS draws the tab bar in the side column as a pill, 24 from the window's side and foot, or on top of the status items when they sit at the column's foot.
+const PILL = { width: 48, height: 162, edge: 24 };
+
+export const pillOf = ({ size, bar, occlusions }: Room): Rect | undefined => {
+  if (!bar) {
+    return undefined;
+  }
+
+  const x = bar === "right" ? size.width - PILL.edge - PILL.width : PILL.edge;
+
+  const status = occlusions.filter(
+    (area) => area.x < x + PILL.width && area.x + area.width > x && area.y > size.height / 2,
+  );
+
+  const foot = Math.min(size.height - PILL.edge, ...status.map((area) => area.y));
+
+  return { x, y: foot - PILL.height, width: PILL.width, height: PILL.height };
+};
+
 const parting = (fold: Rect, size: Size, insets: Insets): Fold | undefined => {
   const across = fold.height > fold.width;
 

@@ -59,7 +59,7 @@ Keep the architecture and code clean, and bring each part you touch a step close
 
 Layout breaks here when JS and SwiftUI both place the same view, so where iOS already places something, let it:
 
-- On iPhone Duo the native tab bar takes the side column, so each tab lays out beside it (`TabPage`), and the call screen there lays out as it does in Split View.
+- On iPhone Duo the native tab bar takes the side column, so each tab lays out beside it (`TabPage`), and the call screen there lays out as it does in Split View. The column holds one thing of the app's, Back, 10 above the pill iOS draws for the tab bar (`Shell`, placed by `pillOf`): a page hands it its Back with `useColumnBack` and draws its own only where there's no column. The dock's foot comes from there too (`useDockFoot`).
 - Every Host is `@/ui/host`'s (lint holds it). It keeps clear of nothing unless it holds a field (`avoids="keyboard"`, Tasks' pages) or presents a sheet (`avoids="system"`), so the keyboard never moves a view it covers.
 - Every React Native ScrollView is `@/ui/scroll`'s (lint holds it), so a drag down any scrolling content lets the keyboard go, as Tasks' SwiftUI scroll views do (`scrollDismissesKeyboard`).
 - A SwiftUI view that fills past the safe area does it with `@/ui/bleed`'s `bleed()` (lint holds it), and what's drawn on it, like a border, goes inside the call: SwiftUI lays out what comes after `ignoreSafeArea` in the safe area, so the camera sheet's bevel once stopped short of the Duo's side column. What sits on such a view keeps clear itself: the camera's controls read the sheet's own safe area through the `SafeAreaProvider` around it.

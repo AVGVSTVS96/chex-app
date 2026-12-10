@@ -38,6 +38,7 @@ import { STATE_WORDS, agentWords, atWork, taskTime } from "@/live/tasks";
 import type { TaskId, TaskRow } from "@/live/tasks";
 import { listed } from "@/live/thread";
 import { motion, rowsKey } from "@/motion";
+import { useColumnBack } from "@/screens/shell";
 import { theme } from "@/theme";
 import { Text } from "@/ui/text";
 import { metrics, space } from "@/ui/tokens";
@@ -62,9 +63,13 @@ export const SessionTasks = ({
 
   const spot = (level: Level) => spotOf(level, pages, room);
 
-  const chromeOf = ({ back }: Spot): Chrome => ({
-    back: back && { to: "Tasks", onPress: pages.back },
-  });
+  const back = pages.levels.some((level) => spot(level).back !== undefined)
+    ? { to: "Tasks", onPress: pages.back }
+    : undefined;
+
+  const inColumn = useColumnBack(back);
+
+  const chromeOf = (at: Spot): Chrome => ({ back: at.back && !inColumn ? back : undefined });
 
   const page = (level: Level, children: ReactNode) => {
     const at = spot(level);

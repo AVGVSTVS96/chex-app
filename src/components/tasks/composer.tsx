@@ -81,10 +81,10 @@ export const Composer = ({
       spacing={space[2]}
       modifiers={[
         padding({
-          leading: space[4],
-          trailing: space[4],
+          leading: metrics.dock.gutter,
+          trailing: metrics.dock.gutter,
           top: space[2],
-          bottom: typing ? space[2] : Math.max(space[4], foot),
+          bottom: typing ? metrics.dock.lift : Math.max(space[4], foot),
         }),
         frame({ maxWidth: Infinity }),
       ]}

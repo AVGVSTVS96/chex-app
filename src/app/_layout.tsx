@@ -10,7 +10,9 @@ import { CallProvider, useMicHeld } from "@/call/use-call";
 import { touch, useFront } from "@/hooks/use-front";
 import { server } from "@/hooks/use-server";
 import { useTaskCounts } from "@/hooks/use-tasks";
+import { Shell } from "@/screens/shell";
 import { Update } from "@/screens/update";
+import { WindowRoom } from "@/screens/window-room";
 import { theme } from "@/theme";
 
 const RootLayout = () => {
@@ -36,8 +38,20 @@ const RootLayout = () => {
       >
         <StatusBar />
         <CallProvider demo={demo === "call"}>
-          {server.tasks === "hex" ? <CallOnly /> : <Tabs />}
-          <Update demo={update === "demo" ? DEMO_UPDATE : undefined} />
+          <WindowRoom>
+            {(room) => (
+              <>
+                {server.tasks === "hex" ? (
+                  <CallOnly />
+                ) : (
+                  <Shell room={room}>
+                    <Tabs />
+                  </Shell>
+                )}
+                {room && <Update room={room} demo={update === "demo" ? DEMO_UPDATE : undefined} />}
+              </>
+            )}
+          </WindowRoom>
         </CallProvider>
       </ThemeProvider>
     </GestureHandlerRootView>
@@ -57,7 +71,7 @@ const Tabs = () => {
   const onCall = useMicHeld();
 
   return (
-    <NativeTabs tintColor={theme.tint} badgeBackgroundColor={theme.accentSolid}>
+    <NativeTabs tintColor={theme.tint} badgeBackgroundColor={theme.needs}>
       <NativeTabs.Trigger name="chat" testID="chat-tab">
         <NativeTabs.Trigger.Icon sf={{ default: "bubble.left", selected: "bubble.left.fill" }} />
         <NativeTabs.Trigger.Label>Chat</NativeTabs.Trigger.Label>

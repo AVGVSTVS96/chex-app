@@ -1,7 +1,6 @@
 import { Column } from "@expo/ui";
 import { frame } from "@expo/ui/swift-ui/modifiers";
 import { useIsFocused } from "expo-router";
-import { useSafeAreaInsets } from "react-native-safe-area-context";
 
 import { Empty, UNREACHED, Waiting } from "@/components/tasks/parts";
 import { SessionThread } from "@/components/tasks/session-thread";
@@ -9,10 +8,10 @@ import { useChannels } from "@/hooks/use-channels";
 import { useChat } from "@/hooks/use-chat";
 import { useTask } from "@/hooks/use-tasks";
 import { generalOf } from "@/live/channels";
+import { useDockFoot } from "@/screens/shell";
 import { TabPage } from "@/screens/tab-page";
 import { theme } from "@/theme";
 import { Host } from "@/ui/host";
-import { space } from "@/ui/tokens";
 
 const Chat = () => (
   <TabPage color={theme.sheet} edges={["top", "left", "right"]}>
@@ -27,7 +26,7 @@ const General = ({ open }: { open: boolean }) => {
   const session = (channels && generalOf(channels)?.session) ?? null;
   const { task, ...answered } = useTask(session, version);
   const said = useChat(session, open);
-  const foot = useSafeAreaInsets().bottom + space[2];
+  const foot = useDockFoot();
 
   if (task) {
     return (
