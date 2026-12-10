@@ -16,6 +16,7 @@ export const Markdown = ({
   inline,
   lines,
   selectable,
+  hugs,
   modifiers,
 }: {
   children: string;
@@ -24,6 +25,7 @@ export const Markdown = ({
   inline?: boolean;
   lines?: number | undefined;
   selectable?: boolean;
+  hugs?: boolean;
   modifiers?: ModifierConfig[];
 }) => {
   const tries = useFailures();
@@ -42,6 +44,7 @@ export const Markdown = ({
         inline={inline}
         lines={lines}
         selectable={selectable}
+        hugs={hugs}
         size={look.fontSize}
         leading={look.lineSpacing ?? 0}
         gap={space[3]}

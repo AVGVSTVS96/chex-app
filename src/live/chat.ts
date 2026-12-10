@@ -10,7 +10,7 @@ export interface Sending {
   failed?: { why: string; again: boolean };
 }
 
-export const arrived = (chat: Chat, sent: Sending) =>
+export const arrived = (chat: Chat, sent: Omit<Sending, "id">) =>
   chat.waiting.some(({ key }) => key.endsWith(`:${sent.key}`)) ||
   chat.turns
     .slice(Math.max(0, sent.total - (chat.total - chat.turns.length)))

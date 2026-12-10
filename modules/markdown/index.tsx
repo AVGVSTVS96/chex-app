@@ -9,6 +9,7 @@ export type MarkdownProps = CommonViewModifierProps & {
   inline?: boolean | undefined;
   lines?: number | undefined;
   selectable?: boolean | undefined;
+  hugs?: boolean | undefined;
   size: number;
   leading: number;
   gap: number;

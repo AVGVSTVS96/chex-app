@@ -912,7 +912,7 @@
   "/channels/ch_general/chat": {
     "version": 1,
     "sends": true,
-    "total": 2,
+    "total": 8,
     "turns": [
       {
         "from": "me",
@@ -926,9 +926,39 @@
         }
       },
       {
+        "from": "me",
+        "text": "morning. what needs me?",
+        "at": "2026-12-08T06:29:00.000Z"
+      },
+      {
         "from": "hex",
-        "text": "Morning. Nothing needs you; the garden plan is still running.",
+        "text": "Morning. One thing needs your input, and one stopped overnight.",
         "at": "2026-12-08T06:30:00.000Z"
+      },
+      {
+        "from": "hex",
+        "text": "[Porch lamp](chex://channel/ch_lamp) needs a bulb picked: **warm** or daylight?",
+        "at": "2026-12-08T06:30:20.000Z"
+      },
+      {
+        "from": "hex",
+        "text": "Last night's backup stopped. The NAS refused the login. [Nightly backup](chex://channel/ch_backup)",
+        "at": "2026-12-08T06:30:40.000Z"
+      },
+      {
+        "from": "me",
+        "text": "plan the garden for spring",
+        "at": "2026-12-08T08:39:55.000Z"
+      },
+      {
+        "from": "hex",
+        "text": "Started [the garden plan](chex://channel/ch_garden). Laying out the beds first.",
+        "at": "2026-12-08T08:40:30.000Z"
+      },
+      {
+        "from": "hex",
+        "text": "[Weekend trip](chex://channel/ch_trip) is booked and [Crash on launch](chex://channel/ch_crash) has a repro. [Old notes](chex://channel/ch_gone) were closed.",
+        "at": "2026-12-08T08:41:00.000Z"
       }
     ],
     "waiting": []
