@@ -196,7 +196,7 @@ test("where you are in Tasks lasts through everything but opening it again", () 
   }
 });
 
-test("only the call screen moves through Tasks; its containers only lay out where it is", () => {
+test("only the Tasks tab and the call screen move through Tasks; their containers only lay out where it is", () => {
   const files = (dir: string): string[] =>
     readdirSync(dir, { withFileTypes: true }).flatMap((entry) => {
       const at = path.join(dir, entry.name);
@@ -215,8 +215,8 @@ test("only the call screen moves through Tasks; its containers only lay out wher
   );
 
   assert.deepEqual(
-    movers,
-    ["src/call/screen.ts"],
+    movers.toSorted(),
+    ["src/app/tasks.tsx", "src/call/screen.ts"],
     "the window’s size picks which container shows Tasks and can swap it at any time, so none of them may keep where you are",
   );
 });

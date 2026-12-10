@@ -1,7 +1,7 @@
 # On chex, a task is one thread: its messages with the work between them folded to a line that
 # opens its steps and agents, and a box that writes into the session, over invented answers:
 # ANSWERS=scripts/duo-sessions.json HEX=kept scripts/duo tap <ref> scripts/duo-session-chat-taps
-launch hexvoice:///?tasks
+launch hexvoice:///tasks
 wait 3
 tap Weekend trip, idle
 wait 2

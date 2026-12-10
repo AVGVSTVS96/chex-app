@@ -1,5 +1,5 @@
 # Tapping Install says Installing at once, and on a call it ends the call first: scripts/duo tap <ref> scripts/duo-update-taps
-launch hexvoice:///?tasks&update=demo
+launch hexvoice:///tasks?update=demo
 wait 3
 shoot ready-in-tasks
 tap update-install

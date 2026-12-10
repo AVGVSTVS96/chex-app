@@ -1,9 +1,11 @@
 # <state> <url>: scripts/duo shoot opens each state from its URL, in every pose.
-call        hexvoice:///
-tasks       hexvoice:///?tasks
-tasks-split hexvoice:///?tasks&split=second
-call-live   hexvoice:///?demo=call
-tasks-call  hexvoice:///?tasks&demo=call
-settings    hexvoice:///?open=settings
-calls       hexvoice:///?open=calls
+call         hexvoice:///
+chat         hexvoice:///chat
+tasks        hexvoice:///tasks
+task         hexvoice:///tasks?task=hs_trip
+call-live    hexvoice:///?demo=call
+tasks-call   hexvoice:///tasks?demo=call
+call-split   hexvoice:///?split=second
+settings     hexvoice:///?open=settings
+calls        hexvoice:///?open=calls
 update-toast hexvoice:///?update=demo

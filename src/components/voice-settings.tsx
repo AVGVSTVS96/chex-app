@@ -64,7 +64,6 @@ import {
 import type { PersonaVariant } from "@/components/persona/variants";
 import { SelectionCarousel } from "@/components/selection-carousel";
 import { Group, PickerRow, Separator, SettingRow, groupHeight } from "@/components/settings-list";
-import { PageBar } from "@/components/tasks/bar";
 import { useToolbarBack } from "@/components/toolbar-back";
 import { REACTIONS } from "@/hooks/use-call-preferences";
 import type { CallPreferences, Reaction } from "@/hooks/use-call-preferences";
@@ -642,9 +641,6 @@ const VoicePage = ({
         />
       )}
       <Spacer flexible />
-      <Text variant="headline">Voice</Text>
-      <Spacer flexible />
-      <Spacer style={{ width: HEADER }} />
     </Row>
     <ScrollView
       showsIndicators={false}
@@ -1038,7 +1034,6 @@ const SettingsPlace = ({
           frame({ maxWidth: Infinity }),
         ]}
       >
-        <PageBar title="Settings" large />
         <Spacer flexible />
         {persona}
         <Spacer flexible />

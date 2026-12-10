@@ -1,30 +1,53 @@
 import * as Linking from "expo-linking";
-import { useLocalSearchParams } from "expo-router";
+import { useLocalSearchParams, useRouter } from "expo-router";
 import { useEffect, useState } from "react";
 
 import LiveScreen from "@/call/call-screen";
 import type { Opening } from "@/call/call-screen";
-import type { Asking } from "@/components/tasks/pages";
+import type { Asking, TasksAt } from "@/components/tasks/pages";
+import { server } from "@/hooks/use-server";
 import { AskId } from "@/live/asks";
 import { TABS } from "@/live/inbox";
 import { TaskId } from "@/live/tasks";
 import { SplitView } from "@/screens/split-view";
+import { TabPage } from "@/screens/tab-page";
+import { theme } from "@/theme";
 
 type Params = Partial<Record<string, string | string[]>>;
 
-const Index = () => {
+const tabbed = server.tasks !== "hex";
+
+const Calls = () => {
   const params = useLocalSearchParams<Params>();
+  const router = useRouter();
   const split = one(params.split);
   const link = useLink();
-  const screen = <LiveScreen opening={openingOf(params)} link={link} />;
 
-  return split === "first" || split === "second" ? (
-    <SplitView side={split} share={shareOf(one(params.share))}>
-      {screen}
-    </SplitView>
+  const screen = tabbed ? (
+    <LiveScreen
+      opening={{ ...openingOf(params), tasks: undefined }}
+      link={link && { ...link, tasks: undefined }}
+      onTasks={({ task, agent }: TasksAt) => {
+        router.navigate({
+          pathname: "/tasks",
+          params: { ...(task && { task }), ...(agent !== undefined && { agent }) },
+        });
+      }}
+    />
   ) : (
-    screen
+    <LiveScreen opening={openingOf(params)} link={link} />
   );
+
+  const shown =
+    split === "first" || split === "second" ? (
+      <SplitView side={split} share={shareOf(one(params.share))}>
+        {screen}
+      </SplitView>
+    ) : (
+      screen
+    );
+
+  return tabbed ? <TabPage color={theme.background}>{shown}</TabPage> : shown;
 };
 
 const useLink = () => {
@@ -68,7 +91,6 @@ const openingOf = (params: Params): Opening => {
     open: open === "settings" || open === "calls" ? open : undefined,
     reportPose: one(params.report) === "pose",
     compact: (split === "first" || split === "second") && one(params.size) !== "regular",
-    update: one(params.update) === "demo" ? DEMO_UPDATE : undefined,
   };
 };
 
@@ -78,6 +100,4 @@ const shareOf = (share?: string) => {
   return part > 0 && part < 1 ? part : 0.5;
 };
 
-const DEMO_UPDATE = { version: 0, runtime: "demo", install: "" };
-
-export default Index;
+export default Calls;

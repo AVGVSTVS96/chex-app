@@ -9,13 +9,12 @@ import {
   padding,
   scrollClipDisabled,
 } from "@expo/ui/swift-ui/modifiers";
-import { useEffect } from "react";
 import type { ReactNode } from "react";
 import { Linking } from "react-native";
 
 import { Markdown } from "@/components/markdown";
-import { Header, PageChrome } from "@/components/tasks/bar";
-import type { Back, Chrome } from "@/components/tasks/bar";
+import { PageChrome } from "@/components/tasks/bar";
+import type { Chrome } from "@/components/tasks/bar";
 import { Mark } from "@/components/tasks/mark";
 import { PAGED, PageAt, STACKED, upTo } from "@/components/tasks/page-at";
 import { levelsOf, spotOf, Showing } from "@/components/tasks/pages";
@@ -30,12 +29,10 @@ import {
   rowFrame,
 } from "@/components/tasks/parts";
 import { Count, Meta } from "@/components/tasks/rows";
-import { SessionThread } from "@/components/tasks/session-thread";
-import { useToolbarBack } from "@/components/toolbar-back";
+import { SessionThread, ThreadHead } from "@/components/tasks/session-thread";
 import { useChat } from "@/hooks/use-chat";
 import { useNow } from "@/hooks/use-now";
 import { useTask, useTasks } from "@/hooks/use-tasks";
-import type { Counts } from "@/hooks/use-tasks";
 import { taskIn, titleOf } from "@/live/inbox";
 import { STATE_WORDS, agentWords, atWork, taskTime } from "@/live/tasks";
 import type { TaskId, TaskRow } from "@/live/tasks";
@@ -49,18 +46,15 @@ import { PagesView } from "../../../modules/pages";
 
 export const SessionTasks = ({
   open,
-  onCounts,
   pages,
   room,
 }: {
   open: boolean;
-  onCounts: (counts: Counts | undefined) => void;
   pages: Pages;
   room: Room;
 }) => {
   const { tasks: all, version, offline } = useTasks(open);
   const tasks = all && listed(all);
-  const { needs, working } = countsOf(tasks ?? []);
   const chosen = chosenOf(pages, all ?? []);
   const { task, ...answered } = useTask(chosen, version);
   const said = useChat(chosen, open);
@@ -68,33 +62,8 @@ export const SessionTasks = ({
 
   const spot = (level: Level) => spotOf(level, pages, room);
 
-  useEffect(() => {
-    if (!open || !tasks) {
-      return;
-    }
-
-    onCounts({ needs, working });
-
-    return () => {
-      onCounts(undefined);
-    };
-  }, [open, tasks, needs, working, onCounts]);
-
-  const backTo = (back: Level | "call"): Back => ({
-    to: back === "call" ? "Call" : "Tasks",
-    onPress: pages.back,
-  });
-
-  const shownBack = pages.levels.map(spot).find((at) => at.shown && at.back !== undefined)?.back;
-
-  const inToolbar = useToolbarBack(
-    "tasks",
-    open && shownBack ? backTo(shownBack) : undefined,
-    room.paged,
-  );
-
   const chromeOf = ({ back }: Spot): Chrome => ({
-    back: back && !inToolbar ? backTo(back) : undefined,
+    back: back && { to: "Tasks", onPress: pages.back },
   });
 
   const page = (level: Level, children: ReactNode) => {
@@ -141,22 +110,28 @@ export const SessionTasks = ({
         page(
           "topic",
           thread ? (
-            <SessionThread
-              thread={thread}
-              task={task}
-              answered={answered}
-              chat={said.chat}
-              pending={said.pending}
-              failed={said.failed}
-              agent={pages.agent}
-              foot={spot("topic").foot}
-              onOpen={openLink}
-              onSend={said.send}
-              onRetry={said.retry}
-              onStop={() => {
-                void said.stop();
-              }}
-            />
+            <Column
+              alignment="center"
+              spacing={0}
+              modifiers={[frame({ maxWidth: Infinity, maxHeight: Infinity, alignment: "top" })]}
+            >
+              <ThreadHead thread={thread} onOpen={openLink} />
+              <SessionThread
+                thread={thread}
+                task={task}
+                answered={answered}
+                chat={said.chat}
+                pending={said.pending}
+                failed={said.failed}
+                agent={pages.agent}
+                foot={spot("topic").foot}
+                onSend={said.send}
+                onRetry={said.retry}
+                onStop={() => {
+                  void said.stop();
+                }}
+              />
+            </Column>
           ) : (
             <Spacer />
           ),
@@ -169,11 +144,6 @@ export const SessionTasks = ({
 const openLink = (link: string) => {
   void Linking.openURL(link).catch(() => null);
 };
-
-const countsOf = (tasks: TaskRow[]): Counts => ({
-  needs: tasks.filter((row) => row.state === "needs").length,
-  working: tasks.filter((row) => row.state === "working").length,
-});
 
 const chosenOf = (pages: Pages, tasks: TaskRow[]) => {
   const holder = tasks.find((row) => row.agents.some((agent) => agent.id === pages.agent));
@@ -199,12 +169,7 @@ const SessionList = ({
   selected: TaskId | null;
   onOpen: (id: TaskId) => void;
 }) => {
-  const { needs, working } = countsOf(tasks ?? []);
-  const now = useNow(working > 0);
-
-  const counts = [needs ? `${needs} waiting on you` : "", working ? `${working} working` : ""]
-    .filter(Boolean)
-    .join(" · ");
+  const now = useNow(tasks?.some((row) => row.state === "working") === true);
 
   const sections = SECTIONS.flatMap(({ title, has }) => {
     const rows = (tasks ?? []).filter(has);
@@ -218,7 +183,6 @@ const SessionList = ({
       spacing={0}
       modifiers={[frame({ maxWidth: Infinity, maxHeight: Infinity, alignment: "top" })]}
     >
-      <Header title="Tasks" subtitle={counts || " "} />
       {tasks ? (
         <Faded>
           <ScrollView

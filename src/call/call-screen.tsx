@@ -17,7 +17,6 @@ import type { SharedValue } from "react-native-reanimated";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { scheduleOnRN } from "react-native-worklets";
 
-import { goThroughHeight } from "@/archive/hex/list";
 import { buttonsOf, callIdOf, showsWords, statusOf, voiceLocked, wordsOf } from "@/call/call";
 import type { Call } from "@/call/call";
 import { barOf, cardOf } from "@/call/card";
@@ -27,7 +26,6 @@ import { useGlide } from "@/call/glide";
 import { CallPersona, useOrbLife } from "@/call/orb";
 import { PoseReport } from "@/call/pose-report";
 import type { CallsPlacement } from "@/call/stage";
-import { footOf } from "@/call/stage";
 import { useCall } from "@/call/use-call";
 import { AgentLine } from "@/components/agent-line";
 import { CallControls } from "@/components/call-controls";
@@ -43,12 +41,9 @@ import type { Move, TasksAt } from "@/components/tasks/pages";
 import { ToolbarBackProvider, useToolbarBacks } from "@/components/toolbar-back";
 import type { BackFrom } from "@/components/toolbar-back";
 import { Transcript } from "@/components/transcript";
-import { UpdateToast } from "@/components/update-toast";
 import { VoiceSettings } from "@/components/voice-settings";
 import type { SettingsSheet } from "@/components/voice-settings";
 import { useAgentLine } from "@/hooks/use-agent-line";
-import { install, useAppUpdates } from "@/hooks/use-app-updates";
-import type { NativeBuild } from "@/hooks/use-app-updates";
 import { answerAsk, raiseAsks } from "@/hooks/use-asks";
 import { useCallActivity } from "@/hooks/use-call-activity";
 import { useCallFeedback } from "@/hooks/use-call-feedback";
@@ -79,11 +74,11 @@ import { orbRest } from "@/screens/orb-rest";
 import { logPose } from "@/screens/pose-log";
 import { SideColumn } from "@/screens/side-column";
 import { roomOf } from "@/screens/window";
-import type { Fold, Room } from "@/screens/window";
+import type { Room } from "@/screens/window";
 import { hairline, theme } from "@/theme";
 import { AnimatedView } from "@/ui/animated-view";
 import { HostedGlassButton } from "@/ui/glass-button";
-import { metrics, space, stack } from "@/ui/tokens";
+import { metrics, stack } from "@/ui/tokens";
 
 import { PoseView } from "../../modules/pose";
 import type { Pose } from "../../modules/pose";
@@ -101,10 +96,17 @@ export interface Opening {
   open?: "settings" | "calls" | undefined;
   reportPose: boolean;
   compact?: boolean;
-  update?: NativeBuild | undefined;
 }
 
-const LiveScreen = ({ opening, link }: { opening: Opening; link?: Opening | undefined }) => {
+const LiveScreen = ({
+  opening,
+  link,
+  onTasks,
+}: {
+  opening: Opening;
+  link?: Opening | undefined;
+  onTasks?: ((at: TasksAt) => void) | undefined;
+}) => {
   const [pose, setPose] = useState<Pose | undefined>(PoseView ? undefined : { regular: false });
   const [size, setSize] = useState<Size>();
   const insets = useSafeAreaInsets();
@@ -132,7 +134,7 @@ const LiveScreen = ({ opening, link }: { opening: Opening; link?: Opening | unde
       {pose && room && (
         <Viewport value={room.size}>
           {opening.reportPose && <PoseReport pose={pose} room={room} />}
-          <CallScreen room={room} opening={opening} link={link} />
+          <CallScreen room={room} opening={opening} link={link} onTasks={onTasks} />
         </Viewport>
       )}
     </View>
@@ -145,10 +147,12 @@ const CallScreen = ({
   room,
   opening,
   link,
+  onTasks,
 }: {
   room: Room;
   opening: Opening;
   link: Opening | undefined;
+  onTasks: ((at: TasksAt) => void) | undefined;
 }) => {
   const { voice, setVoice, loaded: voiceLoaded } = useVoicePreference();
   const { variant, setVariant, loaded: personaLoaded } = usePersonaPreference();
@@ -253,8 +257,6 @@ const CallScreen = ({
   const status = statusOf(call);
 
   useCallFeedback(live, preferences);
-  const update = useAppUpdates(onCall) ?? opening.update;
-  const [notNow, setNotNow] = useState<number>();
   useEndedCall(call, voice, calls.add);
   useCallActivity(call, activityOrb(variant, preferences.personaColor, preferences.opalPalette), {
     toggleMute,
@@ -675,7 +677,12 @@ const CallScreen = ({
 
   const openTasks = (at: TasksAt = {}) => {
     tick();
-    send({ to: "tasks", open: true, at });
+
+    if (onTasks) {
+      onTasks(at);
+    } else {
+      send({ to: "tasks", open: true, at });
+    }
   };
 
   const toggleTasks = () => {
@@ -754,7 +761,7 @@ const CallScreen = ({
       gaps={"gaps" in toolbar ? toolbar.gaps : undefined}
       style={style}
       callsOpen={callsOpen}
-      tasks={{ ...counts, open: tasksOpen }}
+      tasks={onTasks ? undefined : { ...counts, open: tasksOpen }}
       settingsOpen={settingsOpen}
       holdsBack={!!duo}
       back={back}
@@ -792,7 +799,7 @@ const CallScreen = ({
         onOpen={openCall}
         onRemove={removeCall}
       />
-      {panes && !duo && (
+      {panes && !duo && !onTasks && (
         <TasksPane
           {...tasks}
           top={inbox ? inbox.top : insets.top}
@@ -913,7 +920,7 @@ const CallScreen = ({
             </AnimatedView>
           )}
         </Animated.View>
-        {!panes && (
+        {!panes && !onTasks && (
           <TasksSheet
             {...tasks}
             onCall={onCall}
@@ -931,7 +938,7 @@ const CallScreen = ({
           peekClose={peekClose}
         />
       </Animated.View>
-      {duo && (
+      {duo && !onTasks && (
         <DuoTasks
           duo={duo}
           tasks={{ ...tasks, onClose: closeTasks }}
@@ -994,56 +1001,8 @@ const CallScreen = ({
           toolbar={screenToolbar}
         />
       )}
-      {update && update.version !== notNow && (
-        <UpdateToast
-          build={update}
-          place={{
-            ...toastSpan(layout.content, room.fold),
-            ...toastEdge({ foot: settingsOpen || callsOpen, tasks: tasksOpen }, insets),
-          }}
-          endsCall={call.kind === "here"}
-          onInstall={async () => {
-            haptic(async () => {
-              await Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Medium);
-            });
-
-            if (call.kind === "here") {
-              await end().catch(() => null);
-            }
-
-            return await install(update);
-          }}
-          onDismiss={() => {
-            setNotNow(update.version);
-          }}
-        />
-      )}
     </ToolbarBackProvider>
   );
-};
-
-// WHY: the Duo's hinge is a gap in the screen, so the toast keeps to the half before it.
-const toastSpan = (content: { x: number; width: number }, fold: Fold | undefined) => {
-  const hinge = fold && "x" in fold ? fold.x : undefined;
-  const before = hinge !== undefined && hinge > content.x ? hinge : content.x + content.width;
-
-  return { left: content.x, width: Math.min(before, content.x + content.width) - content.x };
-};
-
-// WHY: pages own the top with their titles, so on a page the toast sits at the foot, above Tasks' Go through bar.
-const toastEdge = (
-  page: { foot: boolean; tasks: boolean },
-  insets: { top: number; bottom: number },
-) => {
-  if (page.foot) {
-    return { bottom: footOf({ safe: insets }) };
-  }
-
-  if (page.tasks) {
-    return { bottom: goThroughHeight(insets.bottom) + space[2] };
-  }
-
-  return { top: insets.top + space[2] };
 };
 
 const arrangementOf = (layout: Layout, onCall: boolean) => {

@@ -60,6 +60,33 @@ export const statusOf = (thread: TaskRow) => {
   return `Idle · ${time}`;
 };
 
+export const ThreadHead = ({
+  thread,
+  onOpen,
+}: {
+  thread: TaskRow;
+  onOpen: (link: string) => void;
+}) => {
+  const { link } = thread;
+
+  return (
+    <Header
+      title={titleOf(thread)}
+      subtitle={statusOf(thread)}
+      door={
+        link === undefined || link === ""
+          ? undefined
+          : {
+              place: placeOf(thread.app),
+              onPress: () => {
+                onOpen(link);
+              },
+            }
+      }
+    />
+  );
+};
+
 export const SessionThread = ({
   thread,
   task,
@@ -69,7 +96,6 @@ export const SessionThread = ({
   failed,
   agent,
   foot,
-  onOpen,
   onSend,
   onRetry,
   onStop,
@@ -82,14 +108,12 @@ export const SessionThread = ({
   failed: string | undefined;
   agent: string | null;
   foot: number;
-  onOpen: (link: string) => void;
   onSend: (text: string, media: Picked[]) => void;
   onRetry: (sent: Sending) => void;
   onStop: () => void;
 }) => {
   const field = useField();
   const title = titleOf(thread);
-  const { link } = thread;
   const entries = task ? threadOf(task, chat) : [];
   const waits = task?.needs ?? "";
 
@@ -99,20 +123,6 @@ export const SessionThread = ({
       spacing={0}
       modifiers={[frame({ maxWidth: Infinity, maxHeight: Infinity, alignment: "top" })]}
     >
-      <Header
-        title={title}
-        subtitle={statusOf(thread)}
-        door={
-          link === undefined || link === ""
-            ? undefined
-            : {
-                place: placeOf(thread.app),
-                onPress: () => {
-                  onOpen(link);
-                },
-              }
-        }
-      />
       {task ? (
         <Faded>
           <ScrollView

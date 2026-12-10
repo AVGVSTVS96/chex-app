@@ -19,7 +19,11 @@ const ownAnswers = Object.fromEntries(
   ),
 );
 
-const channels = JSON.parse(readFileSync(new URL("duo-channels.json", import.meta.url), "utf-8"));
+const channels = Object.fromEntries(
+  Object.entries(
+    JSON.parse(readFileSync(new URL("duo-channels.json", import.meta.url), "utf-8")),
+  ).map(([path, answer]) => [path, JSON.stringify(answer)]),
+);
 
 const standInJpeg = {
   type: "image/jpeg",

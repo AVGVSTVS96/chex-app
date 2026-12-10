@@ -1,31 +1,27 @@
-# The walk scripts/duo verify films: the app's screens moving into each other by toolbar, tab, row
+# The walk scripts/duo verify films: the app's screens moving into each other by tab, row, toolbar
 # and back, then with a call on. Each part opens the app afresh, so a step that sticks
 # can't hide the rest.
 shoot call
-tap tasks-button
+tap tasks-tab
 shoot tasks
-tap Working
-shoot working
+tap chat-tab
+shoot chat
+tap calls-tab
 tap voice-settings-button
 shoot settings
-tap tasks-button
-shoot tasks-again
-tap voice-settings-button
-tap tasks-button
-launch hexvoice:///?tasks
-tap project-row
-shoot project
+tap tasks-tab
+shoot tasks-from-settings
+launch hexvoice:///tasks
+tap Weekend trip, idle
+shoot task
 tap back
-tap tasks-search
-type tasks-search-field voice
-shoot searching
 launch hexvoice:///
 tap calls-button
 shoot calls
 launch hexvoice:///?demo=call
 shoot call-live
-tap tasks-button
+tap tasks-tab
 shoot tasks-on-call
+tap calls-tab
 tap voice-settings-button
 shoot settings-on-call
-tap tasks-button

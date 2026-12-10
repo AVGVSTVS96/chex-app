@@ -1,5 +1,5 @@
-# On chex, with no call on, a task in a past call's transcript opens Tasks at its agent's steps, and Tasks
-# opens again from the toolbar, over invented answers: ANSWERS=scripts/duo-call-tasks-past.json HEX=kept scripts/duo tap <ref> scripts/duo-call-tasks-past-taps
+# On chex, with no call on, a task in a past call's transcript opens the Tasks tab at its agent's steps,
+# over invented answers: ANSWERS=scripts/duo-call-tasks-past.json HEX=kept scripts/duo tap <ref> scripts/duo-call-tasks-past-taps
 launch hexvoice:///?open=calls
 wait 2
 tap Router check
@@ -8,9 +8,7 @@ shoot past-call
 tap Signal lost at 6:02 pm
 wait 2
 shoot steps-past-call
-tap tasks-button
-wait 3
-shoot closed-past-call
-tap tasks-button
+selected tasks-tab
+tap calls-tab
 wait 2
-shoot tasks-past-call
+shoot past-call-kept

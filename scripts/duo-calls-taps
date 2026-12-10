@@ -1,6 +1,5 @@
-# Opens and closes Calls by its button, an edge swipe and Tasks, from settings goes to Tasks, and on a call opens Calls beside it,
-# checking only one of Calls, Tasks and settings is lit:
-# scripts/duo tap <ref> scripts/duo-calls-taps
+# Opens and closes Calls by its button and an edge swipe, keeps it as it was across the tabs, from
+# settings goes to Tasks, and on a call opens Calls beside it: scripts/duo tap <ref> scripts/duo-calls-taps
 launch hexvoice:///
 wait 3
 tap calls-button
@@ -15,29 +14,25 @@ selected calls-button
 tap calls-button
 shoot closed-after-edge
 unselected calls-button
+# Tasks is a tab: Calls is as it was left when he comes back to it.
 tap calls-button
-tap tasks-button
+tap tasks-tab
 shoot tasks-over-calls
-selected tasks-button
-unselected calls-button
-tap calls-button
-shoot calls-over-tasks
+selected tasks-tab
+tap calls-tab
+shoot calls-kept
 selected calls-button
-unselected tasks-button
 tap calls-button
-shoot closed-after-tasks
 unselected calls-button
-unselected tasks-button
-# From settings, the column's Tasks button still answers: Tasks shows and settings goes.
+# From settings, the Tasks tab still answers.
 tap voice-settings-button
 wait 1
 shoot settings-open
-tap tasks-button
+tap tasks-tab
 wait 1
 shoot tasks-from-settings
-selected tasks-button
-unselected voice-settings-button
-tap tasks-button
+selected tasks-tab
+tap calls-tab
 # On a call, Calls leaves the call in view: a peek of it, or the call beside it.
 launch hexvoice:///?demo=call
 wait 3

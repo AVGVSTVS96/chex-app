@@ -21,15 +21,15 @@ import { StepsLoading, Trace } from "@/archive/hex/trace";
 import { PageChrome } from "@/components/tasks/bar";
 import type { Back, Chrome, Door } from "@/components/tasks/bar";
 import { PAGED, PageAt, STACKED, upTo } from "@/components/tasks/page-at";
-import { levelsOf, spotOf, Showing, Typing } from "@/components/tasks/pages";
-import type { Asking, Level, Pages, Room, Spot } from "@/components/tasks/pages";
+import { levelsOf, shapeOf, spotOf, usePages, Showing, Typing } from "@/components/tasks/pages";
+import type { Asking, Level, Move, Pages, Room, Spot, Stack } from "@/components/tasks/pages";
 import { feel } from "@/components/tasks/parts";
 import { Selectable } from "@/components/tasks/said";
-import type { TasksProps } from "@/components/tasks/tasks-view";
 import { useToolbarBack } from "@/components/toolbar-back";
 import { useAsks, useCheck } from "@/hooks/use-asks";
 import { useChat } from "@/hooks/use-chat";
 import { useTask, useTasks } from "@/hooks/use-tasks";
+import type { Counts } from "@/hooks/use-tasks";
 import type { Ask, AskOption } from "@/live/asks";
 import {
   asksOf,
@@ -52,6 +52,28 @@ import { motion, rowsKey } from "@/motion";
 import { theme } from "@/theme";
 
 import { PagesView } from "../../../modules/pages";
+
+export interface TasksProps {
+  open: boolean;
+  stack: Stack;
+  onMove: (move: Move) => void;
+  haptics: boolean;
+  onTalk: (task: TaskRow) => void;
+  onGoThrough: () => void;
+  onOpenCall: (id: string) => void;
+  onCounts: (counts: Counts | undefined) => void;
+}
+
+export const TasksView = ({
+  width,
+  foot = 0,
+  ...view
+}: TasksProps & { width?: number | undefined; foot?: number }) => {
+  const room = { width, foot, paged: false };
+  const pages = usePages({ stack: view.stack, onMove: view.onMove, shape: shapeOf(room) });
+
+  return <HexTasks {...view} pages={pages} room={room} />;
+};
 
 export const HexTasks = ({
   open,

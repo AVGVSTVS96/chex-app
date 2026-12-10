@@ -408,8 +408,7 @@ const Behind = ({ heard }: { heard: (string | undefined)[] }) => (
   </Text>
 );
 
-export const goThroughHeight = (foot: number) =>
-  space[3] + metrics.pill.height + Math.max(space[4], foot);
+const goThroughHeight = (foot: number) => space[3] + metrics.pill.height + Math.max(space[4], foot);
 
 const Room = ({ under }: { under: number }) =>
   under > 0 ? (

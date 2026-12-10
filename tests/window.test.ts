@@ -25,7 +25,7 @@ const files = (dir: string): string[] =>
     return /\.tsx?$/u.test(entry.name) ? [at] : [];
   });
 
-test("only the window module reads the device’s pose; the call screen mounts it and the check reports it", () => {
+test("only the window module reads the device’s pose; the call screen and the update toast mount it and the check reports it", () => {
   const readers = files("src").filter((file) =>
     /from ["'](?:\.\.\/)+modules\/pose["']/u.test(readFileSync(file, "utf-8")),
   );
@@ -33,6 +33,7 @@ test("only the window module reads the device’s pose; the call screen mounts i
   assert.deepEqual(readers.toSorted(), [
     "src/call/call-screen.tsx",
     "src/call/pose-report.tsx",
+    "src/screens/update.tsx",
     "src/screens/window.ts",
   ]);
   const screen = readFileSync("src/call/call-screen.tsx", "utf-8");
@@ -141,7 +142,7 @@ test("an animated style styles only views that mount with the component making i
 
 test("Tasks’ rows and pages never take a width from JS", () => {
   const found = [...files("src/components/tasks"), ...files("src/archive/hex")]
-    .filter((file) => file.endsWith(".tsx") && !file.endsWith("tasks-view.tsx"))
+    .filter((file) => file.endsWith(".tsx") && !file.endsWith("archive/hex/tasks.tsx"))
     .flatMap((file) => {
       const { lineOf, program, text } = parse(file);
       const say = ({ start, end }: Span) => text.slice(start, end);
