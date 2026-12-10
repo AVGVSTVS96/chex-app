@@ -44,16 +44,23 @@ final class DuoTests: XCTestCase {
     private var hasBegun = false
     private var filming = false
     private var firstLaunch = true
+    private var keepTrees = false
 
     override func setUp() {
         // scripts/duo acts on each line as it's printed, so none may wait in a buffer.
         setvbuf(stdout, nil, _IONBF, 0)
         continueAfterFailure = ProcessInfo.processInfo.environment["DUO_FAST_FAIL"] != "1"
         filming = ProcessInfo.processInfo.environment["DUO_VIDEO"] == "1"
+        keepTrees = ProcessInfo.processInfo.environment["DUO_KEEP_TREES"] == "1"
+        if ProcessInfo.processInfo.environment["DUO_WARM_INSTALL"] == "1" {
+            firstLaunch = false
+        }
     }
 
     override func tearDown() {
-        keepTree(nil)
+        if keepTrees || testRun?.hasSucceeded == false {
+            keepTree(nil)
+        }
     }
 
     private func keepTree(_ name: String?) {
@@ -110,7 +117,7 @@ final class DuoTests: XCTestCase {
             if command != "begin" { print("duo-line \(line)") }
             switch command {
             case "begin":
-                if hasBegun { keepTree(nil) }
+                if hasBegun && keepTrees { keepTree(nil) }
                 hasBegun = true
                 let parts = argument.split(separator: " ").map(String.init)
                 currentPose = parts.count > 0 ? parts[0] : ""
@@ -295,6 +302,7 @@ final class DuoTests: XCTestCase {
         let matches = app.descendants(matching: .any).matching(predicate(for: query))
         var foundTree: XCUIElementSnapshot?
         let found = waitUntil(timeout: 10, interval: 150_000) {
+            guard matches.firstMatch.exists else { return false }
             if let tree = try? app.snapshot() {
                 if !matching(query, in: tree).isEmpty {
                     foundTree = tree
@@ -302,7 +310,7 @@ final class DuoTests: XCTestCase {
                 }
                 return false
             }
-            return matches.firstMatch.exists
+            return true
         }
         guard found else {
             XCTFail("nothing matches \(query), so its line was skipped")
