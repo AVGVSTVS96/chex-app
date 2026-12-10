@@ -6,14 +6,23 @@ import { useKept } from "@/hooks/use-kept";
 import { useWatch } from "@/hooks/use-watch";
 import { Channel } from "@/live/channels";
 
-export const useChannels = (open: boolean) => {
-  const [channels, keep] = useKept("channels", z.array(Channel));
+const READS = {
+  active: { kept: "channels", ask: hex.channels.list },
+  archived: { kept: "channels-archived", ask: hex.channels.withArchived },
+};
+
+export const useChannels = (open: boolean, which: keyof typeof READS = "active") => {
+  const { kept, ask } = READS[which];
+  const [channels, keep] = useKept(kept, z.array(Channel));
   const [version, setVersion] = useState<number>();
 
-  const watching = useWatch(open ? "channels" : null, hex.channels.list, (list) => {
+  const watching = useWatch(open ? kept : null, ask, (list) => {
     keep(list.channels);
     setVersion(list.version);
   });
 
   return { channels, version, offline: watching === "offline" };
 };
+
+export const startTask = async (prompt: string, key: string) =>
+  await hex.channels.create({ prompt, key });

@@ -16,6 +16,38 @@ export type LaneProps = CommonViewModifierProps & {
   failure: ColorValue;
 };
 
+export interface Breath {
+  duration: number;
+  opacity: number;
+  stagger: number;
+}
+
+export type SignProps = CommonViewModifierProps & {
+  size: number;
+  glyph?: "question" | "bang" | "check";
+  color: ColorValue;
+  ink?: ColorValue;
+  track?: ColorValue;
+  share?: number;
+  core?: boolean;
+  breath: Breath;
+};
+
+export type WorkersProps = CommonViewModifierProps & {
+  count: number;
+  size: number;
+  spacing: number;
+  color: ColorValue;
+  breath: Breath;
+};
+
+export type PressProps = CommonViewModifierProps & {
+  scale: number;
+  duration: number;
+  onPress: () => void;
+  children: ReactNode;
+};
+
 const view = <Props extends CommonViewModifierProps>(name: string): ComponentType<Props> => {
   const Native = process.env.EXPO_OS === "ios" ? requireNativeView<Props>("Rows", name) : null;
 
@@ -38,3 +70,6 @@ const view = <Props extends CommonViewModifierProps>(name: string): ComponentTyp
 export const Fits = view<FitsProps>("FitsView");
 export const EvenRow = view<EvenRowProps>("EvenRowView");
 export const Lane = view<LaneProps>("LaneView");
+export const Sign = view<SignProps>("SignView");
+export const Workers = view<WorkersProps>("WorkersView");
+export const Press = view<PressProps>("PressView");

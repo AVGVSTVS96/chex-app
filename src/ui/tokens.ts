@@ -54,7 +54,7 @@ export const film = {
   edge: { light: "#FFFFFF59", side: "#FFFFFF1F", shade: "#0000004D" },
 } as const;
 
-export const mask = { shown: "#000000", hidden: "#00000000" } as const;
+export const mask = { shown: "#000000", faint: "#00000038", hidden: "#00000000" } as const;
 
 export const material = {
   glass: {
@@ -259,6 +259,16 @@ export const metrics = {
     card: 168,
     line: 20,
     meta: space[2],
+  },
+  tasks: {
+    sign: 22,
+    top: { open: space[5], cover: space[6] },
+    fade: { top: 18, clear: 26, faint: 23, solid: 9 },
+    end: 34,
+    row: { top: 11, side: 13, bottom: space[3], gap: space[3], trailing: 10, sign: 1 },
+    earlier: { top: 18, bottom: 6 },
+    workers: { dot: 6, gap: space[1], count: 3, most: 6 },
+    field: { height: 52, trailing: 6, gap: space[0.5] },
   },
   readable: 640,
   picture: { card: 300, turn: 440, line: 96 },

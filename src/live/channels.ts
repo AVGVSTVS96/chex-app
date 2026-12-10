@@ -73,3 +73,78 @@ export type ChannelDetail = z.infer<typeof ChannelDetail>;
 
 export const generalOf = (channels: Channel[]) =>
   channels.find((channel) => channel.kind === "general");
+
+export type Sign = "needs" | "failed" | "working" | "idle" | "done";
+
+export const signOf = ({ archived, live }: Channel): Sign => {
+  if (archived) {
+    return "done";
+  }
+
+  if (live?.state === "needs") {
+    return "needs";
+  }
+
+  if (live?.failed === true) {
+    return "failed";
+  }
+
+  return live?.state === "working" ? "working" : "idle";
+};
+
+export const SIGN_WORDS: Record<Sign, string> = {
+  needs: "Needs input",
+  failed: "Stopped",
+  working: "Working",
+  idle: "Idle",
+  done: "Done",
+};
+
+export interface TaskLine {
+  channel: Channel;
+  sign: Sign;
+  at: string;
+}
+
+const FIRST: Partial<Record<Sign, number>> = { needs: 0, failed: 1, working: 2 };
+
+const rank = (line: TaskLine) => FIRST[line.sign];
+
+const newest = (a: TaskLine, b: TaskLine) => Date.parse(b.at) - Date.parse(a.at);
+
+const lineOf = (channel: Channel): TaskLine => {
+  const at = channel.live?.at ?? channel.updatedAt;
+
+  return {
+    channel,
+    sign: signOf(channel),
+    at: Date.parse(channel.updatedAt) > Date.parse(at) ? channel.updatedAt : at,
+  };
+};
+
+export const tasksOf = (channels: Channel[]) => {
+  const lines = channels.flatMap((channel) =>
+    channel.kind === "channel" ? [lineOf(channel)] : [],
+  );
+
+  return {
+    now: lines
+      .filter((line) => rank(line) !== undefined)
+      .sort((a, b) => (rank(a) ?? 0) - (rank(b) ?? 0) || newest(a, b)),
+    earlier: lines.filter((line) => rank(line) === undefined).sort(newest),
+  };
+};
+
+export const previewOf = ({ channel: { live }, sign }: TaskLine) => {
+  const doing = sign === "working" ? live?.doing : undefined;
+
+  return doing === undefined || doing === "" ? (live?.line ?? "") : doing;
+};
+
+export const shareOf = ({ channel: { live }, sign }: TaskLine) => {
+  if (live?.progress && live.progress.total > 0) {
+    return live.progress.done / live.progress.total;
+  }
+
+  return sign === "idle" ? 1 : 0;
+};

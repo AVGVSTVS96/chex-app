@@ -3,7 +3,7 @@
 # ANSWERS=scripts/duo-sessions.json HEX=kept scripts/duo tap <ref> scripts/duo-session-chat-taps
 launch hexvoice:///tasks
 wait 3
-tap Weekend trip, idle
+tap Weekend trip, Idle
 wait 2
 shoot thread
 tap Worked 4 min ·

@@ -4,16 +4,8 @@ import test from "node:test";
 
 import * as z from "zod/mini";
 
-import { Chat, Task, TaskList } from "../src/live/tasks";
-import {
-  agentsIn,
-  dayLabel,
-  doingIn,
-  listed,
-  threadOf,
-  workSpan,
-  workWords,
-} from "../src/live/thread";
+import { Chat, Task } from "../src/live/tasks";
+import { agentsIn, dayLabel, doingIn, threadOf, workSpan, workWords } from "../src/live/thread";
 import type { Entry } from "../src/live/thread";
 
 const answers = z
@@ -107,13 +99,4 @@ test("a day is named Today, Yesterday or by its date", () => {
   assert.equal(dayLabel(new Date(2026, 11, 8, 1, 0).toISOString(), now), "Today");
   assert.equal(dayLabel(new Date(2026, 11, 7, 23, 0).toISOString(), now), "Yesterday");
   assert.equal(dayLabel(new Date(2026, 11, 2, 9, 0).toISOString(), now), "Dec 2");
-});
-
-test("Tasks leaves out a session that said nothing and ran no agent", () => {
-  const { tasks } = TaskList.parse(answers["/tasks"]);
-
-  assert.deepEqual(
-    listed(tasks).map((row) => row.id),
-    ["hs_lamp", "hs_garden", "hs_general", "hs_trip", "hs_call"],
-  );
 });

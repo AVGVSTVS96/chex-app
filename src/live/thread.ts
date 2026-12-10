@@ -136,7 +136,3 @@ export const dayLabel = (at: string, now = new Date()) => {
 
   return new Date(at).toLocaleDateString([], { month: "short", day: "numeric" });
 };
-
-export const listed = <Row extends { line: string; agents: unknown[]; state: string }>(
-  rows: Row[],
-) => rows.filter((row) => row.line !== "" || row.agents.length > 0 || row.state !== "idle");
