@@ -16,9 +16,9 @@ import {
 } from "@expo/ui/swift-ui/modifiers";
 import type { ReactNode } from "react";
 
+import { Composer } from "@/archive/hex/composer";
 import { TraceLine } from "@/archive/hex/trace";
 import { Header, PageBar } from "@/components/tasks/bar";
-import { Composer } from "@/components/tasks/composer";
 import { Mark } from "@/components/tasks/mark";
 import { useField } from "@/components/tasks/pages";
 import { Failure, Faded, SectionHead } from "@/components/tasks/parts";

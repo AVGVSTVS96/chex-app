@@ -1,8 +1,8 @@
 import { ZStack } from "@expo/ui/swift-ui";
 import { frame } from "@expo/ui/swift-ui/modifiers";
 
-import { ThreadHeader } from "@/components/tasks/thread-header";
 import { Thread } from "@/components/thread/thread";
+import { ThreadHeader } from "@/components/thread/thread-header";
 import { openDrawer } from "@/hooks/use-drawer";
 import { useThread } from "@/hooks/use-thread";
 import type { Channel } from "@/live/channels";

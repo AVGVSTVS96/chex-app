@@ -1057,8 +1057,8 @@ dir_source_sha() {
 }
 
 ensure_metro() {
-  local dir=$1 mport=$2 hport=$3 pidfile=$home/metro-$mport.pid dirfile=$home/metro-$mport.dir tries=0
-  local want="$dir|$hport"
+  local dir=$1 mport=$2 hport=$3 tries=0
+  local pidfile=$home/metro-$mport.pid dirfile=$home/metro-$mport.dir want="$dir|$hport"
   if [ "$(cat "$dirfile" 2>/dev/null)" != "$want" ] ||
     ! curl -sf -m 1 "http://127.0.0.1:$mport/status" 2>/dev/null | grep -q packager-status:running; then
     [ ! -f "$pidfile" ] || kill "$(cat "$pidfile")" 2>/dev/null || true
