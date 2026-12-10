@@ -20,7 +20,6 @@ import { useState } from "react";
 import type { ReactNode } from "react";
 
 import { Markdown } from "@/components/markdown";
-import { Header } from "@/components/tasks/bar";
 import { Composer } from "@/components/tasks/composer";
 import { Mark } from "@/components/tasks/mark";
 import { Output } from "@/components/tasks/output";
@@ -30,9 +29,9 @@ import { Said, Sent } from "@/components/tasks/said";
 import { useNow } from "@/hooks/use-now";
 import type { Answered } from "@/hooks/use-watch";
 import type { Sending } from "@/live/chat";
-import { placeOf, titleOf } from "@/live/inbox";
+import { titleOf } from "@/live/inbox";
 import type { Picked } from "@/live/media";
-import { agentMeta, atWork, taskTime, took } from "@/live/tasks";
+import { agentMeta, atWork, took } from "@/live/tasks";
 import type { AgentTrail, Chat, Task, TaskRow, TaskStep } from "@/live/tasks";
 import { agentsIn, dayLabel, doingIn, threadOf, workSpan, workWords } from "@/live/thread";
 import type { Entry } from "@/live/thread";
@@ -44,50 +43,6 @@ type Work = Extract<Entry, { kind: "work" }>;
 
 const EDGE = metrics.list.inset;
 
-export const statusOf = (thread: TaskRow) => {
-  const agents = atWork(thread.agents).length;
-  const time = taskTime(thread);
-
-  if (thread.state === "needs") {
-    return `Waiting on you · ${time}`;
-  }
-
-  if (thread.state === "working") {
-    return ["Working", time, agents ? `${agents} agent${agents === 1 ? "" : "s"}` : ""]
-      .filter(Boolean)
-      .join(" · ");
-  }
-
-  return `Idle · ${time}`;
-};
-
-export const ThreadHead = ({
-  thread,
-  onOpen,
-}: {
-  thread: TaskRow;
-  onOpen: (link: string) => void;
-}) => {
-  const { link } = thread;
-
-  return (
-    <Header
-      title={titleOf(thread)}
-      subtitle={statusOf(thread)}
-      door={
-        link === undefined || link === ""
-          ? undefined
-          : {
-              place: placeOf(thread.app),
-              onPress: () => {
-                onOpen(link);
-              },
-            }
-      }
-    />
-  );
-};
-
 export const SessionThread = ({
   thread,
   task,
@@ -97,6 +52,7 @@ export const SessionThread = ({
   failed,
   agent,
   foot,
+  head = 0,
   onSend,
   onRetry,
   onStop,
@@ -109,6 +65,7 @@ export const SessionThread = ({
   failed: string | undefined;
   agent: string | null;
   foot: number;
+  head?: number;
   onSend: (text: string, media: Picked[]) => void;
   onRetry: (sent: Sending) => void;
   onStop: () => void;
@@ -125,7 +82,7 @@ export const SessionThread = ({
       modifiers={[frame({ maxWidth: Infinity, maxHeight: Infinity, alignment: "top" })]}
     >
       {task ? (
-        <Faded>
+        <Faded head={head}>
           <ScrollView
             showsIndicators={false}
             modifiers={[
@@ -140,7 +97,7 @@ export const SessionThread = ({
               alignment="start"
               spacing={space[5]}
               modifiers={[
-                padding({ top: space[5], bottom: space[5] }),
+                padding({ top: head || space[5], bottom: space[5] }),
                 contentShape(shapes.rectangle()),
                 onTapGesture(() => field.current?.blur()),
               ]}
@@ -174,7 +131,10 @@ export const SessionThread = ({
         <Column
           alignment="center"
           spacing={0}
-          modifiers={[frame({ maxWidth: Infinity, maxHeight: Infinity, alignment: "top" })]}
+          modifiers={[
+            padding({ top: head }),
+            frame({ maxWidth: Infinity, maxHeight: Infinity, alignment: "top" }),
+          ]}
         >
           <Waiting {...answered} gone="This task isn’t there any more." />
         </Column>

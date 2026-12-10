@@ -1,5 +1,5 @@
 import { Column, Row, ScrollView, Spacer } from "@expo/ui";
-import { HStack } from "@expo/ui/swift-ui";
+import { HStack, ZStack } from "@expo/ui/swift-ui";
 import {
   accessibilityLabel,
   animation,
@@ -29,7 +29,8 @@ import {
   rowFrame,
 } from "@/components/tasks/parts";
 import { Count, Meta } from "@/components/tasks/rows";
-import { SessionThread, ThreadHead } from "@/components/tasks/session-thread";
+import { SessionThread } from "@/components/tasks/session-thread";
+import { ThreadHeader } from "@/components/tasks/thread-header";
 import { useChat } from "@/hooks/use-chat";
 import { useNow } from "@/hooks/use-now";
 import { useTask, useTasks } from "@/hooks/use-tasks";
@@ -115,12 +116,10 @@ export const SessionTasks = ({
         page(
           "topic",
           thread ? (
-            <Column
-              alignment="center"
-              spacing={0}
+            <ZStack
+              alignment="top"
               modifiers={[frame({ maxWidth: Infinity, maxHeight: Infinity, alignment: "top" })]}
             >
-              <ThreadHead thread={thread} onOpen={openLink} />
               <SessionThread
                 thread={thread}
                 task={task}
@@ -130,13 +129,15 @@ export const SessionTasks = ({
                 failed={said.failed}
                 agent={pages.agent}
                 foot={spot("topic").foot}
+                head={metrics.head.under}
                 onSend={said.send}
                 onRetry={said.retry}
                 onStop={() => {
                   void said.stop();
                 }}
               />
-            </Column>
+              <ThreadHeader thread={thread} onOpen={openLink} />
+            </ZStack>
           ) : (
             <Spacer />
           ),
