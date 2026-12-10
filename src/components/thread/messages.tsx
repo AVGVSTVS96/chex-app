@@ -190,6 +190,7 @@ const Answer = ({
 }) => (
   <Button
     onPress={onPress}
+    testID={`answer-${label}`}
     modifiers={[
       buttonStyle("plain"),
       accessibilityLabel(says),

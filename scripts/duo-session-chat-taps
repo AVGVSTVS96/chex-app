@@ -4,7 +4,7 @@
 launch hexvoice:///tasks?task=hs_lamp
 wait 3
 shoot asked
-tap Warm
+tap answer-Warm
 wait 1
 shoot answered
 launch hexvoice:///tasks?task=hs_garden
