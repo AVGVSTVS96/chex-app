@@ -13,17 +13,15 @@ const answers = existsSync(DUO_HEX_ANSWERS)
   ? JSON.parse(readFileSync(DUO_HEX_ANSWERS, "utf-8"))
   : {};
 
-const ownAnswers = Object.fromEntries(
-  Object.entries(DUO_HEX_ALSO ? JSON.parse(readFileSync(DUO_HEX_ALSO, "utf-8")) : {}).map(
-    ([path, answer]) => [path, JSON.stringify(answer)],
-  ),
-);
+const readJsonMap = (file) =>
+  Object.fromEntries(
+    Object.entries(file && existsSync(file) ? JSON.parse(readFileSync(file, "utf-8")) : {}).map(
+      ([path, answer]) => [path, JSON.stringify(answer)],
+    ),
+  );
 
-const channels = Object.fromEntries(
-  Object.entries(
-    JSON.parse(readFileSync(new URL("duo-channels.json", import.meta.url), "utf-8")),
-  ).map(([path, answer]) => [path, JSON.stringify(answer)]),
-);
+let ownAnswers = readJsonMap(DUO_HEX_ALSO);
+let channels = readJsonMap(new URL("duo-channels.json", import.meta.url));
 
 const standInJpeg = {
   type: "image/jpeg",
@@ -217,6 +215,220 @@ const read = async (request, response) => {
   await forward(request, url, response);
 };
 
+const PEEK_POLL_MS = 25_000;
+const PEEK_CMD_MS = 20_000;
+
+let peekSeq = 0;
+let lastBoot = "";
+let peekWaiter;
+let queuedCmd;
+let pendingCmd;
+let pendingReload;
+
+const finishPending = (entry, status, payload) => {
+  if (!entry) {
+    return;
+  }
+
+  clearTimeout(entry.timer);
+
+  if (!entry.response.writableEnded) {
+    entry.response
+      .writeHead(status, { "content-type": "application/json" })
+      .end(JSON.stringify(payload));
+  }
+};
+
+const jsonBodyOf = async (request) => {
+  const body = await bodyOf(request);
+  const raw = body.toString();
+
+  return raw ? JSON.parse(raw) : {};
+};
+
+const clearPeekWaiter = () => {
+  if (!peekWaiter) {
+    return;
+  }
+
+  clearTimeout(peekWaiter.timer);
+
+  if (!peekWaiter.response.writableEnded) {
+    peekWaiter.response.writeHead(204).end();
+  }
+
+  peekWaiter = undefined;
+};
+
+const clearPendingPeek = () => {
+  finishPending(pendingCmd, 409, { error: "superseded" });
+  pendingCmd = undefined;
+  finishPending(pendingReload, 409, { error: "superseded" });
+  pendingReload = undefined;
+  finishPending(queuedCmd, 409, { error: "superseded" });
+  queuedCmd = undefined;
+};
+
+const dispatchPeek = (waiter, cmd, clientResponse, timeoutMs) => {
+  clearTimeout(waiter.timer);
+
+  const timer = setTimeout(() => {
+    if (cmd.action === "reload" && pendingReload?.id === cmd.id) {
+      finishPending(pendingReload, 504, { error: "reload timed out" });
+      pendingReload = undefined;
+    } else if (pendingCmd?.id === cmd.id) {
+      finishPending(pendingCmd, 504, { error: "peek timed out" });
+      pendingCmd = undefined;
+    }
+  }, timeoutMs);
+
+  if (cmd.action === "reload") {
+    pendingReload = { id: cmd.id, fromBoot: waiter.boot, response: clientResponse, timer };
+  } else {
+    pendingCmd = { id: cmd.id, response: clientResponse, timer };
+  }
+
+  waiter.response.writeHead(200, { "content-type": "application/json" }).end(JSON.stringify(cmd));
+};
+
+const peekNext = (url, response) => {
+  const boot = url.searchParams.get("boot") ?? "";
+
+  if (pendingReload && boot && boot !== pendingReload.fromBoot) {
+    finishPending(pendingReload, 200, { ok: true, boot });
+    pendingReload = undefined;
+  }
+
+  lastBoot = boot;
+  clearPeekWaiter();
+
+  if (queuedCmd) {
+    const next = queuedCmd;
+    queuedCmd = undefined;
+    clearTimeout(next.timer);
+    dispatchPeek({ response, boot, timer: undefined }, next.cmd, next.response, next.timeoutMs);
+
+    return;
+  }
+
+  const timer = setTimeout(() => {
+    if (peekWaiter?.response === response) {
+      peekWaiter = undefined;
+      response.writeHead(204).end();
+    }
+  }, PEEK_POLL_MS);
+
+  peekWaiter = { response, boot, timer };
+  response.on("close", () => {
+    if (peekWaiter?.response === response) {
+      clearTimeout(peekWaiter.timer);
+      peekWaiter = undefined;
+    }
+  });
+};
+
+const buildPeekCmd = (spec) => {
+  peekSeq += 1;
+  const cmd = { id: String(peekSeq), action: spec.action === "reload" ? "reload" : "go" };
+
+  if (spec.url !== undefined) {
+    cmd.url = String(spec.url);
+  }
+
+  if (spec.remount !== undefined) {
+    cmd.remount = Boolean(spec.remount);
+  }
+
+  if (Number.isFinite(spec.settleMs)) {
+    cmd.settleMs = spec.settleMs;
+  }
+
+  return cmd;
+};
+
+const peekEnqueue = async (request, response) => {
+  const spec = await jsonBodyOf(request);
+  const timeoutMs = Number.isFinite(spec.timeoutMs) ? spec.timeoutMs : PEEK_CMD_MS;
+  const cmd = buildPeekCmd(spec);
+  clearPendingPeek();
+
+  if (peekWaiter) {
+    const waiter = peekWaiter;
+    peekWaiter = undefined;
+    dispatchPeek(waiter, cmd, response, timeoutMs);
+
+    return;
+  }
+
+  const timer = setTimeout(() => {
+    if (queuedCmd?.cmd.id === cmd.id) {
+      finishPending(queuedCmd, 504, { error: "app not connected" });
+      queuedCmd = undefined;
+    }
+  }, timeoutMs);
+
+  queuedCmd = { cmd, response, timeoutMs, timer };
+};
+
+const peekReady = async (request, response) => {
+  const { id } = await jsonBodyOf(request);
+
+  if (pendingCmd?.id === id) {
+    finishPending(pendingCmd, 200, { ok: true });
+    pendingCmd = undefined;
+  }
+
+  response.writeHead(204).end();
+};
+
+const peekReset = async (request, response) => {
+  const spec = await jsonBodyOf(request);
+  settingsHere = undefined;
+  media.clear();
+
+  if ("also" in spec) {
+    ownAnswers = readJsonMap(spec.also);
+  }
+
+  const channelFile =
+    spec.channels && spec.channels !== ""
+      ? spec.channels
+      : new URL("duo-channels.json", import.meta.url);
+
+  channels = readJsonMap(channelFile);
+  response.writeHead(204).end();
+};
+
+const handlePeek = async (request, url, response) => {
+  const key = `${request.method} ${url.pathname}`;
+
+  if (key === "GET /__peek/ping") {
+    response
+      .writeHead(200, { "content-type": "application/json" })
+      .end(JSON.stringify({ connected: peekWaiter !== undefined, boot: lastBoot }));
+  } else if (key === "GET /__peek/next") {
+    peekNext(url, response);
+  } else if (key === "POST /__peek/cmd") {
+    await peekEnqueue(request, response);
+  } else if (key === "POST /__peek/ready") {
+    await peekReady(request, response);
+  } else if (key === "POST /__peek/reset") {
+    await peekReset(request, response);
+  } else {
+    response.writeHead(404).end();
+  }
+};
+
+const routeRequest = async (request, response) => {
+  if ((request.url ?? "").startsWith("/__peek/")) {
+    await handlePeek(request, new URL(request.url, "http://hex"), response);
+
+    return;
+  }
+
+  await respond(request, response);
+};
+
 const respond = async (request, response) => {
   const mediaPath = MEDIA.exec(request.url ?? "")?.groups;
 
@@ -266,5 +478,5 @@ const respond = async (request, response) => {
 };
 
 createSecureServer(tls, (request, response) => {
-  void respond(request, response);
+  void routeRequest(request, response);
 }).listen(Number(DUO_HEX_PORT), "127.0.0.1");
