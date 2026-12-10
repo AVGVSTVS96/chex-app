@@ -20,6 +20,43 @@ export const motion = {
   rowOut: ms(220),
   page: Animation.smooth({ duration: ms(400) / 1000 }),
   list: Animation.smooth({ duration: ms(380) / 1000 }),
+  press: {
+    glass: { duration: 320, curve: [0.3, 1.5, 0.5, 1], scale: 1.06, capsule: 1.03, workLine: 1.04 },
+    prominent: { duration: 300, curve: [0.3, 1.7, 0.5, 1], send: 1.1, call: 1.08 },
+    row: { duration: 120, scale: 0.975, answer: 0.97 },
+  },
+  pageIn: { duration: 360, curve: [0.2, 0.8, 0.2, 1], slide: 28 },
+  sheet: {
+    duration: 540,
+    curve: [0.32, 0.72, 0, 1],
+    scrim: 420,
+    history: 500,
+    letGo: { drawer: 0.38, history: 0.4 },
+    resist: 14,
+  },
+  message: {
+    duration: 400,
+    curve: [0.2, 0.8, 0.2, 1],
+    rise: 10,
+    workLine: { duration: 500, curve: [0.3, 1.4, 0.5, 1], rise: 8, scale: 0.92 },
+  },
+  work: {
+    breathe: { duration: 1800, opacity: 0.4, stagger: 600 },
+    spin: 950,
+    swap: { duration: 500, every: 3400, rise: 4 },
+    ring: 600,
+  },
+  call: {
+    float: { duration: 7000, rise: 6 },
+    talk: { duration: 1700, scale: 1.05 },
+    ring: { duration: 2600, scale: 1.5 },
+    word: { duration: 450, stagger: 70, rise: 5, blur: 5 },
+  },
+  settings: {
+    switch: { duration: 340, curve: [0.3, 1.35, 0.45, 1] },
+    menu: { duration: 420, curve: [0.3, 1.4, 0.45, 1], scale: 0.6 },
+    voicePage: 500,
+  },
 } as const;
 
 export const heard = (amount: number, size: number, level: number, pitch: number, tone: number) => {

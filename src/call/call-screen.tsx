@@ -1,5 +1,5 @@
 import * as Haptics from "expo-haptics";
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useState } from "react";
 import type { ComponentProps, ReactElement } from "react";
 import { Pressable, StyleSheet, View } from "react-native";
 import { Gesture, GestureDetector } from "react-native-gesture-handler";
@@ -26,7 +26,6 @@ import { useGlide } from "@/call/glide";
 import { CallPersona, useOrbLife } from "@/call/orb";
 import { PoseReport } from "@/call/pose-report";
 import type { CallsPlacement } from "@/call/stage";
-import { footOf } from "@/call/stage";
 import { useCall } from "@/call/use-call";
 import { AgentLine } from "@/components/agent-line";
 import { CallControls } from "@/components/call-controls";
@@ -38,30 +37,27 @@ import { opalPaletteInput } from "@/components/persona/variants";
 import { ScreenToolbar } from "@/components/screen-toolbar";
 import { TasksPane } from "@/components/tasks-pane";
 import { TasksSheet } from "@/components/tasks-sheet";
-import { goThroughHeight } from "@/components/tasks/list";
 import type { Move, TasksAt } from "@/components/tasks/pages";
 import { ToolbarBackProvider, useToolbarBacks } from "@/components/toolbar-back";
 import type { BackFrom } from "@/components/toolbar-back";
 import { Transcript } from "@/components/transcript";
-import { UpdateToast } from "@/components/update-toast";
 import { VoiceSettings } from "@/components/voice-settings";
 import type { SettingsSheet } from "@/components/voice-settings";
 import { useAgentLine } from "@/hooks/use-agent-line";
-import { install, useAppUpdates } from "@/hooks/use-app-updates";
-import type { NativeBuild } from "@/hooks/use-app-updates";
 import { answerAsk, raiseAsks } from "@/hooks/use-asks";
 import { useCallActivity } from "@/hooks/use-call-activity";
 import { useCallFeedback } from "@/hooks/use-call-feedback";
 import { REACTIONS, useCallPreferences } from "@/hooks/use-call-preferences";
 import type { Reaction } from "@/hooks/use-call-preferences";
 import { useCalls, usePastCall } from "@/hooks/use-calls";
+import { useEndedCall } from "@/hooks/use-ended-call";
 import { useEscape } from "@/hooks/use-escape";
-import { failure } from "@/hooks/use-failures";
 import { useNow } from "@/hooks/use-now";
 import { usePersonaPreference } from "@/hooks/use-persona-preference";
 import { useTalk } from "@/hooks/use-talk";
 import { raiseTask, useTaskCounts } from "@/hooks/use-tasks";
 import type { Counts } from "@/hooks/use-tasks";
+import { useTrouble } from "@/hooks/use-trouble";
 import { Viewport } from "@/hooks/use-viewport";
 import type { Size } from "@/hooks/use-viewport";
 import { useVoicePreference } from "@/hooks/use-voice-preference";
@@ -79,11 +75,11 @@ import { orbRest } from "@/screens/orb-rest";
 import { logPose } from "@/screens/pose-log";
 import { SideColumn } from "@/screens/side-column";
 import { roomOf } from "@/screens/window";
-import type { Fold, Room } from "@/screens/window";
+import type { Room } from "@/screens/window";
 import { hairline, theme } from "@/theme";
 import { AnimatedView } from "@/ui/animated-view";
 import { HostedGlassButton } from "@/ui/glass-button";
-import { metrics, space, stack } from "@/ui/tokens";
+import { metrics, stack } from "@/ui/tokens";
 
 import { PoseView } from "../../modules/pose";
 import type { Pose } from "../../modules/pose";
@@ -101,7 +97,6 @@ export interface Opening {
   open?: "settings" | "calls" | undefined;
   reportPose: boolean;
   compact?: boolean;
-  update?: NativeBuild | undefined;
 }
 
 const LiveScreen = ({ opening, link }: { opening: Opening; link?: Opening | undefined }) => {
@@ -253,8 +248,6 @@ const CallScreen = ({
   const status = statusOf(call);
 
   useCallFeedback(live, preferences);
-  const update = useAppUpdates(onCall) ?? opening.update;
-  const [notNow, setNotNow] = useState<number>();
   useEndedCall(call, voice, calls.add);
   useCallActivity(call, activityOrb(variant, preferences.personaColor, preferences.opalPalette), {
     toggleMute,
@@ -407,6 +400,11 @@ const CallScreen = ({
     inbox: !!inbox,
     reducedMotion,
   });
+
+  const settingsPane = useSharedValue(settingsOpen ? 1 : 0);
+  useEffect(() => {
+    settingsPane.set(settleTo(settingsOpen ? 1 : 0, reducedMotion));
+  }, [settingsOpen, reducedMotion, settingsPane]);
 
   const cardStyle = useAnimatedStyle(() => {
     const card = cardOf(layout, drawer.get(), pane.get(), paneW.get());
@@ -756,7 +754,7 @@ const CallScreen = ({
       callsOpen={callsOpen}
       tasks={{ ...counts, open: tasksOpen }}
       settingsOpen={settingsOpen}
-      holdsBack={!!duo}
+      holdsBack={!!settingsPlace}
       back={back}
       onCalls={toggleDrawer}
       onTasks={toggleTasks}
@@ -780,7 +778,7 @@ const CallScreen = ({
   };
 
   return (
-    <ToolbarBackProvider value={duo ? publish : null}>
+    <ToolbarBackProvider value={settingsPlace ? publish : null}>
       <CallsList
         gesture={listClose}
         list={list}
@@ -947,7 +945,12 @@ const CallScreen = ({
         height={height}
         place={
           settingsPlace
-            ? { page: settingsPlace, fold: room.fold, shown: scene.front === "settings", pane }
+            ? {
+                page: settingsPlace,
+                fold: room.fold,
+                shown: scene.front === "settings",
+                pane: duo ? pane : settingsPane,
+              }
             : undefined
         }
         isPresented={settingsOpen}
@@ -994,56 +997,8 @@ const CallScreen = ({
           toolbar={screenToolbar}
         />
       )}
-      {update && update.version !== notNow && (
-        <UpdateToast
-          build={update}
-          place={{
-            ...toastSpan(layout.content, room.fold),
-            ...toastEdge({ foot: settingsOpen || callsOpen, tasks: tasksOpen }, insets),
-          }}
-          endsCall={call.kind === "here"}
-          onInstall={async () => {
-            haptic(async () => {
-              await Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Medium);
-            });
-
-            if (call.kind === "here") {
-              await end().catch(() => null);
-            }
-
-            return await install(update);
-          }}
-          onDismiss={() => {
-            setNotNow(update.version);
-          }}
-        />
-      )}
     </ToolbarBackProvider>
   );
-};
-
-// WHY: the Duo's hinge is a gap in the screen, so the toast keeps to the half before it.
-const toastSpan = (content: { x: number; width: number }, fold: Fold | undefined) => {
-  const hinge = fold && "x" in fold ? fold.x : undefined;
-  const before = hinge !== undefined && hinge > content.x ? hinge : content.x + content.width;
-
-  return { left: content.x, width: Math.min(before, content.x + content.width) - content.x };
-};
-
-// WHY: pages own the top with their titles, so on a page the toast sits at the foot, above Tasks' Go through bar.
-const toastEdge = (
-  page: { foot: boolean; tasks: boolean },
-  insets: { top: number; bottom: number },
-) => {
-  if (page.foot) {
-    return { bottom: footOf({ safe: insets }) };
-  }
-
-  if (page.tasks) {
-    return { bottom: goThroughHeight(insets.bottom) + space[2] };
-  }
-
-  return { top: insets.top + space[2] };
 };
 
 const arrangementOf = (layout: Layout, onCall: boolean) => {
@@ -1148,23 +1103,6 @@ const useOrbRest = ({
   }, [rest.y, rest.scale, footer, reducedMotion, restY, restScale, footerHeight]);
 
   return { rest, restY, restScale, footerHeight, setFooter };
-};
-
-const useTrouble = (callNow: CallId | undefined) => {
-  const [trouble, setTrouble] = useState<{ call?: string | undefined; why: string }>();
-
-  const tried = async (what: string, action: Promise<unknown>) => {
-    const on = callNow;
-    setTrouble(undefined);
-
-    try {
-      await action;
-    } catch (error) {
-      setTrouble({ call: on, why: failure(what, error) });
-    }
-  };
-
-  return { tried, troubleNow: trouble && trouble.call === callNow ? trouble.why : undefined };
 };
 
 type Drawer = ReturnType<typeof useDrawer>;
@@ -1359,38 +1297,6 @@ const BarStyledWhenMounted = ({
   return toolbar([{ top: layout.toolbar.y }, style]);
 };
 
-const useEndedCall = (call: Call, voice: string, add: (call: CallSummary) => void) => {
-  const started = useRef<string | null>(null);
-  const live = call.kind === "here" && call.phase === "live";
-  const ended = call.kind === "none" ? call.last : undefined;
-  useEffect(() => {
-    if (live && started.current === null) {
-      started.current = new Date().toISOString();
-    }
-
-    if (!ended?.id || ended.from !== "app" || started.current === null) {
-      return;
-    }
-
-    add({
-      id: ended.id,
-      started: started.current,
-      ended: new Date().toISOString(),
-      end: ended.ending,
-      from: "app",
-      voice,
-      seconds: ended.seconds,
-      tasks: 0,
-      preview:
-        ended.words
-          .find((entry) => entry.role === "user")
-          ?.text.trim()
-          .slice(0, 160) ?? "",
-    });
-    started.current = null;
-  }, [call.kind, live]);
-};
-
 const reachable = (on: boolean) =>
   ({
     pointerEvents: on ? "auto" : "none",
@@ -1432,7 +1338,7 @@ const sheetOf = (split: boolean, regular: boolean): SettingsSheet => {
   return regular ? "form" : "phone";
 };
 
-const FADE = [{ color: theme.background }, { color: "transparent" }];
+const FADE = [{ color: theme.bg }, { color: "transparent" }];
 const FADE_BACKDROP = [{ color: theme.sheet }, { color: "transparent" }];
 
 const styles = StyleSheet.create({
@@ -1440,7 +1346,7 @@ const styles = StyleSheet.create({
   backdrop: { backgroundColor: theme.sheet },
   card: {
     ...StyleSheet.absoluteFill,
-    backgroundColor: theme.background,
+    backgroundColor: theme.bg,
     overflow: "hidden",
     borderColor: theme.edge,
     borderCurve: "continuous",

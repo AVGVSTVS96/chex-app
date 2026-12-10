@@ -1,0 +1,208 @@
+import { Column, RNHostView, Row } from "@expo/ui";
+import { Text as Words } from "@expo/ui/swift-ui";
+import {
+  background,
+  clipShape,
+  frame,
+  onTapGesture,
+  padding,
+  textSelection,
+} from "@expo/ui/swift-ui/modifiers";
+import { StyleSheet, View } from "react-native";
+
+import { Chips, Pointer } from "@/components/chat/pointer";
+import { Markdown } from "@/components/markdown";
+import { Album } from "@/components/media/thumb";
+import type { Channel, ChannelId } from "@/live/channels";
+import { sentNote } from "@/live/general";
+import type { Line, Posted } from "@/live/general";
+import { stampOf } from "@/live/thread";
+import { theme } from "@/theme";
+import { Text, textLook } from "@/ui/text";
+import { metrics, radius } from "@/ui/tokens";
+
+const { bubble, under, pointer } = metrics.chat;
+
+const inBubble = padding({
+  leading: bubble.x,
+  trailing: bubble.x,
+  top: bubble.y,
+  bottom: bubble.y,
+});
+
+export const Lines = ({
+  lines,
+  width,
+  beside,
+  onOpen,
+  onRetry,
+}: {
+  lines: Line[];
+  width: number;
+  beside: ChannelId | null;
+  onOpen: (channel: Channel) => void;
+  onRetry: (sent: Posted) => void;
+}) => (
+  <>
+    {lines.map((line) => {
+      if (line.kind === "stamp") {
+        return (
+          <Text
+            key={line.key}
+            variant="caption"
+            tone="tertiary"
+            modifiers={[frame({ maxWidth: Infinity })]}
+          >
+            {stampOf(line.at)}
+          </Text>
+        );
+      }
+
+      return line.kind === "hex" ? (
+        <Hex key={line.key} line={line} width={width} beside={beside} onOpen={onOpen} />
+      ) : (
+        <Mine key={line.key} line={line} width={width} onRetry={onRetry} />
+      );
+    })}
+  </>
+);
+
+const Hex = ({
+  line: { text, linked },
+  width,
+  beside,
+  onOpen,
+}: {
+  line: Extract<Line, { kind: "hex" }>;
+  width: number;
+  beside: ChannelId | null;
+  onOpen: (channel: Channel) => void;
+}) => {
+  const [one] = linked;
+  const most = Math.min(width - metrics.chat.gutter - bubble.hex.free, bubble.hex.most);
+
+  return (
+    <Column
+      alignment="start"
+      spacing={0}
+      modifiers={[
+        frame({ maxWidth: most, alignment: "leading" }),
+        frame({ maxWidth: Infinity, alignment: "leading" }),
+      ]}
+    >
+      {one && linked.length === 1 ? (
+        <Pointer channel={one} lit={one.id === beside} onOpen={onOpen} />
+      ) : null}
+      {linked.length > 1 ? (
+        <Column alignment="start" spacing={0} modifiers={[padding({ bottom: pointer.above })]}>
+          <Chips channels={linked} onOpen={onOpen} />
+        </Column>
+      ) : null}
+      {text ? (
+        <Markdown
+          hugs
+          selectable
+          variant="bubble"
+          modifiers={[
+            inBubble,
+            background(theme.card),
+            clipShape("roundedRectangle", radius.bubble),
+          ]}
+        >
+          {text}
+        </Markdown>
+      ) : null}
+    </Column>
+  );
+};
+
+const Mine = ({
+  line: { text, under: said, forwarded, sent },
+  width,
+  onRetry,
+}: {
+  line: Extract<Line, { kind: "mine" }>;
+  width: number;
+  onRetry: (sent: Posted) => void;
+}) => {
+  const most = Math.min(width * bubble.mine.share, bubble.mine.most);
+  const note = sent ? sentNote(sent) : said;
+
+  return (
+    <Column
+      alignment="end"
+      spacing={under.gap}
+      modifiers={[
+        frame({ maxWidth: most, alignment: "trailing" }),
+        frame({ maxWidth: Infinity, alignment: "trailing" }),
+      ]}
+    >
+      {sent && sent.media.length > 0 ? (
+        <RNHostView matchContents>
+          <Album media={sent.media} width={metrics.media.turn} side="end" dim={!sent.failed} />
+        </RNHostView>
+      ) : null}
+      {text ? (
+        <Words
+          modifiers={[
+            ...textLook({
+              variant: "bubble",
+              tone: sent && !sent.failed ? "secondary" : "text",
+              paragraph: true,
+            }),
+            textSelection(true),
+            inBubble,
+            background(theme.bubble),
+            clipShape("roundedRectangle", radius.bubble),
+          ]}
+        >
+          {text}
+        </Words>
+      ) : null}
+      {note === undefined ? null : (
+        <Row
+          alignment="start"
+          spacing={under.hook.before}
+          modifiers={[
+            frame({ height: under.height }),
+            ...(sent?.failed?.again === true
+              ? [
+                  onTapGesture(() => {
+                    onRetry(sent);
+                  }),
+                ]
+              : []),
+          ]}
+        >
+          <Text
+            numberOfLines={1}
+            variant="note"
+            tone={sent?.failed ? "danger" : "secondary"}
+            modifiers={[frame({ height: under.height })]}
+          >
+            {note}
+          </Text>
+          {forwarded === true ? (
+            <RNHostView matchContents>
+              <View style={styles.hooked}>
+                <View style={styles.hook} />
+              </View>
+            </RNHostView>
+          ) : null}
+        </Row>
+      )}
+    </Column>
+  );
+};
+
+const styles = StyleSheet.create({
+  hooked: { width: under.hook.width + under.hook.edge, height: under.hook.height },
+  hook: {
+    width: under.hook.width,
+    height: under.hook.height,
+    borderRightWidth: pointer.hook.stroke,
+    borderBottomWidth: pointer.hook.stroke,
+    borderBottomRightRadius: pointer.hook.turn,
+    borderColor: theme.tertiary,
+  },
+});

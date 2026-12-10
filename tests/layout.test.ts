@@ -723,3 +723,23 @@ test("in a narrow window on its side, the toolbar takes the row below the status
     }
   }
 });
+
+test("open upright beside the tab bar's column, a window with no status band keeps its toolbar and the call's buttons on screen", () => {
+  const window = { width: 867, height: 669 };
+  const insets = { top: 0, right: 0, bottom: 21, left: 0 };
+
+  const pose: Pose = {
+    regular: true,
+    bar: "right",
+    fold: { x: 455.5, y: 0, width: 40, height: 669 },
+  };
+
+  for (const call of [false, true]) {
+    const { toolbar, duo } = screenLayout(roomOf(pose, window, insets), { call });
+    assert.ok(toolbar.y >= 12, `the toolbar starts at ${toolbar.y}, on screen`);
+    assert.ok(
+      !duo?.call.controls || duo.call.controls.top >= 12,
+      "the call's buttons are on screen",
+    );
+  }
+});

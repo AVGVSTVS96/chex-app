@@ -8,12 +8,12 @@ import { PERSONA_MODELS } from "@/components/persona/animation";
 import { OPAL_PALETTES, PERSONA_COLORS, PERSONA_VARIANTS } from "@/components/persona/variants";
 import type { PersonaVariant } from "@/components/persona/variants";
 import type { CallPreferences } from "@/hooks/use-call-preferences";
-import { circle, theme } from "@/theme";
-import { metrics } from "@/ui/tokens";
+import { circle, hairline, theme } from "@/theme";
+import { calls, metrics } from "@/ui/tokens";
 
 const SLOTS = OPAL_PALETTES.length;
 const MIN_GAP = 4;
-const MAX_SWATCH = 36;
+const { swatch } = calls.settings;
 const ORIGINAL_OPAL = "linear-gradient(135deg, #2FB5AD, #9B4DD6 50%, #F07B3F)";
 
 interface Layout {
@@ -35,7 +35,7 @@ export const PersonaColors = ({
 }) => {
   const light = useColorScheme() === "light";
   const inner = width - 2 * metrics.rowInset;
-  const size = Math.min(MAX_SWATCH, Math.floor((inner - MIN_GAP * (SLOTS - 1)) / SLOTS));
+  const size = Math.min(swatch.size, Math.floor((inner - MIN_GAP * (SLOTS - 1)) / SLOTS));
   const gap = (inner - SLOTS * size) / (SLOTS - 1);
   const layout = { width, size, gap };
 
@@ -135,7 +135,7 @@ const SwatchRow = ({
   <Row
     alignment="center"
     spacing={gap}
-    style={{ width, height: metrics.row, paddingHorizontal: metrics.rowInset }}
+    style={{ width, height: swatch.row, paddingHorizontal: metrics.rowInset }}
   >
     <RNHostView matchContents>
       <View
@@ -163,46 +163,38 @@ const Swatch = ({
   selected: boolean;
   onPress: () => void;
   layout: Layout;
-}) => {
-  const inner = size - 10;
-
-  return (
-    <Pressable
-      accessibilityRole="radio"
-      accessibilityLabel={label}
-      accessibilityState={{ selected }}
-      onPress={onPress}
-      hitSlop={gap / 2}
-      style={{
-        ...circle(size),
-        borderWidth: 2,
-        borderColor: selected ? theme.text : "transparent",
-        alignItems: "center",
-        justifyContent: "center",
-      }}
-    >
+}) => (
+  <Pressable
+    accessibilityRole="radio"
+    accessibilityLabel={label}
+    accessibilityState={{ selected }}
+    onPress={onPress}
+    hitSlop={gap / 2}
+    style={({ pressed }) => ({
+      ...circle(size),
+      borderWidth: hairline,
+      borderColor: theme.hair,
+      backgroundColor: color,
+      experimental_backgroundImage: (color ?? "") === "" ? ORIGINAL_OPAL : undefined,
+      transform: [{ scale: pressed ? swatch.pressed : 1 }],
+    })}
+  >
+    {selected && (
       <View
+        pointerEvents="none"
         style={{
-          ...circle(inner),
-          backgroundColor: color,
-          experimental_backgroundImage: (color ?? "") === "" ? ORIGINAL_OPAL : undefined,
+          ...circle(size + 2 * swatch.off),
+          position: "absolute",
+          left: -swatch.off - hairline,
+          top: -swatch.off - hairline,
+          borderWidth: swatch.ring,
+          borderColor: theme.secondary,
         }}
       />
-    </Pressable>
-  );
-};
+    )}
+  </Pressable>
+);
 
-const SkeletonSwatch = ({ size }: { size: number }) => {
-  const inner = size - 10;
-
-  return (
-    <View style={{ width: size, height: size, alignItems: "center", justifyContent: "center" }}>
-      <View
-        style={{
-          ...circle(inner),
-          backgroundColor: theme.skeleton,
-        }}
-      />
-    </View>
-  );
-};
+const SkeletonSwatch = ({ size }: { size: number }) => (
+  <View style={{ ...circle(size), backgroundColor: theme.selected }} />
+);

@@ -1,0 +1,35 @@
+# scripts/duo tap <ref> scripts/duo-drawer-taps: the task drawer over invented channels
+# (scripts/duo-channels.json). It opens from a link, and closes by Close, a drag down its header, or a
+# tap on the scrim; a thread's capsule opens its own.
+launch hexvoice:///tasks?drawer=ch_trip
+shoot drawer
+mark drawer-head
+tap drawer-activity
+shoot activity
+still drawer-head
+tap drawer-close
+wait 1
+absent task-drawer
+shoot closed
+open hexvoice:///tasks?drawer=ch_garden
+wait 1
+shoot working
+swipe-down drawer-head
+wait 1
+absent task-drawer
+open hexvoice:///tasks?drawer=ch_sync
+wait 1
+shoot failed
+tap-at 40 20
+wait 1
+absent task-drawer
+shoot closed-again
+launch hexvoice:///tasks?task=hs_garden
+wait 3
+tap thread-header
+wait 1
+mark drawer-head
+shoot from-thread
+tap drawer-close
+wait 1
+absent task-drawer

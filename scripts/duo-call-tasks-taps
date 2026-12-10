@@ -1,14 +1,15 @@
-# On chex, the agent line on the demo call (a pretend call) opens Tasks at its agent's steps, and the toolbar's
-# Tasks lists every agent, over invented answers: ANSWERS=scripts/duo-call-tasks.json HEX=kept scripts/duo tap <ref> scripts/duo-call-tasks-taps
+# On chex, the agent line on the demo call (a pretend call) opens the Tasks tab at its agent's steps,
+# and Tasks lists every agent, over invented answers: ANSWERS=scripts/duo-call-tasks.json HEX=kept scripts/duo tap <ref> scripts/duo-call-tasks-taps
 launch hexvoice:///?demo=call
 wait 4
 shoot call
 tap Reading the layout notes
 wait 2
 shoot steps-on-call
-tap tasks-button
-wait 3
-tap tasks-button
+selected tasks-tab
+tap calls-tab
+wait 2
+tap tasks-tab
 wait 2
 shoot tasks-on-call
 tap Checking the transcript beside Tasks

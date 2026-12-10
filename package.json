@@ -17,7 +17,7 @@
     "voice-previews": "tsx scripts/voice-previews.mts",
     "format": "oxfmt",
     "format:check": "oxfmt --check",
-    "check": "npm run typecheck && npm run lint && npm test && python3 -m unittest discover -s scripts/tests && npm run format:check",
+    "check": "bash -c 'd=$(mktemp -d); trap \"rm -rf $d\" EXIT; cmds=(\"npm run typecheck\" \"npm run lint\" \"npm test\" \"python3 -m unittest discover -s scripts/tests\" \"npm run format:check\"); pids=(); for i in \"${!cmds[@]}\"; do bash -c \"${cmds[$i]}\" >\"$d/$i\" 2>&1 & pids+=($!); done; rc=0; for i in \"${!pids[@]}\"; do wait \"${pids[$i]}\" || rc=1; cat \"$d/$i\"; done; exit $rc'",
     "postinstall": "patch-package",
     "activity-orbs": "tsx scripts/activity-orbs.mts",
     "lint": "oxlint"

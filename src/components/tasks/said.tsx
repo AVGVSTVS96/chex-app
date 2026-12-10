@@ -193,7 +193,7 @@ const Mine = ({ text, media, dim = false }: { text: string; media: Shown[]; dim?
 const isPicture = (one: Shown): one is Shared & { shape: number } =>
   "id" in one && one.shape !== undefined;
 
-const Media = ({
+export const Media = ({
   media,
   size,
   side = "end",

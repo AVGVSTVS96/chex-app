@@ -1,48 +1,49 @@
-# Opens and closes Calls by its button, an edge swipe and Tasks, from settings goes to Tasks, and on a call opens Calls beside it,
-# checking only one of Calls, Tasks and settings is lit:
-# scripts/duo tap <ref> scripts/duo-calls-taps
+# Opens call history by its button and an edge swipe and closes it by its scrim, keeps Calls as it
+# was across the tabs, opens settings as a page that leaves the tab bar in reach and Back closes, and
+# on a call (a pretend one) swaps the call for its transcript with the call bar: scripts/duo tap <ref> scripts/duo-calls-taps
 launch hexvoice:///
-wait 3
 tap calls-button
-shoot calls-by-button
-selected calls-button
-tap calls-button
-shoot closed-by-button
-unselected calls-button
+shoot history-by-button
+tap calls-scrim
+absent calls-sheet
+shoot closed-by-scrim
 swipe-back calls-edge
-shoot calls-by-edge
-selected calls-button
-tap calls-button
-shoot closed-after-edge
-unselected calls-button
-tap calls-button
-tap tasks-button
+shoot history-by-edge
+tap calls-scrim
+absent calls-sheet
+# Tasks is a tab: Calls is as it was left when he comes back to it.
+mark calls-button
+tap tasks-tab
 shoot tasks-over-calls
-selected tasks-button
-unselected calls-button
-tap calls-button
-shoot calls-over-tasks
-selected calls-button
-unselected tasks-button
-tap calls-button
-shoot closed-after-tasks
-unselected calls-button
-unselected tasks-button
-# From settings, the column's Tasks button still answers: Tasks shows and settings goes.
+selected tasks-tab
+tap calls-tab
+shoot calls-kept
+selected calls-tab
+still calls-button
+# Settings is a page over Calls, not a sheet: the Tasks tab still answers, and Back closes it.
 tap voice-settings-button
-wait 1
 shoot settings-open
-tap tasks-button
-wait 1
+tap tasks-tab
 shoot tasks-from-settings
-selected tasks-button
-unselected voice-settings-button
-tap tasks-button
-# On a call, Calls leaves the call in view: a peek of it, or the call beside it.
+selected tasks-tab
+tap calls-tab
+tap voice-row
+shoot settings-voice
+tap back
+wait 0.3
+tap back
+shoot settings-closed
+still calls-button
+# On a call the cover shows one page: Transcript swaps the call for its words, with the call kept in
+# a bar, and the bar goes back. Open, the words have their own page and there's no Transcript button.
 launch hexvoice:///?demo=call
-wait 3
+shoot call-live
 tap calls-button
-wait 1
-shoot calls-on-call
-selected calls-button
-tap calls-button
+shoot history-on-call
+tap calls-scrim
+absent calls-sheet
+cover: tap transcript-button
+cover: shoot transcript-on-call
+cover: tap call-bar-back
+cover: shoot back-on-call
+open: absent transcript-button

@@ -52,3 +52,33 @@ export const isOpalPalette = (value: unknown): value is OpalPalette =>
 
 export const opalPaletteInput = (palette: OpalPalette) =>
   palette === "original" ? undefined : Number(palette);
+
+const SKY = PERSONA_COLORS[6].id;
+const LILAC = PERSONA_COLORS[7].id;
+
+// WHY: the light around an orb is its own color; Mana and Opal keep theirs whatever tint is picked.
+export const personaAura = (variant: PersonaVariant, color: string, palette: OpalPalette) => {
+  if (variant === "mana") {
+    return SKY;
+  }
+
+  if (variant === "opal") {
+    return OPAL_PALETTES.find(({ id }) => id === palette)?.swatch ?? LILAC;
+  }
+
+  return color;
+};
+
+export const quieted = (color: string, look: { saturation: number; brightness: number }) => {
+  const channels = [1, 3, 5].map((at) => Number.parseInt(color.slice(at, at + 2), 16));
+  const most = Math.max(...channels);
+
+  return `#${channels
+    .map((channel) =>
+      Math.round(look.brightness * (most - look.saturation * (most - channel)))
+        .toString(16)
+        .padStart(2, "0"),
+    )
+    .join("")
+    .toUpperCase()}`;
+};

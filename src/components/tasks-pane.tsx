@@ -7,9 +7,9 @@ import Animated from "react-native-reanimated";
 import type { AnimatedStyle } from "react-native-reanimated";
 import { scheduleOnRN } from "react-native-worklets";
 
+import { HexTasks, TasksView } from "@/archive/hex/tasks";
+import type { TasksProps } from "@/archive/hex/tasks";
 import { pagedRoom, shapeOf, usePages } from "@/components/tasks/pages";
-import { Tasks, TasksView } from "@/components/tasks/tasks-view";
-import type { TasksProps } from "@/components/tasks/tasks-view";
 import type { Page } from "@/screens/layout";
 import { logPose } from "@/screens/pose-log";
 import { theme } from "@/theme";
@@ -88,7 +88,7 @@ export const TasksPage = ({
             clipped(),
           ]}
         >
-          <Tasks {...view} pages={pages} room={room} />
+          <HexTasks {...view} pages={pages} room={room} />
         </ZStack>
       </Host>
       <GestureDetector gesture={swipe}>

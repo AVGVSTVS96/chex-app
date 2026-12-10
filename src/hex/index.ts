@@ -6,6 +6,7 @@ import * as z from "zod/mini";
 
 import { createHex } from "./api";
 import { createClient } from "./client";
+import { createPendingTracker, isStandIn, startPeekBridge } from "./peek";
 import { SERVERS, chosen, offered, savedIn, switchIn } from "./server";
 
 const picked = new File(Paths.document, "server");
@@ -18,9 +19,12 @@ export const switchServer = async (id: string) => {
   await switchIn(picked, id, reloadAppAsync);
 };
 
+const pending = createPendingTracker();
+
 export const hex = createHex(
   createClient({
     fetch,
+    onPending: pending.track,
     sendFile: async (url, { uri, type }, { headers, signal }) => {
       const { status, body } = await new File(uri).upload(url, {
         uploadType: UploadType.BINARY_CONTENT,
@@ -55,3 +59,19 @@ export const installLink = {
   watch: async (after: number | undefined, signal: AbortSignal) =>
     await updates.request("/install/latest.json", LinkBuild, { after, signal }),
 };
+
+export const isStandInServer = isStandIn(server.url, server.token);
+
+export const connectPeek = (onGo: (cmd: { href: string; remount: boolean }) => Promise<void>) =>
+  startPeekBridge({
+    url: server.url,
+    token: server.token,
+    fetch,
+    reload: async () => {
+      await reloadAppAsync("duo peek");
+    },
+    waitSettled: pending.waitSettled,
+    onGo,
+  });
+
+export const nextPaint = pending.frame;

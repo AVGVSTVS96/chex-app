@@ -44,16 +44,23 @@ final class DuoTests: XCTestCase {
     private var hasBegun = false
     private var filming = false
     private var firstLaunch = true
+    private var keepTrees = false
 
     override func setUp() {
         // scripts/duo acts on each line as it's printed, so none may wait in a buffer.
         setvbuf(stdout, nil, _IONBF, 0)
         continueAfterFailure = ProcessInfo.processInfo.environment["DUO_FAST_FAIL"] != "1"
         filming = ProcessInfo.processInfo.environment["DUO_VIDEO"] == "1"
+        keepTrees = ProcessInfo.processInfo.environment["DUO_KEEP_TREES"] == "1"
+        if ProcessInfo.processInfo.environment["DUO_WARM_INSTALL"] == "1" {
+            firstLaunch = false
+        }
     }
 
     override func tearDown() {
-        keepTree(nil)
+        if keepTrees || testRun?.hasSucceeded == false {
+            keepTree(nil)
+        }
     }
 
     private func keepTree(_ name: String?) {
@@ -110,7 +117,7 @@ final class DuoTests: XCTestCase {
             if command != "begin" { print("duo-line \(line)") }
             switch command {
             case "begin":
-                if hasBegun { keepTree(nil) }
+                if hasBegun && keepTrees { keepTree(nil) }
                 hasBegun = true
                 let parts = argument.split(separator: " ").map(String.init)
                 currentPose = parts.count > 0 ? parts[0] : ""
@@ -221,7 +228,7 @@ final class DuoTests: XCTestCase {
                     print("duo-frame no system alert with \(argument)")
                 }
             case "absent":
-                XCTAssertFalse(app.descendants(matching: .any)[argument].exists, "\(argument) is there")
+                XCTAssertTrue(waitUntil(timeout: 3, interval: 100_000) { !app.descendants(matching: .any)[argument].exists }, "\(argument) is there")
             case "frame": element(argument).map { print("duo-frame \(argument) \($0.frame)") }
             case "wait":
                 usleep(UInt32((Double(argument) ?? 1) * 1_000_000))
@@ -295,6 +302,7 @@ final class DuoTests: XCTestCase {
         let matches = app.descendants(matching: .any).matching(predicate(for: query))
         var foundTree: XCUIElementSnapshot?
         let found = waitUntil(timeout: 10, interval: 150_000) {
+            guard matches.firstMatch.exists else { return false }
             if let tree = try? app.snapshot() {
                 if !matching(query, in: tree).isEmpty {
                     foundTree = tree
@@ -302,7 +310,7 @@ final class DuoTests: XCTestCase {
                 }
                 return false
             }
-            return matches.firstMatch.exists
+            return true
         }
         guard found else {
             XCTFail("nothing matches \(query), so its line was skipped")
@@ -315,6 +323,12 @@ final class DuoTests: XCTestCase {
         // "Working" means the tab "Working 5" before a row that reads "Working: Telegram…".
         let named = onScreen.filter { $0.element.identifier == query || $0.element.label == query || $0.element.label.hasPrefix(query + " ") }
         let pick = (named.isEmpty ? onScreen : named).first { screen.contains($0.element.frame) } ?? onScreen.first
+        // An element found by its id is asked for by that id: among everything whose label merely holds
+        // the query ("Nightly backup" holds "back"), the query's order isn't the snapshot's.
+        if let pick, pick.element.identifier == query {
+            let before = matching(query, in: tree)[..<pick.offset].filter { $0.identifier == query }.count
+            return app.descendants(matching: .any).matching(identifier: query).element(boundBy: before)
+        }
         return pick.map { matches.element(boundBy: $0.offset) } ?? matches.firstMatch
     }
 

@@ -10,7 +10,7 @@ import type { Pose } from "../modules/pose";
 import { pagedRoom, shapeOf } from "../src/components/tasks/pages";
 import { screenLayout } from "../src/screens/layout";
 import type { Layout } from "../src/screens/layout";
-import { roomOf } from "../src/screens/window";
+import { pillOf, roomOf } from "../src/screens/window";
 import type { Insets, Room, Size } from "../src/screens/window";
 import { metrics } from "../src/ui/tokens";
 
@@ -25,7 +25,7 @@ const files = (dir: string): string[] =>
     return /\.tsx?$/u.test(entry.name) ? [at] : [];
   });
 
-test("only the window module reads the device’s pose; the call screen mounts it and the check reports it", () => {
+test("only the window module reads the device’s pose; the call screen and the window's room mount it and the check reports it", () => {
   const readers = files("src").filter((file) =>
     /from ["'](?:\.\.\/)+modules\/pose["']/u.test(readFileSync(file, "utf-8")),
   );
@@ -33,6 +33,7 @@ test("only the window module reads the device’s pose; the call screen mounts i
   assert.deepEqual(readers.toSorted(), [
     "src/call/call-screen.tsx",
     "src/call/pose-report.tsx",
+    "src/screens/window-room.tsx",
     "src/screens/window.ts",
   ]);
   const screen = readFileSync("src/call/call-screen.tsx", "utf-8");
@@ -40,6 +41,36 @@ test("only the window module reads the device’s pose; the call screen mounts i
     [...screen.matchAll(/\bpose\.\w+/gu)].map(([read]) => read),
     [],
     "the call screen hands the pose to roomOf and reads none of it itself",
+  );
+});
+
+test("Back rides the pill iOS draws for the tab bar in the Duo’s side column", () => {
+  const column = { top: 0, right: 84, bottom: 34, left: 0 };
+
+  const pillIn = (size: Size, occlusions: Pose["occlusions"]) =>
+    pillOf(roomOf({ regular: false, bar: "right", occlusions }, size, column));
+
+  const pill = { width: 48, height: 162 };
+
+  assert.deepEqual(
+    pillIn({ width: 466, height: 678 }, [{ x: 382, y: 0, width: 84, height: 170 }]),
+    { ...pill, x: 394, y: 492 },
+    "shut upright, at the column’s foot",
+  );
+  assert.deepEqual(
+    pillIn({ width: 951, height: 669 }, [{ x: 867, y: 0, width: 84, height: 120 }]),
+    { ...pill, x: 879, y: 483 },
+    "open upright, at the column’s foot",
+  );
+  assert.deepEqual(
+    pillIn({ width: 678, height: 466 }, [{ x: 594, y: 384, width: 84, height: 82 }]),
+    { ...pill, x: 606, y: 222 },
+    "shut on its side, on top of the status items",
+  );
+  assert.equal(
+    pillOf(roomOf({ regular: true }, { width: 669, height: 951 }, { ...column, right: 0 })),
+    undefined,
+    "open on its side there is no column",
   );
 });
 
@@ -140,8 +171,8 @@ test("an animated style styles only views that mount with the component making i
 });
 
 test("Tasks’ rows and pages never take a width from JS", () => {
-  const found = files("src/components/tasks")
-    .filter((file) => file.endsWith(".tsx") && !file.endsWith("tasks-view.tsx"))
+  const found = [...files("src/components/tasks"), ...files("src/archive/hex")]
+    .filter((file) => file.endsWith(".tsx") && !file.endsWith("archive/hex/tasks.tsx"))
     .flatMap((file) => {
       const { lineOf, program, text } = parse(file);
       const say = ({ start, end }: Span) => text.slice(start, end);

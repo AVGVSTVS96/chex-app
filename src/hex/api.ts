@@ -4,6 +4,8 @@ import { AgentActivity } from "../live/agents";
 import { AskList, Check, Sent, Words } from "../live/asks";
 import type { AskId } from "../live/asks";
 import { CallId, CallList, CallRecord } from "../live/calls";
+import { ChannelDetail, ChannelList, Made } from "../live/channels";
+import type { ChannelId } from "../live/channels";
 import { Shared } from "../live/media";
 import type { MediaId, Picked } from "../live/media";
 import { Talk } from "../live/talk";
@@ -21,6 +23,8 @@ const Opened = z.object({
 
 const enc = encodeURIComponent;
 
+type Making = { name: string } | { prompt: string; key: string; name?: string };
+
 export const createHex = ({ request, send, source, upload }: Client) => {
   const media = {
     upload: async (picked: Picked) => await upload("/media", Shared, picked),
@@ -31,6 +35,12 @@ export const createHex = ({ request, send, source, upload }: Client) => {
     const shared = await Promise.all(picked.map(media.upload));
 
     return shared.length ? { media: shared.map((one) => one.id) } : {};
+  };
+
+  const madeBy = async (path: string, body?: Making | { name: string }) => {
+    const { channel } = await request(path, Made, { method: "POST", body });
+
+    return channel;
   };
 
   const session: SessionAPI = {
@@ -106,6 +116,35 @@ export const createHex = ({ request, send, source, upload }: Client) => {
       },
       stop: async (id: TaskId) => {
         await send(`/tasks/${enc(id)}/stop`);
+      },
+    },
+    channels: {
+      list: async (after?: number, signal?: AbortSignal) =>
+        await request("/channels", ChannelList, { after, signal }),
+      withArchived: async (after?: number, signal?: AbortSignal) =>
+        await request("/channels?include=archived", ChannelList, { after, signal }),
+      create: async (made: Making) => await madeBy("/channels", made),
+      rename: async (id: ChannelId, name: string) =>
+        await madeBy(`/channels/${enc(id)}/rename`, { name }),
+      close: async (id: ChannelId) => {
+        await send(`/channels/${enc(id)}/close`);
+      },
+      reopen: async (id: ChannelId) => await madeBy(`/channels/${enc(id)}/reopen`),
+      upload: (id: string) => source(`/uploads/${enc(id)}`),
+      get: async (id: ChannelId, after?: number, signal?: AbortSignal) =>
+        await request(`/channels/${enc(id)}`, ChannelDetail, { after, signal }),
+      chat: async (id: ChannelId, after?: number, signal?: AbortSignal) =>
+        await request(`/channels/${enc(id)}/chat`, Chat, { after, signal }),
+      send: async (id: ChannelId, text: string, key: string, picked: Picked[] = []) => {
+        await send(`/channels/${enc(id)}/chat`, {
+          body: { text, key, ...(await mediaOf(picked)) },
+        });
+      },
+      stop: async (id: ChannelId) => {
+        await send(`/channels/${enc(id)}/stop`);
+      },
+      answer: async (id: ChannelId, key: string, askId: string, choices: string[]) => {
+        await send(`/channels/${enc(id)}/answer`, { body: { key, askId, choices } });
       },
     },
     asks: {

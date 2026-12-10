@@ -16,6 +16,8 @@ export const Markdown = ({
   inline,
   lines,
   selectable,
+  gap = space[3],
+  hugs,
   modifiers,
 }: {
   children: string;
@@ -24,6 +26,8 @@ export const Markdown = ({
   inline?: boolean;
   lines?: number | undefined;
   selectable?: boolean;
+  gap?: number;
+  hugs?: boolean;
   modifiers?: ModifierConfig[];
 }) => {
   const tries = useFailures();
@@ -42,9 +46,10 @@ export const Markdown = ({
         inline={inline}
         lines={lines}
         selectable={selectable}
+        hugs={hugs}
         size={look.fontSize}
         leading={look.lineSpacing ?? 0}
-        gap={space[3]}
+        gap={gap}
         radius={radius.inner}
         color={theme[tone]}
         secondary={theme.secondary}
@@ -52,7 +57,7 @@ export const Markdown = ({
         surface={theme.surface}
         accent={theme.accent}
         progress={theme.progress}
-        ask={theme.ask}
+        ask={theme.needs}
         danger={theme.danger}
         onLink={(url) => {
           void tries.attempt(url, "Not opened", async () => {

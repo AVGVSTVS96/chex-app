@@ -215,6 +215,10 @@ const across = (width: number): Span => {
 };
 
 const band = (window: Size, insets: Insets, occlusions: Rect[]): Toolbar | undefined => {
+  if (insets.top === 0) {
+    return undefined;
+  }
+
   const status = occlusions.filter((area) => area.y + area.height / 2 < insets.top);
   const clear = widestClear(metrics.gutter, window.width - metrics.gutter, status);
 

@@ -1,16 +1,17 @@
 import type { Picked } from "./media";
 import type { Chat, ChatTurn, TaskId } from "./tasks";
 
-export interface Sending {
-  id: TaskId;
+export interface Sending<Id = TaskId> {
+  id: Id;
   key: string;
   text: string;
   media: Picked[];
   total: number;
+  answers?: { ask: string; choices: string[] };
   failed?: { why: string; again: boolean };
 }
 
-export const arrived = (chat: Chat, sent: Sending) =>
+export const arrived = <Id>(chat: Chat, sent: Omit<Sending<Id>, "id">) =>
   chat.waiting.some(({ key }) => key.endsWith(`:${sent.key}`)) ||
   chat.turns
     .slice(Math.max(0, sent.total - (chat.total - chat.turns.length)))

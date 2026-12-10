@@ -37,7 +37,8 @@ enum Shape: String {
 // Tasks' pages, laid out from the width SwiftUI gives them, so a resize lands with them in the
 // frame it happens. One at a time, the deepest level fills the width and the ones before it wait
 // behind. Two side by side, the deepest takes the second page and the one before it the first;
-// deeper ones wait off the leading edge, shallower ones off the trailing edge. In columns the first
+// deeper ones wait off the leading edge, shallower ones off the trailing edge, and a level with
+// nothing beside it takes both pages. In columns the first
 // level keeps a column of its own and the rest go one at a time beside it. Pages that leave fade,
 // under whatever animation the change came with, each as one layer: a glass button fading on its
 // own fades where it stands instead of leaving with its page.
@@ -121,6 +122,7 @@ struct PagesView: ExpoSwiftUI.View {
     let at = levels.firstIndex(of: level)
     let front = levels.count - 1
     let room = (x: CGFloat(0), width: width)
+    if levels.count == 1, at == front { return Spot(x: 0, width: width, shown: true, room: room) }
     if at == front { return Spot(x: seam, width: width - seam, shown: true, room: room) }
     if at == front - 1 { return Spot(x: 0, width: seam, shown: true, room: room) }
     return at == nil

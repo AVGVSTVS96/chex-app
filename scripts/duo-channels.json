@@ -1,0 +1,1385 @@
+{
+  "/channels": {
+    "version": 1,
+    "channels": [
+      {
+        "id": "ch_general",
+        "name": "General",
+        "kind": "general",
+        "session": "hs_general",
+        "status": null,
+        "archived": false,
+        "updatedAt": "2026-12-08T06:30:00.000Z",
+        "bindings": [
+          {
+            "threadKey": "telegram:-1001:1",
+            "platform": "telegram",
+            "ref": {
+              "_tag": "Telegram",
+              "chat": -1001
+            },
+            "link": "https://t.me/c/1/1",
+            "primary": true
+          }
+        ],
+        "live": {
+          "state": "idle",
+          "running": false,
+          "line": "Morning. Nothing needs you; the garden plan is still running.",
+          "at": "2026-12-08T06:30:00.000Z",
+          "since": "2026-12-08T06:30:00.000Z",
+          "agents": {
+            "working": 0,
+            "total": 0
+          }
+        }
+      },
+      {
+        "id": "ch_lamp",
+        "name": "Porch lamp",
+        "kind": "channel",
+        "session": "hs_lamp",
+        "status": null,
+        "archived": false,
+        "updatedAt": "2026-12-08T08:00:00.000Z",
+        "bindings": [
+          {
+            "threadKey": "telegram:-1001:2",
+            "platform": "telegram",
+            "ref": {
+              "_tag": "Telegram",
+              "chat": -1001,
+              "topic": 2
+            },
+            "link": "https://t.me/c/1/2",
+            "primary": true
+          }
+        ],
+        "live": {
+          "state": "needs",
+          "running": false,
+          "line": "Pick a **warm** or *cool* bulb for the [porch](https://example.com/lamp)?",
+          "at": "2026-12-08T08:00:00.000Z",
+          "since": "2026-12-08T08:00:00.000Z",
+          "agents": {
+            "working": 0,
+            "total": 1
+          }
+        }
+      },
+      {
+        "id": "ch_garden",
+        "name": "Garden plan",
+        "kind": "channel",
+        "session": "hs_garden",
+        "status": null,
+        "archived": false,
+        "updatedAt": "2026-12-08T08:44:00.000Z",
+        "bindings": [
+          {
+            "threadKey": "telegram:-1001:3",
+            "platform": "telegram",
+            "ref": {
+              "_tag": "Telegram",
+              "chat": -1001,
+              "topic": 3
+            },
+            "link": "https://t.me/c/1/3",
+            "primary": true
+          }
+        ],
+        "live": {
+          "state": "working",
+          "running": true,
+          "line": "Laying out the beds: `tomatoes` by the fence, **herbs** near the door, and the rest along the path",
+          "at": "2026-12-08T08:44:00.000Z",
+          "since": "2026-12-08T08:40:00.000Z",
+          "agents": {
+            "working": 2,
+            "total": 2
+          },
+          "doing": "Laying out the beds",
+          "progress": {
+            "done": 1,
+            "total": 3
+          }
+        }
+      },
+      {
+        "id": "ch_trip",
+        "name": "Weekend trip",
+        "kind": "channel",
+        "session": "hs_trip",
+        "status": null,
+        "archived": false,
+        "updatedAt": "2026-12-08T07:09:00.000Z",
+        "bindings": [
+          {
+            "threadKey": "telegram:-1001:4",
+            "platform": "telegram",
+            "ref": {
+              "_tag": "Telegram",
+              "chat": -1001,
+              "topic": 4
+            },
+            "link": "https://t.me/c/1/4",
+            "primary": true
+          }
+        ],
+        "live": {
+          "state": "idle",
+          "running": false,
+          "line": "Booked Pine Hollow for **Friday and Saturday** night. The [map](https://example.com/map) and packing list are ready.",
+          "at": "2026-12-08T07:09:00.000Z",
+          "since": "2026-12-08T07:09:00.000Z",
+          "agents": {
+            "working": 0,
+            "total": 1
+          }
+        }
+      },
+      {
+        "id": "ch_backup",
+        "name": "Nightly backup",
+        "kind": "channel",
+        "session": "hs_backup",
+        "status": null,
+        "archived": false,
+        "updatedAt": "2026-12-08T02:14:00.000Z",
+        "bindings": [
+          {
+            "threadKey": "telegram:-1001:5",
+            "platform": "telegram",
+            "ref": {
+              "_tag": "Telegram",
+              "chat": -1001,
+              "topic": 5
+            },
+            "link": "https://t.me/c/1/5",
+            "primary": true
+          }
+        ],
+        "live": {
+          "state": "idle",
+          "running": false,
+          "line": "The NAS refused the login three times. Nothing was copied.",
+          "at": "2026-12-08T02:14:00.000Z",
+          "since": "2026-12-08T02:10:00.000Z",
+          "agents": {
+            "working": 0,
+            "total": 0
+          },
+          "failed": true
+        }
+      },
+      {
+        "id": "ch_crash",
+        "name": "Crash on launch",
+        "kind": "channel",
+        "session": "hs_crash",
+        "status": "Bisecting 2.2.4",
+        "archived": false,
+        "updatedAt": "2026-12-08T08:20:00.000Z",
+        "bindings": [
+          {
+            "threadKey": "telegram:-1001:6",
+            "platform": "telegram",
+            "ref": {
+              "_tag": "Telegram",
+              "chat": -1001,
+              "topic": 6
+            },
+            "link": "https://t.me/c/1/6",
+            "primary": true
+          }
+        ],
+        "live": {
+          "state": "idle",
+          "running": false,
+          "line": "Grouping 212 crash logs by stack",
+          "at": "2026-12-08T08:20:00.000Z",
+          "since": "2026-12-08T08:02:00.000Z",
+          "agents": {
+            "working": 0,
+            "total": 1
+          },
+          "cut": true
+        }
+      }
+    ]
+  },
+  "/channels?include=archived": {
+    "version": 1,
+    "channels": [
+      {
+        "id": "ch_general",
+        "name": "General",
+        "kind": "general",
+        "session": "hs_general",
+        "status": null,
+        "archived": false,
+        "updatedAt": "2026-12-08T06:30:00.000Z",
+        "bindings": [
+          {
+            "threadKey": "telegram:-1001:1",
+            "platform": "telegram",
+            "ref": {
+              "_tag": "Telegram",
+              "chat": -1001
+            },
+            "link": "https://t.me/c/1/1",
+            "primary": true
+          }
+        ],
+        "live": {
+          "state": "idle",
+          "running": false,
+          "line": "Morning. Nothing needs you; the garden plan is still running.",
+          "at": "2026-12-08T06:30:00.000Z",
+          "since": "2026-12-08T06:30:00.000Z",
+          "agents": {
+            "working": 0,
+            "total": 0
+          }
+        }
+      },
+      {
+        "id": "ch_lamp",
+        "name": "Porch lamp",
+        "kind": "channel",
+        "session": "hs_lamp",
+        "status": null,
+        "archived": false,
+        "updatedAt": "2026-12-08T08:00:00.000Z",
+        "bindings": [
+          {
+            "threadKey": "telegram:-1001:2",
+            "platform": "telegram",
+            "ref": {
+              "_tag": "Telegram",
+              "chat": -1001,
+              "topic": 2
+            },
+            "link": "https://t.me/c/1/2",
+            "primary": true
+          }
+        ],
+        "live": {
+          "state": "needs",
+          "running": false,
+          "line": "Pick a **warm** or *cool* bulb for the [porch](https://example.com/lamp)?",
+          "at": "2026-12-08T08:00:00.000Z",
+          "since": "2026-12-08T08:00:00.000Z",
+          "agents": {
+            "working": 0,
+            "total": 1
+          }
+        }
+      },
+      {
+        "id": "ch_garden",
+        "name": "Garden plan",
+        "kind": "channel",
+        "session": "hs_garden",
+        "status": null,
+        "archived": false,
+        "updatedAt": "2026-12-08T08:44:00.000Z",
+        "bindings": [
+          {
+            "threadKey": "telegram:-1001:3",
+            "platform": "telegram",
+            "ref": {
+              "_tag": "Telegram",
+              "chat": -1001,
+              "topic": 3
+            },
+            "link": "https://t.me/c/1/3",
+            "primary": true
+          }
+        ],
+        "live": {
+          "state": "working",
+          "running": true,
+          "line": "Laying out the beds: `tomatoes` by the fence, **herbs** near the door, and the rest along the path",
+          "at": "2026-12-08T08:44:00.000Z",
+          "since": "2026-12-08T08:40:00.000Z",
+          "agents": {
+            "working": 2,
+            "total": 2
+          },
+          "doing": "Laying out the beds",
+          "progress": {
+            "done": 1,
+            "total": 3
+          }
+        }
+      },
+      {
+        "id": "ch_trip",
+        "name": "Weekend trip",
+        "kind": "channel",
+        "session": "hs_trip",
+        "status": null,
+        "archived": false,
+        "updatedAt": "2026-12-08T07:09:00.000Z",
+        "bindings": [
+          {
+            "threadKey": "telegram:-1001:4",
+            "platform": "telegram",
+            "ref": {
+              "_tag": "Telegram",
+              "chat": -1001,
+              "topic": 4
+            },
+            "link": "https://t.me/c/1/4",
+            "primary": true
+          }
+        ],
+        "live": {
+          "state": "idle",
+          "running": false,
+          "line": "Booked Pine Hollow for **Friday and Saturday** night. The [map](https://example.com/map) and packing list are ready.",
+          "at": "2026-12-08T07:09:00.000Z",
+          "since": "2026-12-08T07:09:00.000Z",
+          "agents": {
+            "working": 0,
+            "total": 1
+          }
+        }
+      },
+      {
+        "id": "ch_backup",
+        "name": "Nightly backup",
+        "kind": "channel",
+        "session": "hs_backup",
+        "status": null,
+        "archived": false,
+        "updatedAt": "2026-12-08T02:14:00.000Z",
+        "bindings": [
+          {
+            "threadKey": "telegram:-1001:5",
+            "platform": "telegram",
+            "ref": {
+              "_tag": "Telegram",
+              "chat": -1001,
+              "topic": 5
+            },
+            "link": "https://t.me/c/1/5",
+            "primary": true
+          }
+        ],
+        "live": {
+          "state": "idle",
+          "running": false,
+          "line": "The NAS refused the login three times. Nothing was copied.",
+          "at": "2026-12-08T02:14:00.000Z",
+          "since": "2026-12-08T02:10:00.000Z",
+          "agents": {
+            "working": 0,
+            "total": 0
+          },
+          "failed": true
+        }
+      },
+      {
+        "id": "ch_crash",
+        "name": "Crash on launch",
+        "kind": "channel",
+        "session": "hs_crash",
+        "status": "Bisecting 2.2.4",
+        "archived": false,
+        "updatedAt": "2026-12-08T08:20:00.000Z",
+        "bindings": [
+          {
+            "threadKey": "telegram:-1001:6",
+            "platform": "telegram",
+            "ref": {
+              "_tag": "Telegram",
+              "chat": -1001,
+              "topic": 6
+            },
+            "link": "https://t.me/c/1/6",
+            "primary": true
+          }
+        ],
+        "live": {
+          "state": "idle",
+          "running": false,
+          "line": "Grouping 212 crash logs by stack",
+          "at": "2026-12-08T08:20:00.000Z",
+          "since": "2026-12-08T08:02:00.000Z",
+          "agents": {
+            "working": 0,
+            "total": 1
+          },
+          "cut": true
+        }
+      },
+      {
+        "id": "ch_changelog",
+        "name": "Changelog for 2.3",
+        "kind": "channel",
+        "session": "hs_changelog",
+        "status": null,
+        "archived": true,
+        "updatedAt": "2026-12-05T16:00:00.000Z",
+        "bindings": [
+          {
+            "threadKey": "telegram:-1001:7",
+            "platform": "telegram",
+            "ref": {
+              "_tag": "Telegram",
+              "chat": -1001,
+              "topic": 7
+            },
+            "link": "https://t.me/c/1/7",
+            "primary": true
+          }
+        ],
+        "live": {
+          "state": "idle",
+          "running": false,
+          "line": "Published. 9 changes, 2 of them breaking.",
+          "at": "2026-12-05T16:00:00.000Z",
+          "since": "2026-12-05T15:40:00.000Z",
+          "agents": {
+            "working": 0,
+            "total": 0
+          }
+        }
+      }
+    ]
+  },
+  "/channels/ch_backup": {
+    "version": 1,
+    "channel": {
+      "id": "ch_backup",
+      "name": "Nightly backup",
+      "kind": "channel",
+      "session": "hs_backup",
+      "status": null,
+      "archived": false,
+      "updatedAt": "2026-12-08T02:14:00.000Z",
+      "bindings": [
+        {
+          "threadKey": "telegram:-1001:5",
+          "platform": "telegram",
+          "ref": {
+            "_tag": "Telegram",
+            "chat": -1001,
+            "topic": 5
+          },
+          "link": "https://t.me/c/1/5",
+          "primary": true
+        }
+      ],
+      "live": {
+        "state": "idle",
+        "running": false,
+        "line": "The NAS refused the login three times. Nothing was copied.",
+        "at": "2026-12-08T02:14:00.000Z",
+        "since": "2026-12-08T02:10:00.000Z",
+        "agents": {
+          "working": 0,
+          "total": 0
+        },
+        "failed": true
+      }
+    },
+    "steps": [
+      {
+        "id": "b2",
+        "at": "2026-12-08T02:14:00.000Z",
+        "kind": "run",
+        "text": "Copy the photos to the NAS",
+        "state": "failed",
+        "result": "rsync: login refused by nas.local (3 tries)"
+      },
+      {
+        "id": "b1",
+        "at": "2026-12-08T02:10:00.000Z",
+        "kind": "run",
+        "text": "Check the NAS is up",
+        "state": "done"
+      }
+    ],
+    "workers": [],
+    "files": []
+  },
+  "/channels/ch_backup/chat": {
+    "version": 1,
+    "sends": true,
+    "total": 1,
+    "turns": [
+      {
+        "from": "hex",
+        "text": "The NAS refused the login three times. Nothing was copied.",
+        "at": "2026-12-08T02:14:00.000Z"
+      }
+    ],
+    "waiting": []
+  },
+  "/channels/ch_changelog": {
+    "version": 1,
+    "channel": {
+      "id": "ch_changelog",
+      "name": "Changelog for 2.3",
+      "kind": "channel",
+      "session": "hs_changelog",
+      "status": null,
+      "archived": true,
+      "updatedAt": "2026-12-05T16:00:00.000Z",
+      "bindings": [
+        {
+          "threadKey": "telegram:-1001:7",
+          "platform": "telegram",
+          "ref": {
+            "_tag": "Telegram",
+            "chat": -1001,
+            "topic": 7
+          },
+          "link": "https://t.me/c/1/7",
+          "primary": true
+        }
+      ],
+      "live": {
+        "state": "idle",
+        "running": false,
+        "line": "Published. 9 changes, 2 of them breaking.",
+        "at": "2026-12-05T16:00:00.000Z",
+        "since": "2026-12-05T15:40:00.000Z",
+        "agents": {
+          "working": 0,
+          "total": 0
+        }
+      }
+    },
+    "steps": [],
+    "workers": [],
+    "files": [
+      {
+        "id": "up_changelog",
+        "name": "CHANGELOG-2.3.md",
+        "mimeType": "text/markdown",
+        "size": 4210
+      }
+    ]
+  },
+  "/channels/ch_changelog/chat": {
+    "version": 1,
+    "sends": true,
+    "total": 2,
+    "turns": [
+      {
+        "from": "me",
+        "text": "Write the changelog for 2.3.",
+        "at": "2026-12-05T15:40:00.000Z"
+      },
+      {
+        "from": "hex",
+        "text": "Published. 9 changes, 2 of them breaking.",
+        "at": "2026-12-05T16:00:00.000Z",
+        "files": [
+          {
+            "id": "up_changelog",
+            "name": "CHANGELOG-2.3.md",
+            "mimeType": "text/markdown",
+            "size": 4210
+          }
+        ]
+      }
+    ],
+    "waiting": []
+  },
+  "/channels/ch_crash": {
+    "version": 1,
+    "channel": {
+      "id": "ch_crash",
+      "name": "Crash on launch",
+      "kind": "channel",
+      "session": "hs_crash",
+      "status": "Bisecting 2.2.4",
+      "archived": false,
+      "updatedAt": "2026-12-08T08:20:00.000Z",
+      "bindings": [
+        {
+          "threadKey": "telegram:-1001:6",
+          "platform": "telegram",
+          "ref": {
+            "_tag": "Telegram",
+            "chat": -1001,
+            "topic": 6
+          },
+          "link": "https://t.me/c/1/6",
+          "primary": true
+        }
+      ],
+      "live": {
+        "state": "idle",
+        "running": false,
+        "line": "Grouping 212 crash logs by stack",
+        "at": "2026-12-08T08:20:00.000Z",
+        "since": "2026-12-08T08:02:00.000Z",
+        "agents": {
+          "working": 0,
+          "total": 1
+        },
+        "cut": true
+      }
+    },
+    "steps": [
+      {
+        "id": "c1",
+        "at": "2026-12-08T08:05:00.000Z",
+        "kind": "agent",
+        "text": "Group the crash logs",
+        "state": "done"
+      }
+    ],
+    "workers": [
+      {
+        "id": "a_logs",
+        "label": "Group the crash logs",
+        "state": "stopped",
+        "who": "general-purpose",
+        "model": "claude-opus-5-5",
+        "since": "2026-12-08T08:05:00.000Z",
+        "end": "2026-12-08T08:20:00.000Z",
+        "line": "Grouping 212 crash logs by stack",
+        "steps": [
+          {
+            "id": "l1",
+            "at": "2026-12-08T08:06:00.000Z",
+            "kind": "read",
+            "text": "Read 212 crash logs",
+            "state": "done"
+          }
+        ]
+      }
+    ],
+    "files": [],
+    "status": {
+      "summary": "Bisecting 2.2.4",
+      "at": "2026-12-08T08:20:00.000Z",
+      "steps": [
+        {
+          "title": "Group the crash logs",
+          "state": "in_progress",
+          "note": "212 logs"
+        },
+        {
+          "title": "Bisect 2.2.4",
+          "state": "pending"
+        }
+      ]
+    }
+  },
+  "/channels/ch_crash/chat": {
+    "version": 1,
+    "sends": true,
+    "total": 2,
+    "turns": [
+      {
+        "from": "me",
+        "text": "2.2.4 crashes on launch with Labs on. Can you find why?",
+        "at": "2026-12-08T08:02:00.000Z",
+        "via": {
+          "kind": "channel",
+          "id": "ch_general",
+          "name": "General",
+          "forwarded": true
+        }
+      },
+      {
+        "from": "hex",
+        "text": "On it. Grouping the crash logs first.",
+        "at": "2026-12-08T08:04:00.000Z"
+      }
+    ],
+    "waiting": []
+  },
+  "/channels/ch_garden": {
+    "version": 1,
+    "channel": {
+      "id": "ch_garden",
+      "name": "Garden plan",
+      "kind": "channel",
+      "session": "hs_garden",
+      "status": null,
+      "archived": false,
+      "updatedAt": "2026-12-08T08:44:00.000Z",
+      "bindings": [
+        {
+          "threadKey": "telegram:-1001:3",
+          "platform": "telegram",
+          "ref": {
+            "_tag": "Telegram",
+            "chat": -1001,
+            "topic": 3
+          },
+          "link": "https://t.me/c/1/3",
+          "primary": true
+        }
+      ],
+      "live": {
+        "state": "working",
+        "running": true,
+        "line": "Laying out the beds: `tomatoes` by the fence, **herbs** near the door, and the rest along the path",
+        "at": "2026-12-08T08:44:00.000Z",
+        "since": "2026-12-08T08:40:00.000Z",
+        "agents": {
+          "working": 2,
+          "total": 2
+        },
+        "doing": "Laying out the beds",
+        "progress": {
+          "done": 1,
+          "total": 3
+        }
+      }
+    },
+    "steps": [
+      {
+        "id": "g6",
+        "at": "2026-12-08T08:44:00.000Z",
+        "kind": "search",
+        "text": "Search the notes for bed sizes",
+        "state": "running"
+      },
+      {
+        "id": "a_seeds",
+        "at": "2026-12-08T08:43:00.000Z",
+        "kind": "agent",
+        "text": "Order seeds",
+        "state": "running"
+      },
+      {
+        "id": "a_beds",
+        "at": "2026-12-08T08:41:00.000Z",
+        "kind": "agent",
+        "text": "Measure the beds",
+        "state": "running"
+      },
+      {
+        "id": "g3",
+        "at": "2026-12-08T08:40:40.000Z",
+        "kind": "think",
+        "text": "Two things can run side by side: the bed sizes and the seed order."
+      },
+      {
+        "id": "g2",
+        "at": "2026-12-08T08:40:20.000Z",
+        "kind": "run",
+        "text": "List last year's beds",
+        "end": "2026-12-08T08:40:23.000Z",
+        "state": "done",
+        "result": "tomatoes 4x8\nherbs 2x4\nsquash 4x4"
+      },
+      {
+        "id": "g1",
+        "at": "2026-12-08T08:40:05.000Z",
+        "kind": "read",
+        "text": "Read notes/garden.md",
+        "end": "2026-12-08T08:40:06.000Z",
+        "state": "done"
+      }
+    ],
+    "workers": [
+      {
+        "id": "a_seeds",
+        "label": "Order seeds",
+        "who": "general-purpose",
+        "state": "working",
+        "since": "2026-12-08T08:43:00.000Z",
+        "line": "Comparing two seed shops",
+        "steps": [
+          {
+            "id": "s2",
+            "at": "2026-12-08T08:43:30.000Z",
+            "kind": "web",
+            "text": "Compare two seed shops",
+            "state": "running"
+          },
+          {
+            "id": "s1",
+            "at": "2026-12-08T08:43:05.000Z",
+            "kind": "search",
+            "text": "Search for heirloom tomato seeds",
+            "end": "2026-12-08T08:43:09.000Z",
+            "state": "done"
+          }
+        ],
+        "model": "claude-sonnet-5"
+      },
+      {
+        "id": "a_beds",
+        "label": "Measure the beds",
+        "who": "general-purpose",
+        "state": "working",
+        "since": "2026-12-08T08:41:00.000Z",
+        "line": "Reading the yard survey",
+        "steps": [
+          {
+            "id": "b2",
+            "at": "2026-12-08T08:42:00.000Z",
+            "kind": "read",
+            "text": "Read the yard survey",
+            "state": "running"
+          },
+          {
+            "id": "b1",
+            "at": "2026-12-08T08:41:10.000Z",
+            "kind": "read",
+            "text": "Read notes/garden.md",
+            "end": "2026-12-08T08:41:12.000Z",
+            "state": "done"
+          }
+        ],
+        "model": "claude-sonnet-5"
+      }
+    ],
+    "files": [],
+    "status": {
+      "summary": "Laying out the beds",
+      "at": "2026-12-08T08:44:00.000Z",
+      "steps": [
+        {
+          "title": "Measure the beds",
+          "state": "done"
+        },
+        {
+          "title": "Order seeds",
+          "state": "in_progress",
+          "note": "2 shops"
+        },
+        {
+          "title": "Draw the plan",
+          "state": "pending"
+        }
+      ]
+    }
+  },
+  "/channels/ch_garden/chat": {
+    "version": 1,
+    "sends": true,
+    "total": 2,
+    "turns": [
+      {
+        "from": "me",
+        "text": "Plan the garden for spring",
+        "at": "2026-12-08T08:39:55.000Z"
+      },
+      {
+        "from": "hex",
+        "text": "Laying out the beds: `tomatoes` by the fence, **herbs** near the door, and the rest along the path",
+        "at": "2026-12-08T08:40:30.000Z"
+      }
+    ],
+    "waiting": []
+  },
+  "/channels/ch_general": {
+    "version": 1,
+    "channel": {
+      "id": "ch_general",
+      "name": "General",
+      "kind": "general",
+      "session": "hs_general",
+      "status": null,
+      "archived": false,
+      "updatedAt": "2026-12-08T06:30:00.000Z",
+      "bindings": [
+        {
+          "threadKey": "telegram:-1001:1",
+          "platform": "telegram",
+          "ref": {
+            "_tag": "Telegram",
+            "chat": -1001
+          },
+          "link": "https://t.me/c/1/1",
+          "primary": true
+        }
+      ],
+      "live": {
+        "state": "idle",
+        "running": false,
+        "line": "Morning. Nothing needs you; the garden plan is still running.",
+        "at": "2026-12-08T06:30:00.000Z",
+        "since": "2026-12-08T06:30:00.000Z",
+        "agents": {
+          "working": 0,
+          "total": 0
+        }
+      }
+    },
+    "steps": [],
+    "workers": [],
+    "files": []
+  },
+  "/channels/ch_general/chat": {
+    "version": 1,
+    "sends": true,
+    "total": 8,
+    "turns": [
+      {
+        "from": "me",
+        "text": "Remind me to call the plumber on Friday.",
+        "at": "2026-12-07T18:21:00.000Z",
+        "via": {
+          "kind": "call",
+          "id": "call_dec7",
+          "name": "Call Dec 7, 6:19 PM",
+          "forwarded": true
+        }
+      },
+      {
+        "from": "me",
+        "text": "morning. what needs me?",
+        "at": "2026-12-08T06:29:00.000Z"
+      },
+      {
+        "from": "hex",
+        "text": "Morning. One thing needs your input, and one stopped overnight.",
+        "at": "2026-12-08T06:30:00.000Z"
+      },
+      {
+        "from": "hex",
+        "text": "[Porch lamp](chex://channel/ch_lamp) needs a bulb picked: **warm** or daylight?",
+        "at": "2026-12-08T06:30:20.000Z"
+      },
+      {
+        "from": "hex",
+        "text": "Last night's backup stopped. The NAS refused the login. [Nightly backup](chex://channel/ch_backup)",
+        "at": "2026-12-08T06:30:40.000Z"
+      },
+      {
+        "from": "me",
+        "text": "plan the garden for spring",
+        "at": "2026-12-08T08:39:55.000Z"
+      },
+      {
+        "from": "hex",
+        "text": "Started [the garden plan](chex://channel/ch_garden). Laying out the beds first.",
+        "at": "2026-12-08T08:40:30.000Z"
+      },
+      {
+        "from": "hex",
+        "text": "[Weekend trip](chex://channel/ch_trip) is booked and [Crash on launch](chex://channel/ch_crash) has a repro. [Old notes](chex://channel/ch_gone) were closed.",
+        "at": "2026-12-08T08:41:00.000Z"
+      }
+    ],
+    "waiting": []
+  },
+  "/channels/ch_lamp": {
+    "version": 1,
+    "channel": {
+      "id": "ch_lamp",
+      "name": "Porch lamp",
+      "kind": "channel",
+      "session": "hs_lamp",
+      "status": null,
+      "archived": false,
+      "updatedAt": "2026-12-08T08:00:00.000Z",
+      "bindings": [
+        {
+          "threadKey": "telegram:-1001:2",
+          "platform": "telegram",
+          "ref": {
+            "_tag": "Telegram",
+            "chat": -1001,
+            "topic": 2
+          },
+          "link": "https://t.me/c/1/2",
+          "primary": true
+        }
+      ],
+      "live": {
+        "state": "needs",
+        "running": false,
+        "line": "Pick a **warm** or *cool* bulb for the [porch](https://example.com/lamp)?",
+        "at": "2026-12-08T08:00:00.000Z",
+        "since": "2026-12-08T08:00:00.000Z",
+        "agents": {
+          "working": 0,
+          "total": 1
+        }
+      }
+    },
+    "steps": [
+      {
+        "id": "l3",
+        "at": "2026-12-08T07:58:30.000Z",
+        "kind": "tool",
+        "text": "chex: ask",
+        "end": "2026-12-08T07:58:31.000Z",
+        "state": "done"
+      },
+      {
+        "id": "l2",
+        "at": "2026-12-08T07:58:10.000Z",
+        "kind": "think",
+        "text": "Both bulbs fit the fixture. Warm is 2700K and dims; cool is 4000K and does not."
+      },
+      {
+        "id": "a_lamp",
+        "at": "2026-12-08T07:50:00.000Z",
+        "end": "2026-12-08T07:58:00.000Z",
+        "kind": "agent",
+        "text": "Compare bulbs",
+        "state": "done"
+      },
+      {
+        "id": "l1",
+        "at": "2026-12-08T07:49:40.000Z",
+        "kind": "read",
+        "text": "Read notes/porch.md",
+        "end": "2026-12-08T07:49:42.000Z",
+        "state": "done"
+      }
+    ],
+    "workers": [
+      {
+        "id": "a_lamp",
+        "label": "Compare bulbs",
+        "who": "general-purpose",
+        "state": "done",
+        "since": "2026-12-08T07:50:00.000Z",
+        "end": "2026-12-08T07:58:00.000Z",
+        "result": "**Warm** (2700K) dims and matches the hallway. *Cool* (4000K) is brighter but does not dim.",
+        "steps": [
+          {
+            "id": "la3",
+            "at": "2026-12-08T07:58:00.000Z",
+            "kind": "say",
+            "text": "**Warm** (2700K) dims and matches the hallway."
+          },
+          {
+            "id": "la2",
+            "at": "2026-12-08T07:53:00.000Z",
+            "kind": "web",
+            "text": "Open bulbs.example/compare",
+            "end": "2026-12-08T07:53:20.000Z",
+            "state": "done"
+          },
+          {
+            "id": "la1",
+            "at": "2026-12-08T07:50:10.000Z",
+            "kind": "read",
+            "text": "Read notes/porch.md",
+            "end": "2026-12-08T07:50:12.000Z",
+            "state": "done"
+          }
+        ]
+      }
+    ],
+    "files": [],
+    "ask": {
+      "id": "ask_lamp",
+      "question": "Warm or cool bulb for the porch?",
+      "options": ["Warm", "Cool"],
+      "multiple": false,
+      "pick": "Warm"
+    }
+  },
+  "/channels/ch_lamp/chat": {
+    "version": 1,
+    "sends": true,
+    "total": 1,
+    "turns": [
+      {
+        "from": "me",
+        "text": "The porch lamp is out again. What bulb should I get?",
+        "at": "2026-12-08T07:49:30.000Z"
+      }
+    ],
+    "waiting": []
+  },
+  "/channels/ch_trip": {
+    "version": 1,
+    "channel": {
+      "id": "ch_trip",
+      "name": "Weekend trip",
+      "kind": "channel",
+      "session": "hs_trip",
+      "status": null,
+      "archived": false,
+      "updatedAt": "2026-12-08T07:09:00.000Z",
+      "bindings": [
+        {
+          "threadKey": "telegram:-1001:4",
+          "platform": "telegram",
+          "ref": {
+            "_tag": "Telegram",
+            "chat": -1001,
+            "topic": 4
+          },
+          "link": "https://t.me/c/1/4",
+          "primary": true
+        }
+      ],
+      "live": {
+        "state": "idle",
+        "running": false,
+        "line": "Booked Pine Hollow for **Friday and Saturday** night. The [map](https://example.com/map) and packing list are ready.",
+        "at": "2026-12-08T07:09:00.000Z",
+        "since": "2026-12-08T07:09:00.000Z",
+        "agents": {
+          "working": 0,
+          "total": 1
+        }
+      }
+    },
+    "steps": [
+      {
+        "id": "t9",
+        "at": "2026-12-08T07:09:05.000Z",
+        "kind": "think",
+        "text": "Replied with the booking."
+      },
+      {
+        "id": "t8",
+        "at": "2026-12-08T07:09:00.000Z",
+        "kind": "say",
+        "text": "Booked Pine Hollow for **Friday and Saturday** night. The [map](https://example.com/map) and packing list are ready."
+      },
+      {
+        "id": "t7",
+        "at": "2026-12-08T07:08:30.000Z",
+        "kind": "web",
+        "text": "Open pinehollow.example/book",
+        "end": "2026-12-08T07:08:50.000Z",
+        "state": "done",
+        "result": "Confirmation PH-2291"
+      },
+      {
+        "id": "t6",
+        "at": "2026-12-08T07:07:40.000Z",
+        "kind": "edit",
+        "text": "Write notes/packing.md",
+        "end": "2026-12-08T07:07:44.000Z",
+        "state": "done"
+      },
+      {
+        "id": "t5",
+        "at": "2026-12-06T23:05:00.000Z",
+        "kind": "say",
+        "text": "Found three with a free **Saturday**: Pine Hollow, Birch Point and the Ridge cabin. Pine Hollow has the dock."
+      },
+      {
+        "id": "a_cabin",
+        "at": "2026-12-06T23:01:00.000Z",
+        "end": "2026-12-06T23:04:00.000Z",
+        "kind": "agent",
+        "text": "Find a cabin",
+        "state": "done"
+      },
+      {
+        "id": "t3",
+        "at": "2026-12-06T23:00:40.000Z",
+        "kind": "run",
+        "text": "Check the calendar for the weekend",
+        "end": "2026-12-06T23:00:52.000Z",
+        "state": "done",
+        "result": "Sat free\nSun free after 2"
+      },
+      {
+        "id": "t2",
+        "at": "2026-12-06T23:00:30.000Z",
+        "end": "2026-12-06T23:00:35.000Z",
+        "kind": "web",
+        "text": "Open lakecabins.example",
+        "state": "failed",
+        "result": "403 Forbidden"
+      },
+      {
+        "id": "t1",
+        "at": "2026-12-06T23:00:10.000Z",
+        "kind": "search",
+        "text": "Search the web for cabins near the lake",
+        "end": "2026-12-06T23:00:12.000Z",
+        "state": "done"
+      }
+    ],
+    "workers": [
+      {
+        "id": "a_cabin",
+        "label": "Find a cabin",
+        "who": "general-purpose",
+        "state": "done",
+        "since": "2026-12-06T23:01:00.000Z",
+        "end": "2026-12-06T23:04:00.000Z",
+        "result": "Three cabins have a free **Saturday**: Pine Hollow (dock, $180), Birch Point ($150) and the Ridge cabin ($210).",
+        "steps": [
+          {
+            "id": "ca3",
+            "at": "2026-12-06T23:04:00.000Z",
+            "kind": "say",
+            "text": "Three cabins have a free **Saturday**."
+          },
+          {
+            "id": "ca2",
+            "at": "2026-12-06T23:02:00.000Z",
+            "kind": "web",
+            "text": "Open three listings",
+            "end": "2026-12-06T23:02:40.000Z",
+            "state": "done"
+          },
+          {
+            "id": "ca1",
+            "at": "2026-12-06T23:01:10.000Z",
+            "kind": "search",
+            "text": "Search cabins near the lake",
+            "end": "2026-12-06T23:01:20.000Z",
+            "state": "done"
+          }
+        ]
+      }
+    ],
+    "files": [
+      {
+        "id": "up_packing",
+        "name": "Packing list.pdf",
+        "mimeType": "application/pdf",
+        "size": 48211
+      }
+    ]
+  },
+  "/channels/ch_trip/chat": {
+    "version": 1,
+    "sends": true,
+    "total": 4,
+    "turns": [
+      {
+        "from": "me",
+        "text": "Can you find us a cabin near the lake for the weekend?",
+        "at": "2026-12-06T23:00:00.000Z"
+      },
+      {
+        "from": "hex",
+        "text": "Found three with a free **Saturday**: Pine Hollow, Birch Point and the Ridge cabin. Pine Hollow has the dock.",
+        "at": "2026-12-06T23:05:00.000Z"
+      },
+      {
+        "from": "me",
+        "text": "Pine Hollow, two nights",
+        "at": "2026-12-08T07:07:00.000Z"
+      },
+      {
+        "from": "hex",
+        "text": "Booked Pine Hollow for **Friday and Saturday** night. The [map](https://example.com/map) and packing list are ready.",
+        "at": "2026-12-08T07:09:00.000Z",
+        "files": [
+          {
+            "id": "up_packing",
+            "name": "Packing list.pdf",
+            "mimeType": "application/pdf",
+            "size": 48211
+          }
+        ]
+      }
+    ],
+    "waiting": []
+  },
+  "/channels/ch_sync": {
+    "version": 1,
+    "channel": {
+      "id": "ch_sync",
+      "name": "Offline sync",
+      "kind": "channel",
+      "session": "hs_sync",
+      "status": "Writing the replay test",
+      "archived": false,
+      "updatedAt": "2026-12-08T08:31:00.000Z",
+      "bindings": [
+        {
+          "threadKey": "telegram:-1001:7",
+          "platform": "telegram",
+          "ref": {
+            "_tag": "Telegram",
+            "chat": -1001,
+            "topic": 7
+          },
+          "link": "https://t.me/c/1/7",
+          "primary": true
+        }
+      ],
+      "live": {
+        "state": "working",
+        "running": false,
+        "line": "Writing the replay test",
+        "at": "2026-12-08T08:31:00.000Z",
+        "since": "2026-12-08T08:12:00.000Z",
+        "agents": {
+          "working": 1,
+          "total": 1
+        },
+        "failed": true
+      }
+    },
+    "steps": [
+      {
+        "id": "y3",
+        "at": "2026-12-08T08:31:00.000Z",
+        "kind": "run",
+        "text": "Run the replay test",
+        "state": "failed",
+        "result": "exit 65"
+      },
+      {
+        "id": "a_replay",
+        "at": "2026-12-08T08:14:00.000Z",
+        "kind": "agent",
+        "text": "Replay test",
+        "state": "running"
+      },
+      {
+        "id": "y1",
+        "at": "2026-12-08T08:12:30.000Z",
+        "kind": "read",
+        "text": "Read Sync/EditQueue.swift",
+        "end": "2026-12-08T08:12:32.000Z",
+        "state": "done"
+      }
+    ],
+    "workers": [
+      {
+        "id": "a_replay",
+        "label": "Replay test",
+        "who": "general-purpose",
+        "state": "working",
+        "model": "claude-opus-5-5",
+        "since": "2026-12-08T08:14:00.000Z",
+        "line": "Writing the replay test",
+        "steps": [
+          {
+            "id": "r1",
+            "at": "2026-12-08T08:15:00.000Z",
+            "kind": "edit",
+            "text": "Write Tests/ReplayTests.swift",
+            "state": "running"
+          }
+        ]
+      }
+    ],
+    "files": [],
+    "status": {
+      "summary": "**The edit queue is in.** Writing the replay test that proves it survives going offline.",
+      "at": "2026-12-08T08:20:00.000Z",
+      "steps": [
+        {
+          "title": "Queue offline edits",
+          "state": "done",
+          "note": "On the branch"
+        },
+        {
+          "title": "Replay test",
+          "state": "in_progress",
+          "note": "Replay test is on it"
+        },
+        {
+          "title": "Docs",
+          "state": "pending"
+        }
+      ]
+    }
+  }
+}

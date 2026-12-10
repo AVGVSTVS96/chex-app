@@ -23,6 +23,7 @@ import { Markdown } from "@/components/markdown";
 import { Header } from "@/components/tasks/bar";
 import { Mark } from "@/components/tasks/mark";
 import type { MarkState } from "@/components/tasks/mark";
+import { Output } from "@/components/tasks/output";
 import { Faded, SectionHead, Sections, Waiting } from "@/components/tasks/parts";
 import { useNow } from "@/hooks/use-now";
 import type { Answered } from "@/hooks/use-watch";
@@ -59,9 +60,11 @@ export const KIND: Record<StepKind, SFSymbol> = {
 };
 
 const PLANNED = { done: "done", running: "working", pending: "pending" } as const;
+
 const TEXT = metrics.list.inset - space[0.5] + metrics.list.mark + metrics.list.gap;
 
 const RAIL_TOP = space[2] + metrics.list.line + space[0.5];
+
 const RAIL_FOOT = space[2] + metrics.list.line / 2;
 
 export const Live = () => (
@@ -414,22 +417,6 @@ const Turn = ({
 
 const agentOf = (step: TaskStep, agents: TaskAgent[] | undefined) =>
   (step.agent ?? "") === "" ? undefined : agents?.find((one) => one.id === step.agent);
-
-export const Output = ({ lines, wraps, tone }: { lines: string[]; wraps: number; tone: Tone }) => (
-  <Column alignment="start" spacing={0} modifiers={[padding({ top: space[1] })]}>
-    {lines.map((line, i) => (
-      <Text
-        key={i}
-        numberOfLines={wraps}
-        variant="code"
-        tone={tone}
-        modifiers={[frame({ maxWidth: Infinity, alignment: "leading" })]}
-      >
-        {line}
-      </Text>
-    ))}
-  </Column>
-);
 
 const agentShows = (agent: AgentTrail, open: boolean) => {
   const working = agent.state === "working";

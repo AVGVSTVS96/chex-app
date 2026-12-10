@@ -8,8 +8,8 @@ import {
 import type { PresentationDetent } from "@expo/ui/swift-ui/modifiers";
 import { useEffect, useState } from "react";
 
-import { TasksView } from "@/components/tasks/tasks-view";
-import type { TasksProps } from "@/components/tasks/tasks-view";
+import { TasksView } from "@/archive/hex/tasks";
+import type { TasksProps } from "@/archive/hex/tasks";
 import { theme } from "@/theme";
 import { Host } from "@/ui/host";
 

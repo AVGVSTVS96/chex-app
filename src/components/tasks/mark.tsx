@@ -66,15 +66,15 @@ const Face = ({ state }: { state: Exclude<MarkState, "working"> }) => {
 
     case "asks": {
       return disc(
-        theme.ask,
-        <Icon name="questionmark" size={metrics.symbol.mark} color={theme.background} />,
+        theme.needs,
+        <Icon name="questionmark" size={metrics.symbol.mark} color={theme.onNeeds} />,
       );
     }
 
     case "pick": {
       return disc(
         theme.accent,
-        <Icon name="sparkle" size={metrics.symbol.mark} color={theme.background} />,
+        <Icon name="sparkle" size={metrics.symbol.mark} color={theme.bg} />,
       );
     }
 
@@ -173,7 +173,7 @@ export type Tint = "needs" | "asks" | "working" | "failed" | "settled";
 
 const TINTS: Record<Tint, { ink: Tone; wash: Tone }> = {
   needs: { ink: "accent", wash: "accentMuted" },
-  asks: { ink: "ask", wash: "fill" },
+  asks: { ink: "needs", wash: "needsMuted" },
   working: { ink: "progress", wash: "progressMuted" },
   failed: { ink: "danger", wash: "dangerMuted" },
   settled: { ink: "secondary", wash: "fill" },

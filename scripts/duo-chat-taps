@@ -1,0 +1,37 @@
+# Chat is General: a link to one thread names it above the message, links to several are chips, and
+# either opens that thread here, beside General open upright and in its place elsewhere, with Back to
+# General. Over invented answers:
+# ANSWERS=scripts/duo-sessions.json HEX=kept scripts/duo tap <ref> scripts/duo-chat-taps
+launch hexvoice:///chat
+wait 3
+shoot chat
+selected chat-tab
+tap pointer-ch_trip
+wait 2
+shoot chip-opened
+selected chat-tab
+mark thread-header
+tap back
+wait 1
+absent thread-header
+tap pointer-ch_garden
+wait 2
+shoot pointer-opened
+selected chat-tab
+# The thread's capsule opens the task's drawer, from Chat too.
+tap thread-header
+wait 1
+mark drawer-head
+shoot drawer
+tap drawer-close
+wait 1
+absent task-drawer
+tap back
+wait 1
+shoot chat-again
+type thread-input hello
+shoot typing
+above-keyboard thread-input
+swipe-down thread-messages
+no-keyboard
+shoot typed

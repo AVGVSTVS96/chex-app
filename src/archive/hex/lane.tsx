@@ -1,4 +1,4 @@
-import { laneOf } from "@/live/lane";
+import { laneOf } from "@/archive/hex/live/lane";
 import type { Turn } from "@/live/tasks";
 import { theme } from "@/theme";
 

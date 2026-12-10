@@ -19,7 +19,7 @@ interface Props {
   gaps?: ToolbarGaps | undefined;
   style?: StyleProp<AnimatedStyle<ViewStyle>>;
   callsOpen: boolean;
-  tasks: { needs: number; working: number; open: boolean } | undefined;
+  tasks: { needs: number; working: number; open: boolean };
   settingsOpen?: boolean;
   holdsBack?: boolean;
   back?: Back | undefined;
@@ -87,7 +87,7 @@ export const ScreenToolbar = ({
     onPress: onSettings,
   } as const;
 
-  const tools = tasks ? (
+  const tools = (
     <Host
       matchContents
       style={
@@ -111,8 +111,6 @@ export const ScreenToolbar = ({
         </Overlay.Content>
       </Overlay>
     </Host>
-  ) : (
-    <HostedGlassButton {...settings} />
   );
 
   return (

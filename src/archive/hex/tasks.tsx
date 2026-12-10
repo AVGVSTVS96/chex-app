@@ -11,25 +11,23 @@ import { Fragment, useEffect, useMemo, useState } from "react";
 import type { ReactNode } from "react";
 import { Linking } from "react-native";
 
+import { LastCheck } from "@/archive/hex/last-check";
+import { ListPage } from "@/archive/hex/list";
+import { PickPage, PicksPage, usePickChoices } from "@/archive/hex/picks";
+import { EntryRow } from "@/archive/hex/rows";
+import { Asked, Detail, DonePage } from "@/archive/hex/task-page";
+import { Messages, ThreadPage } from "@/archive/hex/thread";
+import { StepsLoading, Trace } from "@/archive/hex/trace";
 import { PageChrome } from "@/components/tasks/bar";
 import type { Back, Chrome, Door } from "@/components/tasks/bar";
-import { LastCheck } from "@/components/tasks/last-check";
-import { ListPage } from "@/components/tasks/list";
 import { PAGED, PageAt, STACKED, upTo } from "@/components/tasks/page-at";
 import { levelsOf, shapeOf, spotOf, usePages, Showing, Typing } from "@/components/tasks/pages";
 import type { Asking, Level, Move, Pages, Room, Spot, Stack } from "@/components/tasks/pages";
 import { feel } from "@/components/tasks/parts";
-import { PickPage, PicksPage, usePickChoices } from "@/components/tasks/picks";
-import { EntryRow } from "@/components/tasks/rows";
 import { Selectable } from "@/components/tasks/said";
-import { SessionTasks } from "@/components/tasks/sessions";
-import { Asked, Detail, DonePage } from "@/components/tasks/task-page";
-import { Messages, ThreadPage } from "@/components/tasks/thread";
-import { StepsLoading, Trace } from "@/components/tasks/trace";
 import { useToolbarBack } from "@/components/toolbar-back";
 import { useAsks, useCheck } from "@/hooks/use-asks";
 import { useChat } from "@/hooks/use-chat";
-import { server } from "@/hooks/use-server";
 import { useTask, useTasks } from "@/hooks/use-tasks";
 import type { Counts } from "@/hooks/use-tasks";
 import type { Ask, AskOption } from "@/live/asks";
@@ -74,13 +72,10 @@ export const TasksView = ({
   const room = { width, foot, paged: false };
   const pages = usePages({ stack: view.stack, onMove: view.onMove, shape: shapeOf(room) });
 
-  return <Tasks {...view} pages={pages} room={room} />;
+  return <HexTasks {...view} pages={pages} room={room} />;
 };
 
-export const Tasks = (props: TasksProps & { pages: Pages; room: Room }) =>
-  server.tasks === "hex" ? <HexTasks {...props} /> : <SessionTasks {...props} />;
-
-const HexTasks = ({
+export const HexTasks = ({
   open,
   haptics,
   onTalk,

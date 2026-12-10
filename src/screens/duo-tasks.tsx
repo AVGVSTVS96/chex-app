@@ -10,8 +10,8 @@ import Animated, {
 } from "react-native-reanimated";
 import type { SharedValue } from "react-native-reanimated";
 
+import type { TasksProps } from "@/archive/hex/tasks";
 import { TasksPage } from "@/components/tasks-pane";
-import type { TasksProps } from "@/components/tasks/tasks-view";
 import { useKeyboardUp } from "@/hooks/use-keyboard-up";
 import { clock } from "@/live/calls";
 import { motion } from "@/motion";

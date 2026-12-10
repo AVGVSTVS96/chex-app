@@ -1,29 +1,73 @@
 import * as Linking from "expo-linking";
-import { useLocalSearchParams } from "expo-router";
+import { useLocalSearchParams, useRouter } from "expo-router";
 import { useEffect, useState } from "react";
+import type { ReactElement } from "react";
 
 import LiveScreen from "@/call/call-screen";
 import type { Opening } from "@/call/call-screen";
+import { CallsScreen } from "@/calls/calls-screen";
 import type { Asking } from "@/components/tasks/pages";
+import { server } from "@/hooks/use-server";
 import { AskId } from "@/live/asks";
 import { TABS } from "@/live/inbox";
 import { TaskId } from "@/live/tasks";
 import { SplitView } from "@/screens/split-view";
+import { TabPage } from "@/screens/tab-page";
+import { WindowRoom } from "@/screens/window-room";
+import { theme } from "@/theme";
 
 type Params = Partial<Record<string, string | string[]>>;
 
-const Index = () => {
+const Home = () => {
   const params = useLocalSearchParams<Params>();
-  const split = one(params.split);
   const link = useLink();
-  const screen = <LiveScreen opening={openingOf(params)} link={link} />;
+
+  return server.tasks === "hex" ? (
+    <Split params={params}>
+      <LiveScreen opening={openingOf(params)} link={link} />
+    </Split>
+  ) : (
+    <TabPage color={theme.bg}>
+      <Split params={params}>
+        <Calls opening={openingOf(params)} link={link} />
+      </Split>
+    </TabPage>
+  );
+};
+
+const Calls = ({ opening, link }: { opening: Opening; link: Opening | undefined }) => {
+  const router = useRouter();
+
+  return (
+    <WindowRoom>
+      {(room) =>
+        room && (
+          <CallsScreen
+            room={room}
+            opening={opening.open}
+            link={link}
+            onTasks={({ task, agent }) => {
+              router.navigate({
+                pathname: "/tasks",
+                params: { ...(task && { task }), ...(agent !== undefined && { agent }) },
+              });
+            }}
+          />
+        )
+      }
+    </WindowRoom>
+  );
+};
+
+const Split = ({ params, children }: { params: Params; children: ReactElement }) => {
+  const split = one(params.split);
 
   return split === "first" || split === "second" ? (
     <SplitView side={split} share={shareOf(one(params.share))}>
-      {screen}
+      {children}
     </SplitView>
   ) : (
-    screen
+    children
   );
 };
 
@@ -68,7 +112,6 @@ const openingOf = (params: Params): Opening => {
     open: open === "settings" || open === "calls" ? open : undefined,
     reportPose: one(params.report) === "pose",
     compact: (split === "first" || split === "second") && one(params.size) !== "regular",
-    update: one(params.update) === "demo" ? DEMO_UPDATE : undefined,
   };
 };
 
@@ -78,6 +121,4 @@ const shareOf = (share?: string) => {
   return part > 0 && part < 1 ? part : 0.5;
 };
 
-const DEMO_UPDATE = { version: 0, runtime: "demo", install: "" };
-
-export default Index;
+export default Home;

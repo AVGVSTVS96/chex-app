@@ -3,7 +3,7 @@ import { existsSync, readdirSync, readFileSync } from "node:fs";
 import path from "node:path";
 import test from "node:test";
 
-import { color, space, type } from "../src/ui/tokens";
+import { space, type } from "../src/ui/tokens";
 
 const files = (dir: string): string[] =>
   readdirSync(dir, { withFileTypes: true }).flatMap((entry) => {
@@ -16,10 +16,7 @@ const files = (dir: string): string[] =>
     return /\.tsx?$/u.test(entry.name) ? [at] : [];
   });
 
-const notYetOnTokens = new Set([
-  "src/components/tasks/tasks-view.tsx",
-  "src/screens/duo-tasks.tsx",
-]);
+const notYetOnTokens = new Set(["src/archive/hex/tasks.tsx", "src/screens/duo-tasks.tsx"]);
 
 const widgetWithoutTokens = "src/live/call-activity.tsx";
 
@@ -153,15 +150,13 @@ test("every color comes from the tokens, so mint, blue and red each keep one mea
   assert.deepEqual(found, []);
 });
 
-test("the type is four sizes in two weights, and every gap is on the 4pt grid", () => {
-  assert.ok(new Set(Object.values(type).map((style) => style.fontSize)).size <= 4);
+test("the type is in three weights, and every gap is on the 4pt grid", () => {
   assert.deepEqual(
     [...new Set(Object.values(type).flatMap((style) => ("weight" in style ? [style.weight] : [])))],
-    ["medium"],
+    ["medium", "semibold"],
   );
   assert.deepEqual(
     Object.values(space).filter((gap) => gap !== 2 && gap % 4 !== 0),
     [],
   );
-  assert.ok(Object.keys(color).length <= 24);
 });

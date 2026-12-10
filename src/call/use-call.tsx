@@ -181,6 +181,14 @@ export const useMicHeld = () => {
   return isHere(status);
 };
 
+export const useHangUp = () => {
+  const { session } = useProvided(Session);
+
+  return async () => {
+    await session.stop();
+  };
+};
+
 export const useShare = (call: Call) => {
   const { send } = useProvided(Sending);
   const now = useRef(call);

@@ -36,8 +36,29 @@ refresh_release() {
 }
 
 runtime_version() {
-  (cd "${1:-$release}" && node node_modules/expo-updates/bin/cli.js runtimeversion:resolve --platform ios) |
-    jq -r .runtimeVersion
+  local dir=${1:-$release} files key cached version
+  key=$(
+    cd "$dir"
+    files=$(find app.json app.config.* fingerprint.config.js metro.config.* babel.config.* tsconfig*.json \
+      package.json package-lock.json .env.local plugins modules patches assets -type f 2>/dev/null | LC_ALL=C sort)
+    {
+      printf '%s\n' "$files"
+      [ -z "$files" ] || printf '%s\n' "$files" | git hash-object --stdin-paths
+      env | grep '^EXPO_PUBLIC_' | LC_ALL=C sort || true
+    } | git hash-object --stdin
+  )
+  cached=$home/runtime-cache/$key
+  if [ -s "$cached" ]; then
+    cat "$cached"
+    return
+  fi
+  version=$(cd "$dir" && node node_modules/expo-updates/bin/cli.js runtimeversion:resolve --platform ios |
+    jq -r .runtimeVersion)
+  if [ -n "$version" ] && [ "$version" != null ]; then
+    mkdir -p "$home/runtime-cache"
+    printf '%s\n' "$version" >"$cached.tmp.$$" && mv "$cached.tmp.$$" "$cached"
+  fi
+  printf '%s\n' "$version"
 }
 
 # pod install re-extracts React Native's prebuilt frameworks, which makes Xcode recompile every

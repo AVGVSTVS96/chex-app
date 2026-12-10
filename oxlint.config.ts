@@ -85,13 +85,13 @@ export default defineConfig({
       },
     },
     {
-      files: ["src/app/**", "src/call/**", "src/components/**", "src/screens/**"],
+      files: ["src/app/**", "src/archive/**", "src/call/**", "src/components/**", "src/screens/**"],
       rules: {
         "no-restricted-imports": restricted([fetch, hex, windowSize, ...ui], [hexInside]),
       },
     },
     {
-      files: ["src/components/**"],
+      files: ["src/archive/**", "src/components/**"],
       rules: {
         "no-restricted-imports": restricted([fetch, hex, windowSize, viewport, ...ui], [hexInside]),
       },
@@ -115,7 +115,7 @@ export default defineConfig({
     },
     { files: ["src/call/call-screen.tsx"], rules: { complexity: "off" } },
     {
-      files: ["src/components/tasks/tasks-view.tsx", "src/components/tasks/sessions.tsx"],
+      files: ["src/archive/hex/tasks.tsx", "src/components/tasks/sessions.tsx"],
       rules: { "react/jsx-no-constructed-context-values": "off" },
     },
     { files: ["tests/fixtures/capture.mts"], rules: { "anti-slop/no-runtime-typeof": "off" } },

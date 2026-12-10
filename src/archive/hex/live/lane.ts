@@ -1,5 +1,5 @@
-import { laneX } from "./tasks";
-import type { Turn } from "./tasks";
+import { laneX } from "@/live/tasks";
+import type { Turn } from "@/live/tasks";
 
 export interface Lane {
   spans: { from: number; to: number }[];

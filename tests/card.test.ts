@@ -70,7 +70,7 @@ test("on every screen, the call card rounds off by the one card corner whenever 
   for (const [name, screen] of Object.entries(screens)) {
     const layout = layoutOf(screen);
     const card = cardOf(layout, 1, 0, layout.tasks.width);
-    assert.equal(card.borderRadius, radius.card, name);
+    assert.equal(card.borderRadius, radius.screen, name);
     assert.equal(card.left, layout.content.x + layout.calls.width, `${name}: meets Calls' edge`);
   }
 });
@@ -79,7 +79,7 @@ test("on every screen, the call card rounds off against Tasks beside it, and Tas
   for (const [name, screen] of Object.entries(screens)) {
     const layout = layoutOf(screen);
     const card = cardOf(layout, 0, 1, layout.tasks.width);
-    assert.equal(card.borderRadius, layout.tasks.place === "beside" ? radius.card : 0, name);
+    assert.equal(card.borderRadius, layout.tasks.place === "beside" ? radius.screen : 0, name);
   }
 });
 
@@ -141,7 +141,7 @@ test("in any window, Calls in rounds the card at Calls’ edge, and nothing in l
           const name = `${width}x${height} ${side ?? "no"} column${folded ? ", folded" : ""}`;
           const calls = cardOf(layout, 1, 0, layout.tasks.width);
 
-          if (calls.borderRadius !== radius.card) {
+          if (calls.borderRadius !== radius.screen) {
             problems.push(`${name}: Calls in, square`);
           }
 

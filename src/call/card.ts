@@ -14,13 +14,13 @@ export const cardOf = (
   const top = (calls.below ?? 0) * moved;
   const right = (tasks.place === "beside" ? pane * paneWidth : 0) - slid;
   const off = Math.max(top, left, right);
-  const rounded = Math.min(1, off / radius.card);
+  const rounded = Math.min(1, off / radius.screen);
 
   return {
     top,
     left,
     right,
-    borderRadius: radius.card * rounded,
+    borderRadius: radius.screen * rounded,
     lined: top > 0 || slid > 0,
     stage: { top: -top, left: content.x + slid - left },
   };

@@ -1,0 +1,258 @@
+import assert from "node:assert/strict";
+import { readFileSync } from "node:fs";
+import test from "node:test";
+
+import * as z from "zod/mini";
+
+import { ChannelDetail, signOf } from "../src/live/channels";
+import type { ChannelLive } from "../src/live/channels";
+import {
+  activityOf,
+  fileNote,
+  leadOf,
+  modelName,
+  plain,
+  progressOf,
+  spansOf,
+  standingLine,
+  stepLook,
+  updatesOf,
+  workersOf,
+} from "../src/live/drawer";
+import { clock } from "../src/live/tasks";
+import { drawerPlace } from "../src/screens/drawer-place";
+
+const answers = z
+  .record(z.string(), z.unknown())
+  .parse(JSON.parse(readFileSync("scripts/duo-channels.json", "utf-8")));
+
+const detailOf = (id: string) => ChannelDetail.parse(answers[`/channels/${id}`]);
+
+const liveIn = (state: ChannelLive["state"], more: Partial<ChannelLive> = {}): ChannelLive => ({
+  state,
+  running: state === "working",
+  line: "",
+  at: "2026-12-08T08:20:00.000Z",
+  since: "2026-12-08T08:02:00.000Z",
+  agents: { working: 0, total: 0 },
+  ...more,
+});
+
+const now = new Date("2026-12-08T08:51:00.000Z");
+const shownAt = (at: string) => clock(new Date(at), now);
+
+test("a step left in progress is drawn paused once its session is idle", () => {
+  assert.equal(stepLook("in_progress", liveIn("working")), "running");
+  assert.equal(stepLook("in_progress", liveIn("needs")), "running");
+  assert.equal(stepLook("in_progress", liveIn("idle")), "paused");
+  assert.equal(stepLook("in_progress", undefined), "paused");
+
+  const crash = detailOf("ch_crash");
+  assert.equal(crash.channel.live?.state, "idle");
+  assert.deepEqual(
+    progressOf(crash).steps.map((step) => [step.state, step.look]),
+    [
+      ["in_progress", "paused"],
+      ["pending", "next"],
+    ],
+  );
+  assert.equal(leadOf(crash)?.at, crash.status?.at, "beside when that status was written");
+});
+
+test("a failed session reads as stopped even while the server still calls it working", () => {
+  const left = liveIn("working", { failed: true, agents: { working: 1, total: 1 } });
+  assert.equal(stepLook("in_progress", left), "failed");
+  assert.equal(stepLook("waiting", left), "paused");
+  assert.equal(stepLook("done", left), "done");
+  assert.equal(stepLook("pending", left), "next");
+
+  const sync = detailOf("ch_sync");
+  assert.equal(sync.channel.live?.state, "working");
+  assert.equal(signOf(sync.channel), "failed");
+  assert.deepEqual(
+    standingLine(sync.channel, now),
+    [shownAt("2026-12-08T08:31:00.000Z")],
+    "when it stopped, not how long it has worked or who is on it",
+  );
+  assert.deepEqual(
+    progressOf(sync).bar,
+    ["done", "failed", "next"],
+    "the step it was on when it stopped",
+  );
+
+  const workers = workersOf(sync, now);
+  assert.deepEqual(
+    workers.rows.map((row) => row.look),
+    ["paused"],
+    "the worker record the server left working",
+  );
+  assert.equal(workers.count, "1");
+});
+
+test("a waiting step asks only while the task needs him", () => {
+  assert.equal(stepLook("waiting", liveIn("needs")), "asking");
+  assert.equal(stepLook("waiting", liveIn("working")), "paused");
+  assert.equal(stepLook("waiting", liveIn("idle")), "paused");
+});
+
+test("the status line says where the task stands, how long, and who is on it", () => {
+  const garden = detailOf("ch_garden");
+  assert.equal(signOf(garden.channel), "working");
+  assert.deepEqual(standingLine(garden.channel, now), ["11 min", "2 workers"]);
+  assert.deepEqual(progressOf(garden).bar, ["done", "running", "next"]);
+  assert.equal(progressOf(garden).count, "1 of 3");
+
+  const lamp = detailOf("ch_lamp");
+  assert.equal(signOf(lamp.channel), "needs");
+  assert.deepEqual(standingLine(lamp.channel, now), [shownAt("2026-12-08T08:00:00.000Z")]);
+
+  const done = { ...garden, channel: { ...garden.channel, archived: true } };
+  assert.equal(signOf(done.channel), "done");
+  assert.deepEqual(standingLine(done.channel, now), []);
+  assert.deepEqual(progressOf(done).bar, ["done", "done", "done"], "marked done, every segment is");
+});
+
+test("the lead is hex's status, or what it last said when it has written none", () => {
+  assert.equal(leadOf(detailOf("ch_garden"))?.text, "Laying out the beds");
+  assert.match(leadOf(detailOf("ch_trip"))?.text ?? "", /^Booked Pine Hollow/u);
+});
+
+test("a worker shows its model and how long it has worked, or when it finished", () => {
+  assert.equal(modelName("claude-opus-5-5"), "Opus 5.5");
+  assert.equal(modelName("claude-sonnet-5"), "Sonnet 5");
+  assert.equal(modelName("claude-haiku-4-5-20251001"), "Haiku 4.5");
+  assert.equal(modelName("gpt-5.1-codex"), "gpt-5.1-codex");
+
+  const garden = workersOf(detailOf("ch_garden"), now);
+  assert.equal(garden.count, "2 working");
+  assert.deepEqual(garden.rows[0], {
+    id: "a_seeds",
+    name: "Order seeds",
+    look: "running",
+    meta: "Sonnet 5 · 8 min",
+    note: "Comparing two seed shops",
+  });
+
+  const [lamp] = workersOf(detailOf("ch_lamp"), now).rows;
+  assert.equal(lamp?.look, "done");
+  assert.equal(lamp?.meta, shownAt("2026-12-08T07:58:00.000Z"), "no model, so none is named");
+  assert.match(lamp?.note ?? "", /dims and matches the hallway/u);
+
+  assert.deepEqual(workersOf(detailOf("ch_backup"), now), { rows: [], count: "" });
+});
+
+test("decisions and updates are the open ask and what hex said, newest first", () => {
+  assert.deepEqual(updatesOf(detailOf("ch_lamp"), now), [
+    {
+      id: "ask_lamp",
+      yours: true,
+      text: "Warm or cool bulb for the porch?",
+      note: "Needs input",
+    },
+  ]);
+  assert.deepEqual(
+    updatesOf(detailOf("ch_trip"), now).map((update) => [update.yours, update.note]),
+    [
+      [false, shownAt("2026-12-08T07:09:00.000Z")],
+      [false, shownAt("2026-12-06T23:05:00.000Z")],
+    ],
+  );
+});
+
+test("a resource says what it is and how big", () => {
+  const [packing] = detailOf("ch_trip").files;
+  assert.ok(packing);
+  assert.equal(fileNote(packing), "PDF, 47 KB");
+  assert.equal(
+    fileNote({ ...packing, name: "site.tar.gz", mimeType: "application/gzip", size: 5_400_000 }),
+    "GZ, 5.1 MB",
+  );
+  assert.equal(
+    fileNote({ ...packing, name: "notes", mimeType: "application/octet-stream", size: 12 }),
+    "File, 12 bytes",
+  );
+});
+
+test("activity is the tools hex ran, newest first, with how many came before", () => {
+  const trip = activityOf(detailOf("ch_trip"), 3);
+  assert.equal(trip.count, "6 steps · 1 failed", "what it said or thought is not a step");
+  assert.deepEqual(
+    trip.rows.map((row) => [row.tool, row.text, row.result]),
+    [
+      ["Web", "Open pinehollow.example/book", ""],
+      ["Edit", "Write notes/packing.md", ""],
+      ["Agent", "Find a cabin", ""],
+    ],
+  );
+  assert.equal(trip.earlier, 3);
+
+  const all = activityOf(detailOf("ch_trip"), 6);
+  assert.deepEqual(
+    all.rows.filter((row) => row.failed).map((row) => row.result),
+    ["failed"],
+  );
+  assert.equal(all.earlier, 0);
+  assert.equal(activityOf(detailOf("ch_garden"), 6).rows[0]?.result, "running");
+  assert.equal(activityOf(detailOf("ch_backup"), 6).rows[0]?.result, "failed");
+  assert.deepEqual(
+    activityOf(detailOf("ch_sync"), 6).rows.map((row) => row.result),
+    ["exit 65", "", ""],
+    "nothing is running once the session has stopped",
+  );
+});
+
+test("the lead's bold and code are kept, and a link reads as its name", () => {
+  assert.deepEqual(
+    spansOf("**Faster CI is done.** A push runs only `check`, see [the run](https://x.y/1)."),
+    [
+      { text: "Faster CI is done.", look: "strong" },
+      { text: " A push runs only " },
+      { text: "check", look: "code" },
+      { text: ", see " },
+      { text: "the run" },
+      { text: "." },
+    ],
+  );
+  assert.equal(
+    plain("**Warm** (2700K) `dims`, *cool* does not"),
+    "Warm (2700K) dims, cool does not",
+  );
+  assert.deepEqual(spansOf("plain"), [{ text: "plain" }]);
+});
+
+test("the drawer rises a page wide, never over status, as board 07 places it in each pose", () => {
+  const column = { top: 0, right: 84, bottom: 34, left: 0 };
+
+  const room = (width: number, height: number, insets = column) => ({
+    size: { width, height },
+    insets,
+    regular: false,
+    occlusions: [],
+  });
+
+  assert.deepEqual(
+    drawerPlace(room(466, 678)),
+    { x: 0, width: 466, top: 68, leading: 24, trailing: 98 },
+    "cover, upright: full width under the column, its content clear of the status",
+  );
+  assert.deepEqual(
+    drawerPlace(room(951, 669)),
+    { x: 149, width: 653, top: 36, leading: 24, trailing: 24 },
+    "open, upright: centered, short of the column",
+  );
+  assert.deepEqual(
+    drawerPlace(room(678, 466)),
+    { x: 0, width: 594, top: 36, leading: 24, trailing: 24 },
+    "cover, on its side: the page, beside the column",
+  );
+  assert.deepEqual(
+    drawerPlace(room(669, 951, { top: 82, right: 0, bottom: 34, left: 0 })),
+    { x: 0, width: 669, top: 118, leading: 24, trailing: 24 },
+    "open, on its side: full width, under the status band",
+  );
+  assert.deepEqual(
+    drawerPlace(room(678, 466, { ...column, right: 0, left: 84 })),
+    { x: 84, width: 594, top: 36, leading: 24, trailing: 24 },
+    "the column on the other side",
+  );
+});

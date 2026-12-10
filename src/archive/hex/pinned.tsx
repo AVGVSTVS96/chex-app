@@ -10,13 +10,13 @@ import {
 } from "@expo/ui/swift-ui/modifiers";
 import { useContext, useState } from "react";
 
+import { pinSections } from "@/archive/hex/live/pinned";
+import type { PinLine, PinSection } from "@/archive/hex/live/pinned";
 import { Markdown } from "@/components/markdown";
 import { Mark } from "@/components/tasks/mark";
 import { Failure, SectionHead } from "@/components/tasks/parts";
 import { Selectable } from "@/components/tasks/said";
 import { openURL, useFailures } from "@/hooks/use-failures";
-import { pinSections } from "@/live/pinned";
-import type { PinLine, PinSection } from "@/live/pinned";
 import { theme } from "@/theme";
 import { Text } from "@/ui/text";
 import { metrics, radius, space } from "@/ui/tokens";

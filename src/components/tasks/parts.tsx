@@ -67,8 +67,8 @@ export const rowFrame = (selected: boolean, onPress?: () => void) => [
     bottom: metrics.list.row,
   }),
   frame({ maxWidth: Infinity, alignment: "leading" }),
-  ...(selected ? [background(theme.card)] : []),
-  clipShape("roundedRectangle", radius.control),
+  ...(selected ? [background(theme.surfaceSelected)] : []),
+  clipShape("roundedRectangle", radius.row),
   contentShape(shapes.rectangle()),
   ...(onPress ? [onTapGesture(onPress)] : []),
   padding({ leading: space[2], trailing: space[2] }),
@@ -249,11 +249,13 @@ export const Faded = ({
   top = true,
   bottom = true,
   under = 0,
+  head = 0,
   children,
 }: {
   top?: boolean;
   bottom?: boolean;
   under?: number;
+  head?: number;
   children: ReactNode;
 }) => (
   <Mask
@@ -265,7 +267,7 @@ export const Faded = ({
       spacing={0}
       modifiers={[
         padding({
-          top: top ? metrics.list.rest : 0,
+          top: top && head === 0 ? metrics.list.rest : 0,
           bottom: bottom && under === 0 ? metrics.list.rest : 0,
         }),
         frame({ maxWidth: Infinity, maxHeight: Infinity, alignment: "top" }),
@@ -279,7 +281,7 @@ export const Faded = ({
         spacing={0}
         modifiers={[frame({ maxWidth: Infinity, maxHeight: Infinity })]}
       >
-        {top ? <FadeEdge from="top" /> : null}
+        {top ? <FadeEdge from="top" height={head || metrics.list.fade} /> : null}
         <Rectangle
           modifiers={[
             frame({ maxWidth: Infinity, maxHeight: Infinity }),

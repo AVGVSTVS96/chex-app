@@ -1,0 +1,22 @@
+# The Tasks tab's list, over the stand-in's channels: every sign, the thread beside it open upright,
+# Back to the list alone, and the New task field over the keyboard:
+# ANSWERS=scripts/duo-sessions.json HEX=kept scripts/duo tap <ref> scripts/duo-task-list-taps
+launch hexvoice:///tasks
+wait 3
+shoot list
+mark tasks-tab
+tap Garden plan, Working
+wait 2
+shoot working
+tap back
+wait 1
+shoot list-again
+still tasks-tab
+tap Porch lamp, Needs input
+wait 2
+shoot needs
+tap back
+wait 1
+type new-task-input water the ferns
+shoot typing
+above-keyboard new-task-input

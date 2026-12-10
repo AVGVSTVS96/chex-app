@@ -51,9 +51,6 @@ export const CallsSidebar = ({
 
   return (
     <View style={[styles.sidebar, { width, paddingTop: top }]}>
-      <Text accessibilityRole="header" style={styles.title}>
-        Calls
-      </Text>
       {calls && !calls.length ? (
         <Empty offline={offline} />
       ) : (
@@ -259,14 +256,7 @@ const styles = StyleSheet.create({
     bottom: 0,
     backgroundColor: theme.sheet,
   },
-  title: {
-    ...textOf("title"),
-    color: theme.text,
-    paddingHorizontal: metrics.list.inset,
-    paddingTop: space[3],
-    paddingBottom: space[2],
-  },
-  list: { paddingBottom: space[10] },
+  list: { paddingTop: space[3], paddingBottom: space[10] },
   offline: {
     ...textOf("caption"),
     color: theme.secondary,
@@ -282,7 +272,7 @@ const styles = StyleSheet.create({
   },
   row: {
     marginHorizontal: space[2],
-    borderRadius: radius.control,
+    borderRadius: radius.bubble,
     borderCurve: "continuous",
   },
   selected: { backgroundColor: theme.card },
@@ -290,7 +280,7 @@ const styles = StyleSheet.create({
     gap: space[1],
     paddingHorizontal: metrics.list.inset - space[2],
     paddingVertical: space[3],
-    borderRadius: radius.control,
+    borderRadius: radius.bubble,
     borderCurve: "continuous",
     backgroundColor: theme.sheet,
   },

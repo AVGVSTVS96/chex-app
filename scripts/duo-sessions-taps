@@ -1,28 +1,23 @@
 # On chex, a tap on a task's row in Tasks opens its thread, every time, over invented answers:
 # ANSWERS=scripts/duo-sessions.json HEX=kept scripts/duo tap <ref> scripts/duo-sessions-taps
-launch hexvoice:///?tasks
+launch hexvoice:///tasks
 wait 3
 shoot tasks
-tap Weekend trip, idle
+tap Weekend trip, Idle
 wait 2
 shoot trip
-launch hexvoice:///?tasks
+launch hexvoice:///tasks
 wait 3
-tap Porch lamp, waiting
+tap Porch lamp, Needs input
 wait 2
 shoot lamp
-launch hexvoice:///?tasks
+launch hexvoice:///tasks
 wait 3
-tap Garden plan, working
+tap Garden plan, Working
 wait 2
 shoot garden
-launch hexvoice:///?tasks
+launch hexvoice:///tasks
 wait 3
-tap Dinner on Friday, idle
-wait 2
-shoot call
-launch hexvoice:///?tasks
-wait 3
-tap Weekend trip, idle
+tap Weekend trip, Idle
 wait 2
 shoot trip-again

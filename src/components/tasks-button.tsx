@@ -53,7 +53,7 @@ export const NeedsDot = ({ needs }: { needs: number }) => (
     modifiers={[
       foregroundStyle(theme.accent),
       frame({ width: DOT, height: DOT }),
-      strokeBorder({ content: theme.background, style: { lineWidth: LINE }, shape: "circle" }),
+      strokeBorder({ content: theme.bg, style: { lineWidth: LINE }, shape: "circle" }),
       offset({ x: metrics.tool - DOT }),
       scaleEffect(needs > 0 ? 1 : 0.01),
       opacity(needs > 0 ? 1 : 0),

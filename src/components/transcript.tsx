@@ -1,6 +1,11 @@
 import { useEffect, useRef, useState } from "react";
 import { StyleSheet, Text } from "react-native";
-import type { ScrollViewInstance, NativeScrollEvent, NativeSyntheticEvent } from "react-native";
+import type {
+  ScrollViewInstance,
+  NativeScrollEvent,
+  NativeSyntheticEvent,
+  ViewStyle,
+} from "react-native";
 
 import { CallAsk } from "@/components/call-ask";
 import { LinkCard } from "@/components/link-card";
@@ -26,6 +31,7 @@ export const Transcript = ({
   size = "regular",
   emptyAt = "end",
   cards = NO_CARDS,
+  content,
   onAnswer,
   onOpenTask,
 }: {
@@ -34,6 +40,7 @@ export const Transcript = ({
   size?: "regular" | "large" | undefined;
   emptyAt?: "end" | "center";
   cards?: CallCard[];
+  content?: ViewStyle;
   onAnswer?: (card: CallCard, option: Chosen) => Promise<Sent>;
   onOpenTask?: ((task: TaskId) => void) | undefined;
 }) => {
@@ -88,6 +95,7 @@ export const Transcript = ({
       contentContainerStyle={[
         styles.content,
         !moments.length && emptyAt === "center" && styles.centered,
+        content,
       ]}
     >
       {moments.length ? (
