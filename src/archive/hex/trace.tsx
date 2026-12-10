@@ -19,11 +19,11 @@ import type { ReactElement, ReactNode } from "react";
 import type { ColorValue } from "react-native";
 import type { SFSymbol } from "sf-symbols-typescript";
 
+import { Output } from "@/archive/hex/output";
 import { Markdown } from "@/components/markdown";
 import { Header } from "@/components/tasks/bar";
 import { Mark } from "@/components/tasks/mark";
 import type { MarkState } from "@/components/tasks/mark";
-import { Output } from "@/components/tasks/output";
 import { Faded, SectionHead, Sections, Waiting } from "@/components/tasks/parts";
 import { useNow } from "@/hooks/use-now";
 import type { Answered } from "@/hooks/use-watch";

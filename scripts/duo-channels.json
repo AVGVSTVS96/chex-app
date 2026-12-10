@@ -568,12 +568,22 @@
   "/channels/ch_changelog/chat": {
     "version": 1,
     "sends": true,
-    "total": 2,
+    "total": 4,
     "turns": [
       {
         "from": "me",
         "text": "Write the changelog for 2.3.",
         "at": "2026-12-05T15:40:00.000Z"
+      },
+      {
+        "from": "hex",
+        "text": "Lead with the breaking changes, or keep them in the order they shipped?",
+        "at": "2026-12-05T15:44:00.000Z"
+      },
+      {
+        "from": "me",
+        "text": "Breaking first",
+        "at": "2026-12-05T15:45:00.000Z"
       },
       {
         "from": "hex",
