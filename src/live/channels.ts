@@ -60,6 +60,8 @@ const Ask = z.object({
 
 export type Ask = z.infer<typeof Ask>;
 
+export type StatusStep = z.infer<typeof StatusStep>;
+
 export const ChannelDetail = z.object({
   version: z.number(),
   channel: Channel,

@@ -1278,5 +1278,108 @@
       }
     ],
     "waiting": []
+  },
+  "/channels/ch_sync": {
+    "version": 1,
+    "channel": {
+      "id": "ch_sync",
+      "name": "Offline sync",
+      "kind": "channel",
+      "session": "hs_sync",
+      "status": "Writing the replay test",
+      "archived": false,
+      "updatedAt": "2026-12-08T08:31:00.000Z",
+      "bindings": [
+        {
+          "threadKey": "telegram:-1001:7",
+          "platform": "telegram",
+          "ref": {
+            "_tag": "Telegram",
+            "chat": -1001,
+            "topic": 7
+          },
+          "link": "https://t.me/c/1/7",
+          "primary": true
+        }
+      ],
+      "live": {
+        "state": "working",
+        "running": false,
+        "line": "Writing the replay test",
+        "at": "2026-12-08T08:31:00.000Z",
+        "since": "2026-12-08T08:12:00.000Z",
+        "agents": {
+          "working": 1,
+          "total": 1
+        },
+        "failed": true
+      }
+    },
+    "steps": [
+      {
+        "id": "y3",
+        "at": "2026-12-08T08:31:00.000Z",
+        "kind": "run",
+        "text": "Run the replay test",
+        "state": "failed",
+        "result": "exit 65"
+      },
+      {
+        "id": "a_replay",
+        "at": "2026-12-08T08:14:00.000Z",
+        "kind": "agent",
+        "text": "Replay test",
+        "state": "running"
+      },
+      {
+        "id": "y1",
+        "at": "2026-12-08T08:12:30.000Z",
+        "kind": "read",
+        "text": "Read Sync/EditQueue.swift",
+        "end": "2026-12-08T08:12:32.000Z",
+        "state": "done"
+      }
+    ],
+    "workers": [
+      {
+        "id": "a_replay",
+        "label": "Replay test",
+        "who": "general-purpose",
+        "state": "working",
+        "model": "claude-opus-5-5",
+        "since": "2026-12-08T08:14:00.000Z",
+        "line": "Writing the replay test",
+        "steps": [
+          {
+            "id": "r1",
+            "at": "2026-12-08T08:15:00.000Z",
+            "kind": "edit",
+            "text": "Write Tests/ReplayTests.swift",
+            "state": "running"
+          }
+        ]
+      }
+    ],
+    "files": [],
+    "status": {
+      "summary": "**The edit queue is in.** Writing the replay test that proves it survives going offline.",
+      "at": "2026-12-08T08:20:00.000Z",
+      "steps": [
+        {
+          "title": "Queue offline edits",
+          "state": "done",
+          "note": "On the branch"
+        },
+        {
+          "title": "Replay test",
+          "state": "in_progress",
+          "note": "Replay test is on it"
+        },
+        {
+          "title": "Docs",
+          "state": "pending"
+        }
+      ]
+    }
   }
 }
