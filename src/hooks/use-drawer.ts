@@ -3,7 +3,7 @@ import { useState, useSyncExternalStore } from "react";
 
 import { hex } from "@/hex";
 import { useWatch } from "@/hooks/use-watch";
-import type { Channel, ChannelDetail, ChannelId } from "@/live/channels";
+import type { ChannelDetail, ChannelId } from "@/live/channels";
 import type { ReplyFile } from "@/live/tasks";
 
 let opened: ChannelId | null = null;
@@ -50,10 +50,6 @@ export const useChannelDetail = (id: ChannelId) => {
     detail: detail?.channel.id === id ? detail : undefined,
     offline: watching === "offline",
   };
-};
-
-export const settle = async ({ id, archived }: Channel) => {
-  await (archived ? hex.channels.reopen(id) : hex.channels.close(id));
 };
 
 export const pictureOf = (file: ReplyFile) => hex.channels.upload(file.id);

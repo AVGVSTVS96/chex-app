@@ -69,7 +69,7 @@ export const DrawerBody = ({
             <Line
               key={i}
               mark={<LookMark look={step.look} />}
-              join={i < progress.steps.length - 1 ? drawer.join.mark : undefined}
+              join={i < progress.steps.length - 1 ? "mark" : undefined}
             >
               <Text style={[styles.line, step.look === "next" && styles.quiet]}>{step.title}</Text>
               {step.note === undefined || step.note === "" ? null : (
@@ -104,7 +104,7 @@ export const DrawerBody = ({
             <Line
               key={update.id}
               mark={<Dot yours={update.yours} />}
-              join={i < updates.length - 1 ? drawer.join.dot : undefined}
+              join={i < updates.length - 1 ? "dot" : undefined}
             >
               <Text numberOfLines={2} style={styles.line}>
                 {plain(update.text)}
@@ -180,13 +180,13 @@ const Line = ({
   children,
 }: {
   mark: ReactNode;
-  join?: number | undefined;
+  join?: keyof typeof drawer.join | undefined;
   children: ReactNode;
 }) => (
   <View style={styles.row}>
     <View style={styles.mark}>{mark}</View>
     <View style={styles.words}>{children}</View>
-    {join === undefined ? null : <View style={[styles.join, { top: join }]} />}
+    {join === undefined ? null : <View style={[styles.join, drawer.join[join]]} />}
   </View>
 );
 
@@ -368,7 +368,6 @@ const styles = StyleSheet.create({
   join: {
     position: "absolute",
     left: (drawer.row.mark - hairline) / 2,
-    bottom: -drawer.join.under,
     width: hairline,
     backgroundColor: theme.hair,
   },

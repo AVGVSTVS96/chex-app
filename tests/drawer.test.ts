@@ -195,6 +195,11 @@ test("activity is the tools hex ran, newest first, with how many came before", (
   assert.equal(all.earlier, 0);
   assert.equal(activityOf(detailOf("ch_garden"), 6).rows[0]?.result, "running");
   assert.equal(activityOf(detailOf("ch_backup"), 6).rows[0]?.result, "failed");
+  assert.deepEqual(
+    activityOf(detailOf("ch_sync"), 6).rows.map((row) => row.result),
+    ["exit 65", "", ""],
+    "nothing is running once the session has stopped",
+  );
 });
 
 test("the lead's bold and code are kept, and a link reads as its name", () => {
@@ -209,7 +214,10 @@ test("the lead's bold and code are kept, and a link reads as its name", () => {
       { text: "." },
     ],
   );
-  assert.equal(plain("**Warm** (2700K) `dims`"), "Warm (2700K) dims");
+  assert.equal(
+    plain("**Warm** (2700K) `dims`, *cool* does not"),
+    "Warm (2700K) dims, cool does not",
+  );
   assert.deepEqual(spansOf("plain"), [{ text: "plain" }]);
 });
 

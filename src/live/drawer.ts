@@ -177,9 +177,9 @@ const TOOLS: Record<StepKind, string> = {
 
 const RESULT_FITS = 12;
 
-const resultOf = ({ state, result }: TaskStep) => {
+const resultOf = ({ state, result }: TaskStep, active: boolean) => {
   if (state === "running") {
-    return "running";
+    return active ? "running" : "";
   }
 
   const said = result?.trim() ?? "";
@@ -191,7 +191,8 @@ const resultOf = ({ state, result }: TaskStep) => {
   return state === "failed" ? "failed" : "";
 };
 
-export const activityOf = ({ steps }: ChannelDetail, shown: number) => {
+export const activityOf = ({ steps, channel: { live } }: ChannelDetail, shown: number) => {
+  const active = !!live && live.state !== "idle" && !exited(live);
   const acts = steps.filter((step) => TOOLS[step.kind] !== "");
   const failed = acts.filter((step) => step.state === "failed").length;
 
@@ -201,7 +202,7 @@ export const activityOf = ({ steps }: ChannelDetail, shown: number) => {
       id: step.id ?? `${step.at} ${i}`,
       tool: TOOLS[step.kind],
       text: step.text,
-      result: resultOf(step),
+      result: resultOf(step, active),
       failed: step.state === "failed",
     })),
     earlier: Math.max(0, acts.length - shown),
@@ -213,27 +214,33 @@ export interface Span {
   look?: "strong" | "code";
 }
 
-const MARKED = /\*\*(?<strong>.+?)\*\*|`(?<code>[^`]+)`|\[(?<label>[^\]]+)\]\([^)]*\)/gsu;
+// WHY: on the phone (Hermes) these marks matched with their named groups empty, so each is read off the text it matched.
+const MARKED = /\*\*.+?\*\*|`[^`]+`|\*[^*\n]+\*|\[[^\]]+\]\([^)]*\)/gsu;
+
+const spanOf = (marked: string): Span => {
+  if (marked.startsWith("**")) {
+    return { text: marked.slice(2, -2), look: "strong" };
+  }
+
+  if (marked.startsWith("`")) {
+    return { text: marked.slice(1, -1), look: "code" };
+  }
+
+  return {
+    text: marked.startsWith("*") ? marked.slice(1, -1) : marked.slice(1, marked.indexOf("](")),
+  };
+};
 
 export const spansOf = (markdown: string): Span[] => {
   const spans: Span[] = [];
   let read = 0;
 
   for (const match of markdown.matchAll(MARKED)) {
-    const { strong, code, label } = match.groups ?? {};
-
     if (match.index > read) {
       spans.push({ text: markdown.slice(read, match.index) });
     }
 
-    if (strong !== undefined) {
-      spans.push({ text: strong, look: "strong" });
-    } else if (code === undefined) {
-      spans.push({ text: label ?? "" });
-    } else {
-      spans.push({ text: code, look: "code" });
-    }
-
+    spans.push(spanOf(match[0]));
     read = match.index + match[0].length;
   }
 

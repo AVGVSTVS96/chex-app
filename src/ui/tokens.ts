@@ -279,7 +279,7 @@ export const metrics = {
     bar: { height: 4, gap: 3, above: space[3], below: 6 },
     row: { pad: 7, gap: space[3], lines: 1, mark: 20, line: 22 },
     mark: { disc: 19, next: 17, ring: 15, dot: 7, stroke: 1.5 },
-    join: { mark: 31, dot: 24, under: 6 },
+    join: { mark: { top: 31, bottom: -5 }, dot: { top: 24, bottom: -6 } },
     thumb: { width: 46, height: 58, gap: 14 },
     activity: {
       gap: 10,

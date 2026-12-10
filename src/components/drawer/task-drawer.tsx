@@ -1,8 +1,9 @@
-import { Button, Image, Menu } from "@expo/ui/swift-ui";
+import { Button, Image, Menu, Rectangle } from "@expo/ui/swift-ui";
 import {
   accessibilityLabel,
   background,
   contentShape,
+  foregroundStyle,
   frame,
   shapes,
 } from "@expo/ui/swift-ui/modifiers";
@@ -23,13 +24,7 @@ import { scheduleOnRN } from "react-native-worklets";
 import { DrawerBody } from "@/components/drawer/body";
 import { Glyph } from "@/components/glyph";
 import { UNREACHED } from "@/components/tasks/parts";
-import {
-  closeDrawer,
-  openDrawer,
-  settle,
-  useChannelDetail,
-  useOpenDrawer,
-} from "@/hooks/use-drawer";
+import { closeDrawer, openDrawer, useChannelDetail, useOpenDrawer } from "@/hooks/use-drawer";
 import { openURL, useFailures } from "@/hooks/use-failures";
 import { useNow } from "@/hooks/use-now";
 import { ChannelId } from "@/live/channels";
@@ -149,6 +144,10 @@ const Sheet = ({
         testID="task-drawer"
         style={[styles.sheet, { left: x, width, height }, risen]}
       >
+        <Host pointerEvents="none" style={StyleSheet.absoluteFill}>
+          <Rectangle modifiers={[foregroundStyle({ type: "material", material: "regular" })]} />
+        </Host>
+        <View pointerEvents="none" style={styles.fill} />
         <GestureDetector gesture={drag}>
           <View
             testID="drawer-head"
@@ -221,15 +220,13 @@ const Head = ({ channel, now }: { channel: Channel; now: Date }) => {
     link === null || link === "" ? [] : [{ platform, link }],
   );
 
-  const closes = channel.kind === "channel";
-
   return (
     <>
       <View style={styles.titled}>
         <Text accessibilityRole="header" style={[styles.title, styles.name]}>
           {channel.name}
         </Text>
-        {links.length || closes ? (
+        {links.length ? (
           <Host matchContents style={styles.more}>
             <Menu
               testID="drawer-more"
@@ -259,17 +256,6 @@ const Head = ({ channel, now }: { channel: Channel; now: Date }) => {
                   }}
                 />
               ))}
-              {closes ? (
-                <Button
-                  label={channel.archived ? "Reopen" : "Mark done"}
-                  systemImage={channel.archived ? "arrow.uturn.backward" : "checkmark"}
-                  onPress={() => {
-                    void tries.attempt("done", "Not saved", async () => {
-                      await settle(channel);
-                    });
-                  }}
-                />
-              ) : null}
             </Menu>
           </Host>
         ) : null}
@@ -296,13 +282,13 @@ const styles = StyleSheet.create({
   sheet: {
     position: "absolute",
     overflow: "hidden",
-    backgroundColor: DynamicColorIOS(material.drawer.fill),
     borderTopLeftRadius: radius.drawer,
     borderTopRightRadius: radius.drawer,
     borderWidth: rim.width,
     borderBottomWidth: 0,
     borderColor: rim.color,
   },
+  fill: { ...StyleSheet.absoluteFill, backgroundColor: DynamicColorIOS(material.drawer.fill) },
   head: {
     gap: space[0.5],
     paddingTop: metrics.drawer.head.top,
