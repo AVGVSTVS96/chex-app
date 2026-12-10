@@ -39,18 +39,17 @@ import XCTest
 final class DuoTests: XCTestCase {
     let app = XCUIApplication(bundleIdentifier: "com.shahidy.hexvoice")
     var marked: [String: CGRect] = [:]
+    private var currentPose = ""
+    private var currentAppearance = ""
+    private var hasBegun = false
+    private var filming = false
+    private var firstLaunch = true
 
     override func setUp() {
         // scripts/duo acts on each line as it's printed, so none may wait in a buffer.
         setvbuf(stdout, nil, _IONBF, 0)
-        continueAfterFailure = true
-        switch ProcessInfo.processInfo.environment["DUO_TURN"] {
-        case "landscape-right": XCUIDevice.shared.orientation = .landscapeRight
-        case "portrait": XCUIDevice.shared.orientation = .portrait
-        default: break
-        }
-        app.terminate()
-        app.launch()
+        continueAfterFailure = ProcessInfo.processInfo.environment["DUO_FAST_FAIL"] != "1"
+        filming = ProcessInfo.processInfo.environment["DUO_VIDEO"] == "1"
     }
 
     override func tearDown() {
@@ -58,49 +57,120 @@ final class DuoTests: XCTestCase {
     }
 
     private func keepTree(_ name: String?) {
+        let base = name.map { "tree-\($0)" } ?? "tree"
         let tree = XCTAttachment(string: app.debugDescription)
-        tree.name = name.map { "tree-\($0)" } ?? "tree"
+        tree.name = currentPose.isEmpty ? base : "\(currentPose)-\(base)-\(currentAppearance)"
         tree.lifetime = .keepAlways
         add(tree)
     }
 
+    private func loadScript() throws -> String {
+        if let path = ProcessInfo.processInfo.environment["DUO_TAPS_FILE"], !path.isEmpty {
+            return try String(contentsOfFile: path, encoding: .utf8)
+        }
+        return try XCTUnwrap(ProcessInfo.processInfo.environment["DUO_TAPS"], "no tap script")
+    }
+
+    private func firstCommand(after index: Int, in lines: [Substring]) -> String? {
+        for i in (index + 1)..<lines.count {
+            let trimmed = lines[i].trimmingCharacters(in: .whitespaces)
+            if trimmed.isEmpty || trimmed.hasPrefix("#") { continue }
+            return trimmed.split(separator: " ", maxSplits: 1).first.map(String.init)
+        }
+        return nil
+    }
+
+    private func launchIfNeeded(nextCommand: String?) {
+        guard nextCommand != "launch" && nextCommand != "begin" else { return }
+        app.terminate()
+        app.launch()
+    }
+
     func testScript() throws {
-        let script = try XCTUnwrap(ProcessInfo.processInfo.environment["DUO_TAPS"], "no tap script")
-        for line in script.split(separator: "\n") {
+        let script = try loadScript()
+        let lines = script.split(separator: "\n", omittingEmptySubsequences: false)
+        var settled = false
+
+        // Legacy single-pose invocation without `begin` directives.
+        if firstCommand(after: -1, in: lines) != "begin" {
+            switch ProcessInfo.processInfo.environment["DUO_TURN"] {
+            case "landscape-right": XCUIDevice.shared.orientation = .landscapeRight
+            case "portrait": XCUIDevice.shared.orientation = .portrait
+            default: break
+            }
+            launchIfNeeded(nextCommand: firstCommand(after: -1, in: lines))
+        }
+
+        for (index, raw) in lines.enumerated() {
+            let line = raw.trimmingCharacters(in: .whitespaces)
+            guard !line.isEmpty, !line.hasPrefix("#") else { continue }
             let words = line.split(separator: " ", maxSplits: 1).map(String.init)
-            guard let command = words.first, !command.hasPrefix("#") else { continue }
-            print("duo-line \(line)")
+            guard let command = words.first else { continue }
             let argument = words.count > 1 ? words[1] : ""
+            if command != "begin" { print("duo-line \(line)") }
             switch command {
+            case "begin":
+                if hasBegun { keepTree(nil) }
+                hasBegun = true
+                let parts = argument.split(separator: " ").map(String.init)
+                currentPose = parts.count > 0 ? parts[0] : ""
+                currentAppearance = parts.count > 1 ? parts[1] : ""
+                marked = [:]
+                settled = false
+                print("duo-begin \(currentPose) \(currentAppearance)")
+                waitForDuo()
+                if parts.count > 2 {
+                    switch parts[2] {
+                    case "landscape-right": XCUIDevice.shared.orientation = .landscapeRight
+                    case "portrait": XCUIDevice.shared.orientation = .portrait
+                    default: break
+                    }
+                }
+                launchIfNeeded(nextCommand: firstCommand(after: index, in: lines))
             case "launch":
-                app.terminate()
-                XCUIDevice.shared.system.open(try XCTUnwrap(URL(string: argument)))
+                print("duo-launch \(argument)")
+                waitForDuo()
                 XCTAssertTrue(app.wait(for: .runningForeground, timeout: 20), "\(argument) didn't open the app")
+                // Let the fresh process initialize its accessibility server before querying it, avoiding a ~3 s IPC retry stall.
+                usleep(600_000)
                 // In front isn't drawn: every screen of the app has buttons once it has drawn.
-                XCTAssertTrue(app.buttons.firstMatch.waitForExistence(timeout: 20), "\(argument) drew nothing in 20 s")
-                // Then its lists load, 15 s at most (a spinner shows until they have), and the orb starts drawing.
-                let loading = app.activityIndicators.firstMatch
-                let loaded = XCTNSPredicateExpectation(predicate: NSPredicate(format: "exists == false"), object: loading)
-                _ = XCTWaiter().wait(for: [loaded], timeout: 15)
-                sleep(1)
-            case "open": app.open(try XCTUnwrap(URL(string: argument)))
-            case "tap": element(argument).map { tap($0, argument) }
+                XCTAssertTrue(waitUntil(timeout: 20, interval: 250_000) { app.buttons.firstMatch.exists }, "\(argument) drew nothing in 20 s")
+                // Give fetches/sheets a beat to mount a spinner if they're still loading, then wait for it to clear and for the orb / first paint.
+                // The very first launch after a fresh install also compiles the orb's Metal shader pipeline.
+                usleep(300_000)
+                _ = waitUntil(timeout: 15, interval: 200_000) { !app.activityIndicators.firstMatch.exists }
+                usleep(firstLaunch ? 1_600_000 : 800_000)
+                firstLaunch = false
+                settled = true
+            case "open":
+                app.open(try XCTUnwrap(URL(string: argument)))
+                settled = false
+            case "tap":
+                element(argument).map { tap($0, argument) }
+                settled = false
             case "tap-at":
                 let point = argument.split(separator: " ").compactMap { Double($0) }
                 touch()
                 app.windows.firstMatch.coordinate(withNormalizedOffset: .zero)
                     .withOffset(CGVector(dx: point[0], dy: point[1])).tap()
+                settled = false
             case "swipe-back":
-                element(argument).map { _ in touch() }
-                element(argument)?.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.5))
-                    .press(forDuration: 0.05, thenDragTo: app.windows.firstMatch.coordinate(withNormalizedOffset: CGVector(dx: 0.6, dy: 0.5)))
-            case "swipe-left": element(argument).map { touch(); holder($0, rows: true).swipeLeft() }
+                if let found = element(argument) {
+                    touch()
+                    found.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.5))
+                        .press(forDuration: 0.05, thenDragTo: app.windows.firstMatch.coordinate(withNormalizedOffset: CGVector(dx: 0.6, dy: 0.5)))
+                    settled = false
+                }
+            case "swipe-left":
+                element(argument).map { touch(); holder($0, rows: true).swipeLeft() }
+                settled = false
             case "scroll":
                 element(argument).map { found in
                     let list = [XCUIElement.ElementType.collectionView, .scrollView].contains(found.elementType) ? found : holder(found, rows: false)
                     touch()
                     list.swipeUp()
                 }
+                settled = false
             case "reveal":
                 for _ in 0..<4 {
                     guard let found = element(argument) else { break }
@@ -112,27 +182,50 @@ final class DuoTests: XCTestCase {
                     let step = max(-window.frame.height * 0.4, min(window.frame.height * 0.4, shift))
                     touch()
                     middle.press(forDuration: 0.1, thenDragTo: middle.withOffset(CGVector(dx: 0, dy: -step)), withVelocity: .slow, thenHoldForDuration: 0.5)
-                    sleep(1)
+                    usleep(500_000)
                 }
-            case "shoot", "pose", "pose-burst":
-                sleep(1)
-                print("duo-\(["shoot": "step", "pose": "pose", "pose-burst": "burst"][command]!) \(argument)")
+                settled = false
+            case "shoot":
+                if filming {
+                    sleep(1)
+                } else if !settled {
+                    usleep(450_000)
+                }
+                print("duo-step \(argument)")
                 waitForDuo()
+                settled = true
+            case "pose", "pose-burst":
+                if filming {
+                    sleep(1)
+                } else if !settled {
+                    usleep(250_000)
+                }
+                print("duo-\(command == "pose" ? "pose" : "burst") \(argument)")
+                waitForDuo()
+                settled = false
             case "settle":
                 print("duo-settle")
                 waitForDuo()
+                settled = true
             case "snap": print("duo-snap \(argument)")
             case "hex":
                 print("duo-hex \(argument)")
-                sleep(1)
+                usleep(300_000)
             case "tree": keepTree(argument)
             case "system":
                 let button = XCUIApplication(bundleIdentifier: "com.apple.springboard").buttons[argument]
-                if button.waitForExistence(timeout: 5) { button.tap() } else { print("duo-frame no system alert with \(argument)") }
+                if waitUntil(timeout: 5, interval: 150_000) { button.exists } {
+                    button.tap()
+                    settled = false
+                } else {
+                    print("duo-frame no system alert with \(argument)")
+                }
             case "absent":
                 XCTAssertFalse(app.descendants(matching: .any)[argument].exists, "\(argument) is there")
             case "frame": element(argument).map { print("duo-frame \(argument) \($0.frame)") }
-            case "wait": usleep(UInt32((Double(argument) ?? 1) * 1_000_000))
+            case "wait":
+                usleep(UInt32((Double(argument) ?? 1) * 1_000_000))
+                settled = true
             case "selected": element(argument).map { XCTAssertTrue($0.isSelected, "\(argument) isn't selected") }
             case "unselected": element(argument).map { XCTAssertFalse($0.isSelected, "\(argument) is still selected") }
             case "type":
@@ -143,21 +236,23 @@ final class DuoTests: XCTestCase {
                 // (Paste, AutoFill) over the screen, which a person typing never sees.
                 if (field.value(forKey: "hasKeyboardFocus") as? Bool) != true { field.tap() }
                 field.typeText(parts.count > 1 ? parts[1] : "")
+                settled = false
             case "above-keyboard":
                 let keyboard = app.keyboards.firstMatch
-                XCTAssertTrue(keyboard.waitForExistence(timeout: 5), "the keyboard isn't up")
+                XCTAssertTrue(waitUntil(timeout: 5, interval: 150_000) { keyboard.exists }, "the keyboard isn't up")
                 guard let frame = element(argument)?.frame else { break }
                 XCTAssertLessThanOrEqual(frame.maxY, keyboard.frame.minY, "\(argument) ends \(frame.maxY) under the keyboard's top \(keyboard.frame.minY)")
                 XCTAssertGreaterThanOrEqual(frame.minY, app.windows.firstMatch.frame.minY, "\(argument) starts above the screen")
             case "swipe-down":
-                element(argument).map { _ in touch() }
-                element(argument)?.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.3))
-                    .press(forDuration: 0.05, thenDragTo: app.windows.firstMatch.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.98)))
+                if let found = element(argument) {
+                    touch()
+                    found.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.3))
+                        .press(forDuration: 0.05, thenDragTo: app.windows.firstMatch.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.98)))
+                    settled = false
+                }
             case "no-keyboard":
                 let keyboard = app.keyboards.firstMatch
-                let gone = NSPredicate(format: "exists == false")
-                let wait = XCTNSPredicateExpectation(predicate: gone, object: keyboard)
-                if XCTWaiter().wait(for: [wait], timeout: 5) != .completed {
+                if !waitUntil(timeout: 5, interval: 150_000) { !keyboard.exists } {
                     let focused = app.descendants(matching: .any).matching(NSPredicate(format: "hasKeyboardFocus == true")).firstMatch
                     XCTFail("\(argument.isEmpty ? "" : "\(argument): ")the keyboard is still up at \(keyboard.frame) in a \(app.windows.firstMatch.frame) window; focused: \(focused.exists ? focused.identifier : "nothing")")
                 }
@@ -181,18 +276,40 @@ final class DuoTests: XCTestCase {
         }
     }
 
+    // Polls right away instead of XCTest's waitForExistence / predicate expectations, which always
+    // sleep a full second before their first check even when the condition already holds.
+    private func waitUntil(timeout: TimeInterval, interval: useconds_t = 100_000, _ condition: () -> Bool) -> Bool {
+        let deadline = Date().addingTimeInterval(timeout)
+        while true {
+            if condition() { return true }
+            if Date() >= deadline { return false }
+            usleep(interval)
+        }
+    }
+
     // Pages that have left stay in the tree off screen, so the first match on screen wins, one named
     // by the query before one that only mentions it, whole if one is. Which are on screen comes from one snapshot of the tree, since a live list can change
     // between reading a match's place and touching it, and asking a live element whether it can be
     // touched fails the run when its frame has just gone.
     private func element(_ query: String) -> XCUIElement? {
         let matches = app.descendants(matching: .any).matching(predicate(for: query))
-        guard matches.firstMatch.waitForExistence(timeout: 10) else {
+        var foundTree: XCUIElementSnapshot?
+        let found = waitUntil(timeout: 10, interval: 150_000) {
+            if let tree = try? app.snapshot() {
+                if !matching(query, in: tree).isEmpty {
+                    foundTree = tree
+                    return true
+                }
+                return false
+            }
+            return matches.firstMatch.exists
+        }
+        guard found else {
             XCTFail("nothing matches \(query), so its line was skipped")
             return nil
         }
-        guard let tree = try? app.snapshot() else { return matches.firstMatch }
-        let screen = app.windows.firstMatch.frame
+        guard let tree = foundTree else { return matches.firstMatch }
+        let screen = tree.children.first(where: { $0.elementType == .window })?.frame ?? app.windows.firstMatch.frame
         let onScreen = matching(query, in: tree).enumerated()
             .filter { screen.contains(CGPoint(x: $0.element.frame.midX, y: $0.element.frame.midY)) }
         // "Working" means the tab "Working 5" before a row that reads "Working: Telegram…".
@@ -213,10 +330,16 @@ final class DuoTests: XCTestCase {
     // above the keyboard instead. Anything else, like a row scrolled off screen, XCUITest scrolls to.
     private func tap(_ element: XCUIElement, _ query: String) {
         let keyboard = app.keyboards.firstMatch
+        let keyboardUp = keyboard.exists
+        guard keyboardUp else {
+            touch()
+            element.tap()
+            return
+        }
         let window = app.windows.firstMatch
         var shows = element.frame.intersection(window.frame)
-        if keyboard.exists { shows.size.height = max(0, min(shows.height, keyboard.frame.minY - shows.minY)) }
-        guard keyboard.exists, !shows.isEmpty else {
+        shows.size.height = max(0, min(shows.height, keyboard.frame.minY - shows.minY))
+        guard !shows.isEmpty else {
             touch()
             element.tap()
             return
@@ -233,7 +356,7 @@ final class DuoTests: XCTestCase {
         asked += 1
         let done = (ProcessInfo.processInfo.environment["DUO_SYNC"] ?? "") + "/\(asked)"
         let deadline = Date().addingTimeInterval(120)
-        while !FileManager.default.fileExists(atPath: done) && Date() < deadline { usleep(100_000) }
+        while !FileManager.default.fileExists(atPath: done) && Date() < deadline { usleep(20_000) }
         XCTAssertTrue(FileManager.default.fileExists(atPath: done), "scripts/duo didn't finish step \(asked) in 2 minutes")
     }
 
