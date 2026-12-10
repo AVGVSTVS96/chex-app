@@ -157,14 +157,14 @@ const dropWrite = (request, response) => {
   }
 };
 
-const replay = (url, response, from = answers) => {
+const replay = (url, response, from = answers, key = url.pathname) => {
   const waitsForChange = url.searchParams.has("after");
 
   if (waitsForChange) {
     return;
   }
 
-  const kept = ownAnswers[url.pathname] ?? from[url.pathname];
+  const kept = ownAnswers[key] ?? from[key];
 
   if (kept === undefined) {
     response.writeHead(404).end();
@@ -198,7 +198,8 @@ const read = async (request, response) => {
   const url = new URL(request.url, "http://hex");
 
   if (CHANNELS.test(url.pathname)) {
-    replay(url, response, channels);
+    const archived = url.searchParams.get("include") === "archived" ? "?include=archived" : "";
+    replay(url, response, channels, url.pathname + archived);
 
     return;
   }

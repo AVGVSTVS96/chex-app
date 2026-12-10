@@ -1,6 +1,6 @@
 import * as z from "zod/mini";
 
-import { AgentTrail, TaskId, TaskStep } from "./tasks";
+import { AgentTrail, ReplyFile, TaskId, TaskStep } from "./tasks";
 
 export const ChannelId = z.string().brand<"ChannelId">();
 
@@ -15,6 +15,8 @@ export const ChannelLive = z.object({
   agents: z.object({ working: z.number(), total: z.number() }),
   doing: z.optional(z.string()),
   progress: z.optional(z.object({ done: z.number(), total: z.number() })),
+  failed: z.optional(z.boolean()),
+  cut: z.optional(z.boolean()),
 });
 
 export type ChannelLive = z.infer<typeof ChannelLive>;
@@ -24,6 +26,7 @@ export const Channel = z.object({
   name: z.string(),
   kind: z.catch(z.enum(["general", "channel"]), "channel"),
   session: TaskId,
+  status: z.nullable(z.string()),
   archived: z.boolean(),
   updatedAt: z.string(),
   bindings: z.array(
@@ -37,6 +40,8 @@ export type Channel = z.infer<typeof Channel>;
 export const ChannelList = z.object({ version: z.number(), channels: z.array(Channel) });
 
 export type ChannelList = z.infer<typeof ChannelList>;
+
+export const Made = z.object({ channel: Channel });
 
 const StatusStep = z.object({
   title: z.string(),
@@ -61,9 +66,7 @@ export const ChannelDetail = z.object({
       pick: z.optional(z.string()),
     }),
   ),
-  files: z.array(
-    z.object({ id: z.string(), name: z.string(), mimeType: z.string(), size: z.number() }),
-  ),
+  files: z.array(ReplyFile),
 });
 
 export type ChannelDetail = z.infer<typeof ChannelDetail>;

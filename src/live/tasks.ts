@@ -46,6 +46,7 @@ const agentFields = {
   line: z.optional(z.string()),
   result: z.optional(z.string()),
   link: z.optional(z.string()),
+  model: z.optional(z.string()),
 };
 
 const TaskAgent = z.object(agentFields);
@@ -149,11 +150,29 @@ export const TaskList = z.object({
 
 export type TaskList = z.infer<typeof TaskList>;
 
+export const ReplyFile = z.object({
+  id: z.string(),
+  name: z.string(),
+  mimeType: z.string(),
+  size: z.number(),
+});
+
+export type ReplyFile = z.infer<typeof ReplyFile>;
+
 const ChatTurn = z.object({
   from: z.catch(z.enum(["me", "hex"]), "hex"),
   text: z.string(),
   at: z.optional(z.string()),
   media: z.optional(z.array(Shared)),
+  via: z.optional(
+    z.object({
+      kind: z.catch(z.enum(["channel", "call"]), "channel"),
+      id: z.string(),
+      name: z.string(),
+      forwarded: z.boolean(),
+    }),
+  ),
+  files: z.optional(z.array(ReplyFile)),
 });
 
 export type ChatTurn = z.infer<typeof ChatTurn>;

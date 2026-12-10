@@ -44,19 +44,31 @@ test("every answer hex gives today reads in this app", () => {
   }
 });
 
-test("every channel the checks' stand-in answers reads in this app", () => {
+const schemaOf = (route: string) => {
+  if (route.startsWith("/channels?") || route === "/channels") {
+    return ChannelList;
+  }
+
+  return route.endsWith("/chat") ? Chat : ChannelDetail;
+};
+
+test("every channel the checks' stand-in answers reads in this app, with each state chex sends", () => {
   const stand = Answer.parse(
     JSON.parse(readFileSync(new URL("../scripts/duo-channels.json", import.meta.url), "utf-8")),
   );
 
-  const { "/channels": list, ...rest } = stand;
-  const listed = ChannelList.safeParse(list);
-  assert.ok(listed.success, `/channels: ${listed.error?.message}`);
-
-  for (const [route, answer] of Object.entries(rest)) {
-    const read = (route.endsWith("/chat") ? Chat : ChannelDetail).safeParse(answer);
+  for (const [route, answer] of Object.entries(stand)) {
+    const read = schemaOf(route).safeParse(answer);
     assert.ok(read.success, `${route}: ${read.error?.message}`);
   }
+
+  const { channels } = ChannelList.parse(stand["/channels?include=archived"]);
+  const { turns } = Chat.parse(stand["/channels/ch_general/chat"]);
+
+  assert.ok(channels.some(({ live }) => live?.failed === true));
+  assert.ok(channels.some(({ live }) => live?.cut === true));
+  assert.ok(channels.some(({ archived }) => archived));
+  assert.ok(turns.some(({ via }) => via?.forwarded === true));
 });
 
 test("every call hex lists shows where it came from and how it ended", () => {

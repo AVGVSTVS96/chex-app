@@ -104,7 +104,7 @@ export const createClient = ({
 
   const call = async (path: string, { method = "GET", body, after, ...options }: Options) =>
     await reach(
-      after === undefined ? path : `${path}?after=${after}`,
+      after === undefined ? path : `${path}${path.includes("?") ? "&" : "?"}after=${after}`,
       options,
       async (href, signal) => {
         const response = await fetch(href, {

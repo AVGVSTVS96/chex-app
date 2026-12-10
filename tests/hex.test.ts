@@ -500,6 +500,51 @@ test("writing into a channel, stopping it and answering its question go to the c
   );
 });
 
+test("a channel is made, renamed, closed and reopened where chex keeps it, and closed ones are asked for", async () => {
+  const seen: { url: string; init: RequestInit | undefined }[] = [];
+  const channel = ChannelId.parse("ch_3");
+
+  const made = {
+    channel: {
+      id: "ch_3",
+      name: "Porch lamp",
+      kind: "channel",
+      session: "hs_3",
+      status: null,
+      archived: false,
+      updatedAt: "2026-12-08T08:00:00.000Z",
+      bindings: [],
+    },
+  };
+
+  const hex = answering(made, seen);
+  const { id } = await hex.channels.create({ prompt: "Fix the porch lamp", key: "app-3" });
+  assert.equal(id, "ch_3");
+  await hex.channels.rename(channel, "Porch");
+  await hex.channels.reopen(channel);
+  await answering(null, seen).channels.close(channel);
+  await answering({ version: 2, channels: [] }, seen).channels.withArchived(2);
+  assert.deepEqual(
+    seen.map(({ url, init }) =>
+      `${init?.method ?? "GET"} ${url.slice(url.indexOf("/", 8))} ${sentTextIfAny(init)}`.trim(),
+    ),
+    [
+      'POST /channels {"prompt":"Fix the porch lamp","key":"app-3"}',
+      'POST /channels/ch_3/rename {"name":"Porch"}',
+      "POST /channels/ch_3/reopen",
+      "POST /channels/ch_3/close",
+      "GET /channels?include=archived&after=2",
+    ],
+  );
+  assert.deepEqual(
+    createHex(createClient({ url: hexUrl, token: "t", fetch })).channels.upload("up_1"),
+    {
+      uri: `${hexUrl}/uploads/up_1`,
+      headers: { Authorization: "Bearer t" },
+    },
+  );
+});
+
 test("closing a list stops its waiting request as it is", async () => {
   const controller = new AbortController();
 
