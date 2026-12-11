@@ -22,7 +22,8 @@ export interface Feel {
 export interface SidebarProps {
   open: boolean;
   enabled: boolean;
-  width: number;
+  // WHY: not `width`, which Fabric reads as the container's own layout width: the app was laid out as wide as the sidebar and its tab bar left the Duo's side column.
+  reach: number;
   corner: number;
   scrim: ColorValue;
   closeLabel: string;
@@ -62,7 +63,7 @@ export const SidebarView = ({
         onOpenChange(nativeEvent.open);
       }}
     >
-      <View collapsable={false} style={[styles.sidebar, { width: rest.width }]}>
+      <View collapsable={false} style={[styles.sidebar, { width: rest.reach }]}>
         {sidebar}
       </View>
       <View collapsable={false} style={StyleSheet.absoluteFill}>
