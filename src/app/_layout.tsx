@@ -11,6 +11,7 @@ import { touch, useFront } from "@/hooks/use-front";
 import { usePeek } from "@/hooks/use-peek";
 import { useTaskCounts } from "@/hooks/use-tasks";
 import { Shell } from "@/screens/shell";
+import { Sidebar } from "@/screens/sidebar";
 import { Update } from "@/screens/update";
 import { WindowRoom } from "@/screens/window-room";
 import { theme } from "@/theme";
@@ -39,9 +40,11 @@ const RootLayout = () => {
           <WindowRoom>
             {(room) => (
               <>
-                <Shell room={room}>
-                  <Tabs />
-                </Shell>
+                <Sidebar room={room}>
+                  <Shell room={room}>
+                    <Tabs />
+                  </Shell>
+                </Sidebar>
                 {room && <TaskDrawer room={room} />}
                 {room && <Update room={room} demo={update === "demo" ? DEMO_UPDATE : undefined} />}
               </>

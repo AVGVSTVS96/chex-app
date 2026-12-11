@@ -118,13 +118,13 @@ const Named = ({ channel, lit = false }: { channel: Channel; lit?: boolean }) =>
 // WHY: a pointer flags only a thread that wants him or is at work; idle and done say nothing.
 type Flag = Exclude<Sign, "idle" | "done">;
 
-const flagOf = (channel: Channel): Flag | undefined => {
+export const flagOf = (channel: Channel): Flag | undefined => {
   const sign = signOf(channel);
 
   return sign === "idle" || sign === "done" ? undefined : sign;
 };
 
-const Signed = ({ sign }: { sign: Flag }) =>
+export const Signed = ({ sign }: { sign: Flag }) =>
   sign === "working" ? (
     <RNHostView matchContents>
       <Arc size={pointer.arc} />

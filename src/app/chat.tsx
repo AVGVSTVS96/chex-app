@@ -1,7 +1,7 @@
 import { Spacer } from "@expo/ui";
 import { animation, frame } from "@expo/ui/swift-ui/modifiers";
 import { useIsFocused, useLocalSearchParams, useRouter } from "expo-router";
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 
@@ -14,6 +14,7 @@ import type { Shape } from "@/components/tasks/pages";
 import { Empty, Loading, UNREACHED } from "@/components/tasks/parts";
 import { TaskThread } from "@/components/thread/task-thread";
 import { useGeneral } from "@/hooks/use-general";
+import { openSidebar, useSidebarEdge } from "@/hooks/use-sidebar";
 import { useVoicePreference } from "@/hooks/use-voice-preference";
 import type { ChannelId } from "@/live/channels";
 import { linesOf } from "@/live/general";
@@ -47,7 +48,12 @@ const Chat = () => {
 // WHY: a thread a message links opens here, not in Tasks: beside General where the open Duo stands upright, and in General's place elsewhere, with Back to it.
 const Pages = ({ width }: { width: number }) => {
   const open = useIsFocused();
-  const { thread: linked } = useLocalSearchParams<{ thread?: string }>();
+
+  const { thread: linked, sidebar } = useLocalSearchParams<{
+    thread?: string;
+    sidebar?: string;
+  }>();
+
   const [opened, setOpened] = useState<string | null>(linked ?? null);
   const [from, setFrom] = useState(linked);
   const [shape, setShape] = useState<Shape>("one");
@@ -71,6 +77,15 @@ const Pages = ({ width }: { width: number }) => {
   const levels = thread ? ["chat", "thread"] : ["chat"];
 
   const threaded = thread !== undefined;
+
+  useSidebarEdge(open && (!thread || beside));
+
+  // WHY: after the edge is on, which shuts the sidebar whenever it turns off.
+  useEffect(() => {
+    if (sidebar === "open") {
+      openSidebar();
+    }
+  }, [sidebar]);
 
   const back = useMemo(
     () =>
