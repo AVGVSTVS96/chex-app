@@ -94,14 +94,14 @@ export const Lines = ({
 
       if (line.kind === "chex") {
         return (
-          <Swiped key={line.key} turn={line.turn} onReply={onReply}>
+          <Swiped key={line.key} turn={line.turn} gutter={0} onReply={onReply}>
             <Chex line={line} width={width} beside={beside} onOpen={onOpen} />
           </Swiped>
         );
       }
 
       return line.turn ? (
-        <Swiped key={line.key} turn={line.turn} onReply={onReply}>
+        <Swiped key={line.key} turn={line.turn} gutter={0} onReply={onReply}>
           <Mine line={line} width={width} onRetry={onRetry} />
         </Swiped>
       ) : (

@@ -37,7 +37,7 @@ export const Stamp = ({ at }: { at: string }) => (
   </Text>
 );
 
-const REPLY = { label: "Reply", symbol: "arrowshape.turn.up.left", tint: theme.accent };
+const REPLY = { label: "Reply", symbol: "arrow.turn.up.left", tint: theme.accent };
 const DISMISS = { label: "Dismiss", symbol: "eye.slash", tint: theme.secondary };
 
 // WHY: Swipe keeps a dismissed card slid off until it's mounted anew, which the ask settling or its dismissal failing does here.
@@ -49,10 +49,12 @@ export const Swiped = ({
   asked,
   onReply,
   onDismiss,
+  gutter = gutters.thread,
   children,
 }: {
   turn: ChatTurn;
   asked?: Ask;
+  gutter?: number;
   onReply: (quote: ReplyTarget) => void;
   onDismiss?: (ask: string) => void;
   children: ReactNode;
@@ -63,6 +65,7 @@ export const Swiped = ({
   return (
     <Swipe
       feel={motion.swipe}
+      gutter={gutter}
       {...(asked && { cardRadius: radius.capsule })}
       {...(quote && {
         leading: REPLY,

@@ -55,6 +55,7 @@ type SwipeProps = CommonViewModifierProps & {
     spring: { duration: number; bounce: number };
   };
   cardRadius?: number;
+  gutter?: number;
   onLeading?: () => void;
   onTrailing?: () => void;
   children: ReactNode;
