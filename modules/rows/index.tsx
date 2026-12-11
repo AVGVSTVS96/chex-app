@@ -36,6 +36,21 @@ type PressProps = CommonViewModifierProps & {
   children: ReactNode;
 };
 
+interface Side {
+  label: string;
+  symbol: string;
+  tint: ColorValue;
+}
+
+type SwipeProps = CommonViewModifierProps & {
+  leading?: Side;
+  trailing?: Side;
+  feel: { threshold: number; resistance: number; spring: { duration: number; bounce: number } };
+  onLeading?: () => void;
+  onTrailing?: () => void;
+  children: ReactNode;
+};
+
 const view = <Props extends CommonViewModifierProps>(name: string): ComponentType<Props> => {
   const Native = process.env.EXPO_OS === "ios" ? requireNativeView<Props>("Rows", name) : null;
 
@@ -58,3 +73,4 @@ const view = <Props extends CommonViewModifierProps>(name: string): ComponentTyp
 export const Sign = view<SignProps>("SignView");
 export const Workers = view<WorkersProps>("WorkersView");
 export const Press = view<PressProps>("PressView");
+export const Swipe = view<SwipeProps>("SwipeView");
