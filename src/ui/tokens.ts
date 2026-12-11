@@ -289,6 +289,13 @@ export const metrics = {
       fill: 0.12,
       pick: 0.24,
     },
+    slip: {
+      pad: space[2],
+      head: { side: space[2], top: 6, gap: space[1], below: space[3], dot: 6, mark: space[2] },
+      tile: { height: touch.sheet, x: space[3], y: 10, gap: space[1], short: 14 },
+      closed: { x: space[2], y: space[1], gap: space[0.5], mark: space[3] },
+      sending: 0.5,
+    },
     card: {
       widest: 348,
       pad: 7,
