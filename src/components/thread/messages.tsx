@@ -17,14 +17,17 @@ import { AskCard } from "@/components/thread/ask-card";
 import { Quoted } from "@/components/thread/quote";
 import { ResourceCard } from "@/components/thread/resource-card";
 import type { Sent } from "@/hooks/use-thread";
-import { said } from "@/live/chat";
+import { quoteOf, said } from "@/live/chat";
 import type { Shown } from "@/live/media";
-import type { ChatTurn } from "@/live/tasks";
+import type { ChatTurn, ReplyTarget } from "@/live/tasks";
 import { stampOf } from "@/live/thread";
 import type { Asked as Ask } from "@/live/thread";
+import { motion } from "@/motion";
 import { theme } from "@/theme";
 import { Text } from "@/ui/text";
 import { gutters, metrics, radius, space } from "@/ui/tokens";
+
+import { Swipe } from "../../../modules/rows";
 
 const { bubble, under, prose } = metrics.thread;
 
@@ -33,6 +36,51 @@ export const Stamp = ({ at }: { at: string }) => (
     {stampOf(at)}
   </Text>
 );
+
+const REPLY = { label: "Reply", symbol: "arrowshape.turn.up.left", tint: theme.accent };
+const DISMISS = { label: "Dismiss", symbol: "eye.slash", tint: theme.secondary };
+
+// WHY: Swipe keeps a dismissed card slid off until it's mounted anew, which the ask settling or its dismissal failing does here.
+export const askKey = ({ key, ask, sent }: Ask & { key: string }) =>
+  `${key} ${ask.state} ${sent?.failed ? sent.key : "live"}`;
+
+export const Swiped = ({
+  turn,
+  asked,
+  onReply,
+  onDismiss,
+  children,
+}: {
+  turn: ChatTurn;
+  asked?: Ask;
+  onReply: (quote: ReplyTarget) => void;
+  onDismiss?: (ask: string) => void;
+  children: ReactNode;
+}) => {
+  const quote = quoteOf(turn);
+  const open = asked?.ask.state === "open" && !asked.sent ? asked.ask : undefined;
+
+  return (
+    <Swipe
+      feel={motion.swipe}
+      {...(quote && {
+        leading: REPLY,
+        onLeading: () => {
+          onReply(quote);
+        },
+      })}
+      {...(open &&
+        onDismiss && {
+          trailing: DISMISS,
+          onTrailing: () => {
+            onDismiss(open.id);
+          },
+        })}
+    >
+      {children}
+    </Swipe>
+  );
+};
 
 export const Said = ({
   turn,

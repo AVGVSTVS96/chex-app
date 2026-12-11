@@ -52,7 +52,10 @@ const Pages = ({ width }: { width: number }) => {
   const [from, setFrom] = useState(linked);
   const [shape, setShape] = useState<Shape>("one");
   const { left, right } = useSafeAreaInsets();
-  const { channels, general, chat, offline, pending, send, answer, retry } = useGeneral(open);
+
+  const { channels, general, chat, offline, pending, send, answer, dismiss, retry } =
+    useGeneral(open);
+
   const foot = useDockFoot();
   const callChex = useCallChex();
 
@@ -116,6 +119,7 @@ const Pages = ({ width }: { width: number }) => {
               }}
               onSend={send}
               onAnswer={answer}
+              onDismiss={dismiss}
               onRetry={retry}
             />
           ) : (

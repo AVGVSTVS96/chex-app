@@ -14,10 +14,12 @@ import { Chips, Pointer } from "@/components/chat/pointer";
 import { Markdown } from "@/components/markdown";
 import { Album } from "@/components/media/thumb";
 import { AskCard } from "@/components/thread/ask-card";
+import { Swiped, askKey } from "@/components/thread/messages";
 import { Quoted } from "@/components/thread/quote";
 import type { Channel, ChannelId } from "@/live/channels";
 import { sentNote } from "@/live/general";
 import type { Line, Posted } from "@/live/general";
+import type { ReplyTarget } from "@/live/tasks";
 import { stampOf } from "@/live/thread";
 import { theme } from "@/theme";
 import { Text, textLook } from "@/ui/text";
@@ -38,6 +40,8 @@ export const Lines = ({
   beside,
   onOpen,
   onAnswer,
+  onReply,
+  onDismiss,
   onRetry,
 }: {
   lines: Line[];
@@ -45,6 +49,8 @@ export const Lines = ({
   beside: ChannelId | null;
   onOpen: (channel: Channel) => void;
   onAnswer: (ask: string, choices: string[]) => void;
+  onReply: (quote: ReplyTarget) => void;
+  onDismiss: (ask: string) => void;
   onRetry: (sent: Posted) => void;
 }) => (
   <>
@@ -66,21 +72,38 @@ export const Lines = ({
         const { ask, count, sent } = line;
 
         return (
-          <AskCard
-            key={line.key}
-            ask={ask}
-            {...(count && { count })}
-            {...(sent && { sent })}
-            onAnswer={(choices) => {
-              onAnswer(ask.id, choices);
-            }}
-            onRetry={onRetry}
-          />
+          <Swiped
+            key={askKey(line)}
+            turn={line.turn}
+            asked={line}
+            onReply={onReply}
+            onDismiss={onDismiss}
+          >
+            <AskCard
+              ask={ask}
+              {...(count && { count })}
+              {...(sent && { sent })}
+              onAnswer={(choices) => {
+                onAnswer(ask.id, choices);
+              }}
+              onRetry={onRetry}
+            />
+          </Swiped>
         );
       }
 
-      return line.kind === "chex" ? (
-        <Chex key={line.key} line={line} width={width} beside={beside} onOpen={onOpen} />
+      if (line.kind === "chex") {
+        return (
+          <Swiped key={line.key} turn={line.turn} onReply={onReply}>
+            <Chex line={line} width={width} beside={beside} onOpen={onOpen} />
+          </Swiped>
+        );
+      }
+
+      return line.turn ? (
+        <Swiped key={line.key} turn={line.turn} onReply={onReply}>
+          <Mine line={line} width={width} onRetry={onRetry} />
+        </Swiped>
       ) : (
         <Mine key={line.key} line={line} width={width} onRetry={onRetry} />
       );

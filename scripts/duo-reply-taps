@@ -1,0 +1,47 @@
+# A message swiped right is quoted in the field, which takes the keyboard; the xmark drops the quote.
+# An open ask swiped right is quoted and stays open; swiped left it's dismissed. The stand-in drops
+# the dismissal, so the card stays slid off here and never comes back as "Dismissed". Over the
+# checks' own channels:
+# scripts/duo tap <ref> scripts/duo-reply-taps
+launch chexapp:///tasks?task=hs_lamp
+wait 3
+shoot thread
+absent thread-unquote
+drag Checking which bulbs 160
+settle
+above-keyboard thread-input
+above-keyboard thread-unquote
+shoot replying
+tap thread-unquote
+wait 1
+absent thread-unquote
+swipe-down thread-messages
+no-keyboard
+drag ask-ask_lamp 160
+settle
+above-keyboard thread-unquote
+frame ask-ask_lamp
+shoot replying-ask
+tap thread-unquote
+wait 1
+absent thread-unquote
+swipe-down thread-messages
+no-keyboard
+# A sideways drag never moves the list.
+mark thread-messages
+drag ask-ask_lamp -160
+settle
+still thread-messages
+absent ask-ask_lamp
+shoot dismissed
+# General's ask swipes the same way.
+launch chexapp:///chat
+wait 3
+drag ask-9 160
+settle
+above-keyboard thread-input
+above-keyboard thread-unquote
+shoot chat-replying
+tap thread-unquote
+wait 1
+absent thread-unquote
