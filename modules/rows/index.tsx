@@ -45,7 +45,16 @@ interface Side {
 type SwipeProps = CommonViewModifierProps & {
   leading?: Side;
   trailing?: Side;
-  feel: { threshold: number; resistance: number; spring: { duration: number; bounce: number } };
+  feel: {
+    threshold: number;
+    resistance: number;
+    driftY?: number;
+    maxDriftY?: number;
+    tiltDeg?: number;
+    blur?: number;
+    spring: { duration: number; bounce: number };
+  };
+  cardRadius?: number;
   onLeading?: () => void;
   onTrailing?: () => void;
   children: ReactNode;

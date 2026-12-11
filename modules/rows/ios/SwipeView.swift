@@ -10,14 +10,20 @@ struct SwipeSide: Record {
 
 struct SwipeSpring: Record {
   // Milliseconds.
-  @Field var duration: Double = 0
-  @Field var bounce: Double = 0
+  @Field var duration: Double = 350
+  @Field var bounce: Double = 0.2
 }
 
 struct SwipeFeel: Record {
   // How far a drag goes before letting go fires its side, and the share of the drag the content follows past it.
-  @Field var threshold: CGFloat = 0
-  @Field var resistance: CGFloat = 0
+  @Field var threshold: CGFloat = 64
+  @Field var resistance: CGFloat = 0.25
+  // A card's share of the drag's vertical part, the most it drifts, its tilt at the threshold in
+  // degrees, and its content's blur there.
+  @Field var driftY: CGFloat = 0.25
+  @Field var maxDriftY: CGFloat = 28
+  @Field var tiltDeg: Double = 2.5
+  @Field var blur: CGFloat = 12
   @Field var spring: SwipeSpring = SwipeSpring()
 }
 
@@ -26,58 +32,78 @@ final class SwipeProps: UIBaseViewProps {
   @Field var leading: SwipeSide?
   @Field var trailing: SwipeSide?
   @Field var feel: SwipeFeel = SwipeFeel()
+  // Given, the content is a card with these corners: it drifts and tilts with the drag, and blurs
+  // under the side's tint and badge.
+  @Field var cardRadius: CGFloat?
   var onLeading = EventDispatcher()
   var onTrailing = EventDispatcher()
 }
 
-// A message that swipes: its content follows a sideways drag over the side's symbol and label, and
-// letting go past the threshold fires that side. Leading springs back; trailing slides off and stays off.
+// A message that swipes, and letting go past the threshold fires that side. Leading springs back;
+// trailing flies off and stays off. A plain message slides over the side's symbol and label; a card
+// carries them as a badge in the corner the swipe leads with.
 struct SwipeView: ExpoSwiftUI.View {
   @ObservedObject var props: SwipeProps
-  @State private var drag: CGFloat = 0
+  @Environment(\.accessibilityReduceMotion) private var calm
+  @State private var drag = CGSize.zero
+  @State private var start = CGSize.zero
+  @State private var shown = Shown()
   @State private var gone = false
+  @State private var fling: CGFloat = 0
+  @State private var ticks = 0
   @State private var width: CGFloat = 0
 
   private var spring: Animation {
     .spring(duration: props.feel.spring.duration / 1000, bounce: props.feel.spring.bounce)
   }
 
-  // The drag up to the threshold, and `resistance` of it beyond.
-  private var pulled: CGFloat {
-    let threshold = props.feel.threshold
-    let past = max(0, abs(drag) - threshold)
-    return (drag < 0 ? -1 : 1) * (min(abs(drag), threshold) + past * props.feel.resistance)
-  }
-
   var body: some View {
     let children = props.children ?? []
     ZStack {
-      if gone || drag < 0, let side = props.trailing {
-        under(side, at: .trailing)
-      } else if drag > 0, let side = props.leading {
-        under(side, at: .leading)
+      if props.cardRadius == nil {
+        if gone || drag.width < 0, let side = props.trailing {
+          under(side, at: .trailing)
+        } else if drag.width > 0, let side = props.leading {
+          under(side, at: .leading)
+        }
       }
-      ForEach(Array(children.enumerated()), id: \.element.childIdentity) { _, child in
-        let view: any View = child.childView
-        AnyView(view)
+      ZStack {
+        ForEach(Array(children.enumerated()), id: \.element.childIdentity) { _, child in
+          let view: any View = child.childView
+          AnyView(view)
+        }
       }
-      .offset(x: gone ? -width : pulled)
-      .opacity(gone ? 0 : 1)
+      .modifier(
+        Pull(
+          drag: drag, away: gone ? 1 : 0, shown: shown, leading: props.leading,
+          trailing: props.trailing, feel: props.feel, radius: props.cardRadius, calm: calm,
+          width: width, fling: fling))
     }
     .onGeometryChange(for: CGFloat.self) { $0.size.width } action: { width = $0 }
+    .sensoryFeedback(.impact(flexibility: .rigid), trigger: ticks)
     .gesture(
-      Pan(leading: props.leading != nil, trailing: props.trailing != nil && !gone) { x in
-        drag = x
-      } ended: { fires in
-        if fires { release() } else { withAnimation(spring) { drag = 0 } }
+      Pan(leading: props.leading != nil, trailing: props.trailing != nil && !gone) {
+        // From where the content is drawn, so catching it on its way back carries on from there.
+        start = shown.drag
+      } changed: { moved in
+        let x = min(
+          props.leading != nil ? .infinity : 0,
+          max(props.trailing != nil && !gone ? -.infinity : 0, start.width + moved.width))
+        let threshold = props.feel.threshold
+        if (abs(x) >= threshold) != (abs(drag.width) >= threshold) { ticks += 1 }
+        withAnimation(.interactiveSpring()) {
+          drag = CGSize(width: x, height: start.height + moved.height)
+        }
+      } ended: { lifted, velocity in
+        if lifted { release(velocity) } else { withAnimation(spring) { drag = .zero } }
       }
     )
     .action(props.leading) { props.onLeading() }
-    .action(gone ? nil : props.trailing, dismiss)
+    .action(gone ? nil : props.trailing) { dismiss(.zero) }
   }
 
   private func under(_ side: SwipeSide, at edge: Alignment) -> some View {
-    let shown = gone ? 1 : min(1, abs(pulled) / max(1, props.feel.threshold))
+    let shown = gone ? 1 : min(1, abs(drag.width) / max(1, props.feel.threshold))
     return Label(side.label, systemImage: side.symbol)
       .font(.footnote)
       .foregroundStyle(side.tint)
@@ -86,21 +112,121 @@ struct SwipeView: ExpoSwiftUI.View {
       .accessibilityHidden(true)
   }
 
-  private func release() {
-    if drag <= -props.feel.threshold {
-      dismiss()
+  private func release(_ velocity: CGPoint) {
+    if drag.width <= -props.feel.threshold {
+      dismiss(velocity)
     } else {
-      if drag >= props.feel.threshold { props.onLeading() }
-      withAnimation(spring) { drag = 0 }
+      if drag.width >= props.feel.threshold { props.onLeading() }
+      // The drag's spring is still in flight, so this one takes over its velocity.
+      withAnimation(spring) { drag = .zero }
     }
   }
 
-  private func dismiss() {
-    withAnimation(spring) {
+  // Off along the way it was let go: the spring starts at the finger's speed, as a share of the way off.
+  private func dismiss(_ velocity: CGPoint) {
+    fling = velocity.y * 0.2
+    let speed = max(0, -velocity.x) / max(1, width)
+    withAnimation(
+      .interpolatingSpring(
+        duration: props.feel.spring.duration / 1000, bounce: 0, initialVelocity: speed)
+    ) {
       gone = true
-      drag = 0
     }
     props.onTrailing()
+  }
+}
+
+// Where the content is drawn right now, mid-spring too, which the state behind it doesn't say.
+private final class Shown {
+  var drag = CGSize.zero
+}
+
+// Draws the content for a drag. Animatable, so a spring runs through every frame of it.
+private struct Pull: ViewModifier, Animatable {
+  var drag: CGSize
+  // 0 in place, 1 flown off.
+  var away: CGFloat
+  let shown: Shown
+  let leading: SwipeSide?
+  let trailing: SwipeSide?
+  let feel: SwipeFeel
+  let radius: CGFloat?
+  let calm: Bool
+  let width: CGFloat
+  let fling: CGFloat
+
+  var animatableData: AnimatablePair<CGSize.AnimatableData, CGFloat> {
+    get { AnimatablePair(drag.animatableData, away) }
+    set {
+      drag.animatableData = newValue.first
+      away = newValue.second
+      shown.drag = drag
+    }
+  }
+
+  private var threshold: CGFloat { max(1, feel.threshold) }
+
+  // The drag up to the threshold, and `resistance` of it beyond.
+  private var x: CGFloat {
+    let past = max(0, abs(drag.width) - threshold)
+    return (drag.width < 0 ? -1 : 1) * (min(abs(drag.width), threshold) + past * feel.resistance)
+  }
+
+  // `driftY` of the drag near rest, easing to a stop at `maxDriftY`.
+  private var y: CGFloat {
+    let most = max(1, feel.maxDriftY)
+    return most * tanh(drag.height * feel.driftY / most)
+  }
+
+  func body(content: Content) -> some View {
+    let lively = radius != nil && !calm
+    let pull = max(-1, min(1, x / threshold))
+    card(content, blur: lively ? feel.blur * abs(pull) : 0, tint: abs(pull))
+      .rotationEffect(.degrees(lively ? feel.tiltDeg * pull : 0), anchor: .bottom)
+      .offset(x: x - away * width, y: lively ? y + away * fling : 0)
+      .opacity(1 - away)
+  }
+
+  @ViewBuilder
+  private func card(_ content: Content, blur: CGFloat, tint: CGFloat) -> some View {
+    if let radius {
+      let side = drag.width < 0 ? trailing : leading
+      content
+        .blur(radius: blur)
+        .overlay { side?.tint.opacity(0.14 * tint).allowsHitTesting(false) }
+        .clipShape(RoundedRectangle(cornerRadius: radius, style: .continuous))
+        .overlay(alignment: drag.width < 0 ? .topTrailing : .topLeading) {
+          if let side {
+            Badge(side: side, solid: abs(drag.width) >= threshold)
+              .opacity(min(1, tint * 2))
+              .padding(16)
+          }
+        }
+    } else {
+      content
+    }
+  }
+}
+
+// The side's symbol in a ring, which fills once letting go would fire it, over its label.
+private struct Badge: View {
+  let side: SwipeSide
+  let solid: Bool
+
+  var body: some View {
+    VStack(spacing: 6) {
+      Image(systemName: side.symbol)
+        .font(.system(size: 18, weight: .medium))
+        .foregroundStyle(solid ? Color(.systemBackground) : side.tint)
+        .frame(width: 44, height: 44)
+        .background(side.tint.opacity(solid ? 1 : 0), in: Circle())
+        .overlay(Circle().strokeBorder(side.tint, lineWidth: 1.5))
+      Text(side.label)
+        .font(.caption.weight(.medium))
+        .foregroundStyle(side.tint)
+    }
+    .animation(.snappy(duration: 0.18), value: solid)
+    .accessibilityHidden(true)
   }
 }
 
@@ -121,9 +247,10 @@ extension View {
 private struct Pan: UIGestureRecognizerRepresentable {
   let leading: Bool
   let trailing: Bool
-  let changed: (CGFloat) -> Void
-  // True when the finger was lifted, false when iOS took the touch away.
-  let ended: (Bool) -> Void
+  let began: () -> Void
+  let changed: (CGSize) -> Void
+  // True when the finger was lifted, false when iOS took the touch away, and how fast it was moving.
+  let ended: (Bool, CGPoint) -> Void
 
   func makeCoordinator(converter _: CoordinateSpaceConverter) -> Coordinator { Coordinator() }
 
@@ -140,11 +267,12 @@ private struct Pan: UIGestureRecognizerRepresentable {
 
   func handleUIGestureRecognizerAction(_ pan: UIPanGestureRecognizer, context: Context) {
     switch pan.state {
+    case .began: began()
     case .changed:
-      let x = pan.translation(in: pan.view).x
-      changed(min(leading ? .infinity : 0, max(trailing ? -.infinity : 0, x)))
-    case .ended: ended(true)
-    case .cancelled, .failed: ended(false)
+      let moved = pan.translation(in: pan.view)
+      changed(CGSize(width: moved.x, height: moved.y))
+    case .ended: ended(true, pan.velocity(in: pan.view))
+    case .cancelled, .failed: ended(false, .zero)
     default: break
     }
   }
