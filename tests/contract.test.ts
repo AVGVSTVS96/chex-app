@@ -44,6 +44,24 @@ test("every answer chex gives today reads in this app", () => {
   }
 });
 
+test("a chat from a chex that gives turns no ids still reads, and one with a state it adds later is open", () => {
+  const { turns } = Chat.parse({
+    ...real("chat"),
+    turns: [
+      { from: "me", text: "Ship it" },
+      {
+        id: "7",
+        from: "chex",
+        text: "Sure?",
+        ask: { id: "7", question: "Sure?", options: ["Yes"], multiple: false, state: "expired" },
+      },
+    ],
+  });
+
+  assert.equal(nth(turns, 0).id, undefined);
+  assert.equal(nth(turns, 1).ask?.state, "open");
+});
+
 test("an answer from before chex was renamed, which calls it hex, reads as chex's", () => {
   const { turns } = Chat.parse({ ...real("chat"), turns: [{ from: "hex", text: "Shipped." }] });
   assert.equal(nth(turns, 0).from, "chex");
@@ -75,6 +93,19 @@ test("every channel the checks' stand-in answers reads in this app, with each st
   assert.ok(channels.some(({ live }) => live?.cut === true));
   assert.ok(channels.some(({ archived }) => archived));
   assert.ok(turns.some(({ via }) => via?.forwarded === true));
+  assert.ok(turns.some(({ ask }) => ask?.state === "open"));
+
+  const lamp = Chat.parse(stand["/channels/ch_lamp/chat"]).turns;
+
+  for (const state of ["open", "answered", "dismissed"] as const) {
+    assert.ok(
+      lamp.some(({ id, ask }) => ask?.state === state && ask.id === id),
+      state,
+    );
+  }
+
+  assert.ok(lamp.some(({ ask }) => ask?.state === "open" && ask.pick !== undefined));
+  assert.ok(lamp.some(({ from, replyTo }) => from === "me" && replyTo?.id !== undefined));
 });
 
 test("every call chex lists shows where it came from and how it ended", () => {

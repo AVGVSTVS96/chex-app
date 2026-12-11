@@ -94,7 +94,7 @@ test("a stamp leads the first message and each one an hour or more after the las
 });
 
 test("what you forwarded says where from, and what you're sending follows what was said", () => {
-  const sent = { key: "app-1", text: "ship it", media: [], total: 1 };
+  const sent = { id: general.id, key: "app-1", text: "ship it", media: [], total: 1 };
 
   const lines = linesOf(
     chat(

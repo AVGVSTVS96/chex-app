@@ -8,16 +8,62 @@
       "text": "text"
     },
     {
+      "id": "in_1",
       "from": "me",
-      "text": "text"
+      "text": "text",
+      "replyTo": {
+        "from": "chex",
+        "text": "text"
+      }
     },
     {
+      "id": "7",
       "from": "chex",
-      "text": "text"
+      "text": "text",
+      "ask": {
+        "id": "7",
+        "question": "text",
+        "options": ["text", "text"],
+        "multiple": false,
+        "pick": "text",
+        "state": "answered",
+        "choices": ["text"]
+      }
     },
     {
+      "id": "in_2",
+      "from": "me",
+      "text": "text",
+      "replyTo": {
+        "id": "7",
+        "from": "chex",
+        "text": "text"
+      }
+    },
+    {
+      "id": "9",
       "from": "chex",
-      "text": "text"
+      "text": "text",
+      "ask": {
+        "id": "9",
+        "question": "text",
+        "options": ["text"],
+        "multiple": true,
+        "state": "answered",
+        "text": "text"
+      }
+    },
+    {
+      "id": "10",
+      "from": "chex",
+      "text": "text",
+      "ask": {
+        "id": "10",
+        "question": "text",
+        "options": ["text"],
+        "multiple": false,
+        "state": "open"
+      }
     }
   ],
   "waiting": []

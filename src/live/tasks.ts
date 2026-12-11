@@ -157,8 +157,30 @@ export const ReplyFile = z.object({
 
 export type ReplyFile = z.infer<typeof ReplyFile>;
 
+const Speaker = z.catch(z.enum(["me", "chex"]), "chex");
+
+const Quote = z.object({ id: z.optional(z.string()), from: Speaker, text: z.string() });
+
+export type Quote = z.infer<typeof Quote>;
+
+export type ReplyTarget = Quote & { id: string };
+
+const AskTurn = z.object({
+  id: z.string(),
+  question: z.string(),
+  options: z.array(z.string()),
+  multiple: z.boolean(),
+  pick: z.optional(z.string()),
+  state: z.catch(z.enum(["open", "answered", "dismissed"]), "open"),
+  choices: z.optional(z.array(z.string())),
+  text: z.optional(z.string()),
+});
+
+export type AskTurn = z.infer<typeof AskTurn>;
+
 const ChatTurn = z.object({
-  from: z.catch(z.enum(["me", "chex"]), "chex"),
+  id: z.optional(z.string()),
+  from: Speaker,
   text: z.string(),
   at: z.optional(z.string()),
   media: z.optional(z.array(Shared)),
@@ -171,6 +193,8 @@ const ChatTurn = z.object({
     }),
   ),
   files: z.optional(z.array(ReplyFile)),
+  replyTo: z.optional(Quote),
+  ask: z.optional(AskTurn),
 });
 
 export type ChatTurn = z.infer<typeof ChatTurn>;

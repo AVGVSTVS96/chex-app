@@ -928,7 +928,7 @@
   "/channels/ch_general/chat": {
     "version": 1,
     "sends": true,
-    "total": 8,
+    "total": 9,
     "turns": [
       {
         "from": "me",
@@ -975,6 +975,19 @@
         "from": "chex",
         "text": "[Weekend trip](chex://channel/ch_trip) is booked and [Crash on launch](chex://channel/ch_crash) has a repro. [Old notes](chex://channel/ch_gone) were closed.",
         "at": "2026-12-08T08:41:00.000Z"
+      },
+      {
+        "id": "9",
+        "from": "chex",
+        "text": "Book the plumber for Friday morning or afternoon?",
+        "at": "2026-12-08T08:41:30.000Z",
+        "ask": {
+          "id": "9",
+          "question": "Book the plumber for Friday morning or afternoon?",
+          "options": ["Morning", "Afternoon"],
+          "multiple": false,
+          "state": "open"
+        }
       }
     ],
     "waiting": []
@@ -1093,12 +1106,82 @@
   "/channels/ch_lamp/chat": {
     "version": 1,
     "sends": true,
-    "total": 1,
+    "total": 7,
     "turns": [
       {
+        "id": "in_1",
         "from": "me",
         "text": "The porch lamp is out again. What bulb should I get?",
         "at": "2026-12-08T07:49:30.000Z"
+      },
+      {
+        "id": "2",
+        "from": "chex",
+        "text": "Is it the light by the door or the one on the post?",
+        "at": "2026-12-08T07:49:50.000Z",
+        "ask": {
+          "id": "2",
+          "question": "Is it the light by the door or the one on the post?",
+          "options": ["By the door", "On the post"],
+          "multiple": false,
+          "state": "answered",
+          "choices": ["By the door"]
+        }
+      },
+      {
+        "id": "in_2",
+        "from": "me",
+        "text": "By the door",
+        "at": "2026-12-08T07:50:05.000Z",
+        "replyTo": {
+          "id": "2",
+          "from": "chex",
+          "text": "Is it the light by the door or the one on the post?"
+        }
+      },
+      {
+        "id": "4",
+        "from": "chex",
+        "text": "By the door, then. Checking which bulbs fit that fixture.",
+        "at": "2026-12-08T07:50:20.000Z"
+      },
+      {
+        "id": "in_3",
+        "from": "me",
+        "text": "It's an E26 socket, if that helps.",
+        "at": "2026-12-08T07:51:00.000Z",
+        "replyTo": {
+          "id": "4",
+          "from": "chex",
+          "text": "By the door, then. Checking which bulbs fit that fixture."
+        }
+      },
+      {
+        "id": "6",
+        "from": "chex",
+        "text": "Order it once you pick?",
+        "at": "2026-12-08T07:52:00.000Z",
+        "ask": {
+          "id": "6",
+          "question": "Order it once you pick?",
+          "options": ["Order it", "Not yet"],
+          "multiple": false,
+          "state": "dismissed"
+        }
+      },
+      {
+        "id": "ask_lamp",
+        "from": "chex",
+        "text": "Warm or cool bulb for the porch?",
+        "at": "2026-12-08T07:58:31.000Z",
+        "ask": {
+          "id": "ask_lamp",
+          "question": "Warm or cool bulb for the porch?",
+          "options": ["Warm", "Cool"],
+          "multiple": false,
+          "pick": "Warm",
+          "state": "open"
+        }
       }
     ],
     "waiting": []

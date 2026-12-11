@@ -1,21 +1,17 @@
 import { useState } from "react";
 
 import { chex } from "@/chex";
-import { RefusedError } from "@/chex/client";
-import { useFailures, failure } from "@/hooks/use-failures";
+import { useFailures } from "@/hooks/use-failures";
+import { useSends } from "@/hooks/use-sends";
 import { useWatch } from "@/hooks/use-watch";
 import type { ChannelDetail, ChannelId } from "@/live/channels";
-import { arrived, newKey } from "@/live/chat";
-import type { Sending } from "@/live/chat";
-import type { Picked } from "@/live/media";
 import type { Chat } from "@/live/tasks";
 
-export type Sent = Sending<ChannelId>;
+export type { Sent } from "@/hooks/use-sends";
 
 export const useThread = (id: ChannelId | null, open: boolean) => {
   const [seen, setSeen] = useState<{ id: ChannelId; chat: Chat }>();
   const [shown, setShown] = useState<{ id: ChannelId; detail: ChannelDetail }>();
-  const [sending, setSending] = useState<Sent[]>([]);
   const tries = useFailures();
   const watched = open ? id : null;
 
@@ -37,24 +33,7 @@ export const useThread = (id: ChannelId | null, open: boolean) => {
 
   const chat = seen?.id === id ? seen.chat : undefined;
   const detail = shown?.id === id ? shown.detail : undefined;
-  const pending = sending.filter((sent) => sent.id === id && !(chat && arrived(chat, sent)));
-
-  const deliver = (sent: Sent) => {
-    const { failed: _, ...again } = sent;
-    setSending((now) => [...now.filter(({ key }) => key !== sent.key), again]);
-    void (async () => {
-      try {
-        await (sent.answers
-          ? chex.channels.answer(sent.id, sent.key, sent.answers.ask, sent.answers.choices)
-          : chex.channels.send(sent.id, sent.text, sent.key, sent.media));
-      } catch (error) {
-        const failed = { why: failure("Not sent", error), again: !(error instanceof RefusedError) };
-        setSending((now) =>
-          now.map((each) => (each.key === sent.key ? { ...each, failed } : each)),
-        );
-      }
-    })();
-  };
+  const sends = useSends(id, chat);
 
   const attempt = (what: string, work: (channel: ChannelId) => Promise<void>) => {
     if (id) {
@@ -67,27 +46,9 @@ export const useThread = (id: ChannelId | null, open: boolean) => {
   return {
     chat,
     detail,
-    pending,
+    ...sends,
     offline: reading === "offline" && !chat,
     failed: id ? tries.failed[id] : undefined,
-    send: (text: string, media: Picked[] = []) => {
-      if (id) {
-        deliver({ id, key: newKey(), text, media, total: chat?.total ?? 0 });
-      }
-    },
-    answer: (ask: string, choices: string[]) => {
-      if (id) {
-        deliver({
-          id,
-          key: newKey(),
-          text: choices.join(", "),
-          media: [],
-          total: chat?.total ?? 0,
-          answers: { ask, choices },
-        });
-      }
-    },
-    retry: deliver,
     stop: () => {
       attempt("Not stopped", chex.channels.stop);
     },
