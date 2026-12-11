@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { useEffect } from "react";
 import {
   useAnimatedReaction,
   useSharedValue,
@@ -7,22 +7,11 @@ import {
   withTiming,
 } from "react-native-reanimated";
 
-import { personaOf, wakeOf } from "@/call/call";
+import { wakeOf } from "@/call/call";
 import type { Call } from "@/call/call";
 import { useLevels } from "@/call/use-call";
-import { Persona } from "@/components/persona";
-import type { PersonaProps } from "@/components/persona";
 import { useVoiceTone } from "@/hooks/use-voice-tone";
 import { motion } from "@/motion";
-
-export const CallPersona = ({ call, ...persona }: { call: Call } & Omit<PersonaProps, "state">) => {
-  const [speaking, setSpeaking] = useState(false);
-  useLevels(({ output }) => {
-    setSpeaking(output > 0.035);
-  });
-
-  return <Persona {...persona} state={personaOf(call, speaking)} />;
-};
 
 export const useOrbLife = (
   call: Call,

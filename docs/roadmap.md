@@ -4,7 +4,7 @@ Parked items — not the current focus yet. For the active spec and build order,
 
 ## Siri for chex
 
-Build and wire a Siri `AppIntent` / `ToolIntent` directly against chex's Worker and App API (`/channels`), replacing the old `Ask hex` intent in `plugins/siri/` that still talks to old hex. Keep long-running progress reporting and stop support.
+Build and wire a Siri `AppIntent` / `ToolIntent` directly against chex's Worker and App API (`/channels`), in place of old hex's `Ask hex` intent, now removed. Keep long-running progress reporting and stop support.
 
 ## Live Activities
 

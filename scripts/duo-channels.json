@@ -512,7 +512,7 @@
     "total": 1,
     "turns": [
       {
-        "from": "hex",
+        "from": "chex",
         "text": "The NAS refused the login three times. Nothing was copied.",
         "at": "2026-12-08T02:14:00.000Z"
       }
@@ -576,7 +576,7 @@
         "at": "2026-12-05T15:40:00.000Z"
       },
       {
-        "from": "hex",
+        "from": "chex",
         "text": "Lead with the breaking changes, or keep them in the order they shipped?",
         "at": "2026-12-05T15:44:00.000Z"
       },
@@ -586,7 +586,7 @@
         "at": "2026-12-05T15:45:00.000Z"
       },
       {
-        "from": "hex",
+        "from": "chex",
         "text": "Published. 9 changes, 2 of them breaking.",
         "at": "2026-12-05T16:00:00.000Z",
         "files": [
@@ -701,7 +701,7 @@
         }
       },
       {
-        "from": "hex",
+        "from": "chex",
         "text": "On it. Grouping the crash logs first.",
         "at": "2026-12-08T08:04:00.000Z"
       }
@@ -880,7 +880,7 @@
         "at": "2026-12-08T08:39:55.000Z"
       },
       {
-        "from": "hex",
+        "from": "chex",
         "text": "Laying out the beds: `tomatoes` by the fence, **herbs** near the door, and the rest along the path",
         "at": "2026-12-08T08:40:30.000Z"
       }
@@ -947,17 +947,17 @@
         "at": "2026-12-08T06:29:00.000Z"
       },
       {
-        "from": "hex",
+        "from": "chex",
         "text": "Morning. One thing needs your input, and one stopped overnight.",
         "at": "2026-12-08T06:30:00.000Z"
       },
       {
-        "from": "hex",
+        "from": "chex",
         "text": "[Porch lamp](chex://channel/ch_lamp) needs a bulb picked: **warm** or daylight?",
         "at": "2026-12-08T06:30:20.000Z"
       },
       {
-        "from": "hex",
+        "from": "chex",
         "text": "Last night's backup stopped. The NAS refused the login. [Nightly backup](chex://channel/ch_backup)",
         "at": "2026-12-08T06:30:40.000Z"
       },
@@ -967,12 +967,12 @@
         "at": "2026-12-08T08:39:55.000Z"
       },
       {
-        "from": "hex",
+        "from": "chex",
         "text": "Started [the garden plan](chex://channel/ch_garden). Laying out the beds first.",
         "at": "2026-12-08T08:40:30.000Z"
       },
       {
-        "from": "hex",
+        "from": "chex",
         "text": "[Weekend trip](chex://channel/ch_trip) is booked and [Crash on launch](chex://channel/ch_crash) has a repro. [Old notes](chex://channel/ch_gone) were closed.",
         "at": "2026-12-08T08:41:00.000Z"
       }
@@ -1264,7 +1264,7 @@
         "at": "2026-12-06T23:00:00.000Z"
       },
       {
-        "from": "hex",
+        "from": "chex",
         "text": "Found three with a free **Saturday**: Pine Hollow, Birch Point and the Ridge cabin. Pine Hollow has the dock.",
         "at": "2026-12-06T23:05:00.000Z"
       },
@@ -1274,7 +1274,7 @@
         "at": "2026-12-08T07:07:00.000Z"
       },
       {
-        "from": "hex",
+        "from": "chex",
         "text": "Booked Pine Hollow for **Friday and Saturday** night. The [map](https://example.com/map) and packing list are ready.",
         "at": "2026-12-08T07:09:00.000Z",
         "files": [

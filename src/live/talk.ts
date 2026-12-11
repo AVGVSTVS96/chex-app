@@ -2,7 +2,7 @@ import * as z from "zod/mini";
 
 const Choice = z.object({ id: z.string(), label: z.string() });
 
-export type Choice = z.infer<typeof Choice>;
+type Choice = z.infer<typeof Choice>;
 
 export const Talk = z.object({
   settings: z.object({

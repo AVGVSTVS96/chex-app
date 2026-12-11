@@ -29,7 +29,7 @@ export const captionOf = (entries: TranscriptEntry[]): Caption => {
   };
 };
 
-export const secondsOf = (call: Call, now: Date) => {
+const secondsOf = (call: Call, now: Date) => {
   if (call.kind === "here") {
     return call.seconds;
   }

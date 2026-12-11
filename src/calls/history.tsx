@@ -15,7 +15,6 @@ import Animated, {
 import { scheduleOnRN } from "react-native-worklets";
 
 import { liveRow, pastMeta } from "@/calls/words";
-import { server } from "@/hooks/use-server";
 import { byDay, callName } from "@/live/calls";
 import type { CallId, CallSummary } from "@/live/calls";
 import { motion } from "@/motion";
@@ -141,7 +140,7 @@ const Rows = ({
     return (
       <View style={[styles.empty, { paddingTop: top }]}>
         <Text style={styles.name}>{offline ? "Can’t reach chex" : "No calls yet"}</Text>
-        {offline && <Text style={styles.meta}>{server.reach}</Text>}
+        {offline && <Text style={styles.meta}>Check your connection</Text>}
       </View>
     );
   }

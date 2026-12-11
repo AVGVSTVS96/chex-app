@@ -4,25 +4,13 @@ import { requireNativeView } from "expo";
 import type { ComponentType, ReactNode } from "react";
 import type { ColorValue } from "react-native";
 
-export type FitsProps = CommonViewModifierProps & { children: ReactNode };
-
-export type EvenRowProps = CommonViewModifierProps & { spacing: number; children: ReactNode };
-
-export type LaneProps = CommonViewModifierProps & {
-  spans: { from: number; to: number }[];
-  failures: number[];
-  line: ColorValue;
-  work: ColorValue;
-  failure: ColorValue;
-};
-
-export interface Breath {
+interface Breath {
   duration: number;
   opacity: number;
   stagger: number;
 }
 
-export type SignProps = CommonViewModifierProps & {
+type SignProps = CommonViewModifierProps & {
   size: number;
   glyph?: "question" | "bang" | "check";
   color: ColorValue;
@@ -33,7 +21,7 @@ export type SignProps = CommonViewModifierProps & {
   breath: Breath;
 };
 
-export type WorkersProps = CommonViewModifierProps & {
+type WorkersProps = CommonViewModifierProps & {
   count: number;
   size: number;
   spacing: number;
@@ -41,7 +29,7 @@ export type WorkersProps = CommonViewModifierProps & {
   breath: Breath;
 };
 
-export type PressProps = CommonViewModifierProps & {
+type PressProps = CommonViewModifierProps & {
   scale: number;
   duration: number;
   onPress: () => void;
@@ -67,9 +55,6 @@ const view = <Props extends CommonViewModifierProps>(name: string): ComponentTyp
   return Rows;
 };
 
-export const Fits = view<FitsProps>("FitsView");
-export const EvenRow = view<EvenRowProps>("EvenRowView");
-export const Lane = view<LaneProps>("LaneView");
 export const Sign = view<SignProps>("SignView");
 export const Workers = view<WorkersProps>("WorkersView");
 export const Press = view<PressProps>("PressView");

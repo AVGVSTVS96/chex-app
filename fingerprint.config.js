@@ -8,7 +8,6 @@ module.exports = {
     "AutolinkingConfigPaths",
   ],
   extraSources: [
-    { type: "dir", filePath: "plugins/siri", reasons: ["with-siri copies it into the app"] },
     {
       type: "dir",
       filePath: "assets/live-activity",

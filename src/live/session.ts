@@ -49,7 +49,7 @@ const serverEnding = (reason: string | undefined): CallEnding => {
     return "expired";
   }
 
-  return reason === "connection_lost" ? "dropped" : "hex";
+  return reason === "connection_lost" ? "dropped" : "chex";
 };
 
 export class LiveSession {

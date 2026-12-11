@@ -10,7 +10,7 @@ import {
 
 import type { Back } from "@/components/tasks/bar";
 
-export type BackFrom = "tasks" | "settings" | "call";
+type BackFrom = "tasks" | "settings" | "call";
 
 type Publish = (from: BackFrom, back: Back | undefined) => void;
 

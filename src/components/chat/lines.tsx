@@ -58,7 +58,7 @@ export const Lines = ({
         );
       }
 
-      return line.kind === "hex" ? (
+      return line.kind === "chex" ? (
         <Chex key={line.key} line={line} width={width} beside={beside} onOpen={onOpen} />
       ) : (
         <Mine key={line.key} line={line} width={width} onRetry={onRetry} />
@@ -73,7 +73,7 @@ const Chex = ({
   beside,
   onOpen,
 }: {
-  line: Extract<Line, { kind: "hex" }>;
+  line: Extract<Line, { kind: "chex" }>;
   width: number;
   beside: ChannelId | null;
   onOpen: (channel: Channel) => void;

@@ -1,19 +1,19 @@
 import type { TextInputRef } from "@expo/ui";
 import { createContext, useContext, useEffect, useRef, useState } from "react";
 
-import { TASKS } from "@/call/stage";
 import type { AskId } from "@/live/asks";
 import type { PageId, Tab } from "@/live/inbox";
 import type { TaskId } from "@/live/tasks";
-import type { Page } from "@/screens/layout";
 
 import type { Shape } from "../../../modules/pages";
+
+export const TASKS = 380;
 
 export type Level = "list" | "topic" | "thread" | "steps" | "check" | "picks" | "pick";
 
 type Pushed = Exclude<Level, "list">;
 
-export interface Asking {
+interface Asking {
   id: AskId;
   open?: "reply" | "camera" | undefined;
 }
@@ -212,14 +212,7 @@ export interface Room {
   width?: number | undefined;
 }
 
-export const pagedRoom = ({ area, margin, foot }: Page): Room => ({
-  width: area.width,
-  foot,
-  paged: true,
-  meet: (margin.right - margin.left) / 2,
-});
-
-export interface Spot {
+interface Spot {
   shown: boolean;
   foot: number;
   back?: Level | "call" | undefined;

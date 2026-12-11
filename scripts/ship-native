@@ -19,9 +19,8 @@ mac=${CHEX_APP_MAC:-mac}
 folder=Developer/chex-app-release
 app=build/Build/Products/Release-iphoneos/chex.app
 
-# Runs on the Mac: builds the app with Xcode 27.3, whose iOS SDK is the first where Siri can use Ask
-# chex (plugins/siri), ad-hoc signed with its and the Live Activity extension's entitlements for xtool
-# to read, and prints its runtime version.
+# Runs on the Mac: builds the app with Xcode 27.3, ad-hoc signed with its and the Live Activity
+# extension's entitlements for xtool to read, and prints its runtime version.
 build() {
   export DEVELOPER_DIR=/Applications/Xcode-27.3-beta.app/Contents/Developer
   prepare_native

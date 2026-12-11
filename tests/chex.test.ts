@@ -5,8 +5,6 @@ import * as z from "zod";
 
 import { createChex } from "../src/chex/api";
 import { RefusedError, createClient } from "../src/chex/client";
-import { chosen, offered, savedIn, switchIn } from "../src/chex/server";
-import type { Kept, Server } from "../src/chex/server";
 import { AgentActivity } from "../src/live/agents";
 import { AskId } from "../src/live/asks";
 import { CallId, CallList, CallRecord, timeline } from "../src/live/calls";
@@ -169,108 +167,16 @@ test("a thread chex has no steps for is refused as not there, so it isn't asked 
   );
 });
 
-test("an unreachable chex points at Tailscale", async () => {
+test("an unreachable chex points at the connection", async () => {
   const chex = chexAt(async () => {
     throw new TypeError("Network request failed");
   });
 
-  await assert.rejects(chex.session.create("offer"), /Tailscale/u);
-  await assert.rejects(chex.activity.watch(undefined, new AbortController().signal), /Tailscale/u);
-});
-
-test("an unreachable chex points at the connection, not Tailscale", async () => {
-  const chex = createChex(
-    createClient({
-      url: chexUrl,
-      reach: "Check your connection",
-      fetch: async () => {
-        throw new TypeError("Network request failed");
-      },
-    }),
+  await assert.rejects(chex.session.create("offer"), /Check your connection/u);
+  await assert.rejects(
+    chex.activity.watch(undefined, new AbortController().signal),
+    /Check your connection/u,
   );
-
-  await assert.rejects(chex.calls.list(), /Cannot reach chex\. Check your connection, then/u);
-});
-
-const old: Server = {
-  id: "hex",
-  label: "hex",
-  url: "https://hex.example",
-  token: "old",
-  tasks: "hex",
-  kept: "hex:",
-  reach: "Check that Tailscale is on",
-};
-
-const main: Server = {
-  id: "chex",
-  label: "chex",
-  url: chexUrl,
-  token: "chex",
-  tasks: "sessions",
-  kept: "",
-  reach: "Check your connection",
-};
-
-const kept = (text?: string): Kept & { text: string | undefined } => ({
-  text,
-  get exists() {
-    return this.text !== undefined;
-  },
-  textSync() {
-    return this.text ?? assert.fail("a file that isn't there isn't read");
-  },
-  writeSync(written: string) {
-    this.text = written;
-  },
-});
-
-test("the app calls chex until old hex is picked, and chex again once it's picked back", () => {
-  const servers = offered([main, old]);
-  assert.equal(chosen(servers, savedIn(kept())), main);
-  assert.equal(chosen(servers, savedIn(kept("hex\n"))), old);
-  assert.equal(chosen(servers, savedIn(kept("chex"))), main);
-  assert.equal(chosen(servers, savedIn(kept("gone"))), main);
-});
-
-test("a pick is on the device before the app restarts, so the restart opens it", async () => {
-  const servers = offered([main, old]);
-  const file = kept();
-  const opened: string[] = [];
-
-  const restart = async () => {
-    opened.push(chosen(servers, savedIn(file)).id);
-  };
-
-  await switchIn(file, "hex", restart);
-  await switchIn(file, "chex", restart);
-  assert.deepEqual(opened, ["hex", "chex"]);
-});
-
-test("a pick that can't be read opens chex", () => {
-  const unreadable: Kept = {
-    exists: true,
-    textSync: () => {
-      throw new Error("unreadable");
-    },
-    writeSync: () => assert.fail("reading writes nothing"),
-  };
-
-  assert.equal(chosen(offered([main, old]), savedIn(unreadable)), main);
-});
-
-test("a build without old hex's address or its token offers only chex, whatever was picked", () => {
-  for (const missing of [undefined, "", "  "]) {
-    for (const lacking of [
-      { ...old, url: missing },
-      { ...old, token: missing },
-    ]) {
-      const servers = offered([main, lacking]);
-      assert.deepEqual(servers, [main]);
-      assert.equal(chosen(servers, "hex"), main);
-      assert.equal(chosen(servers, ""), main);
-    }
-  }
 });
 
 test("what chex answers before its first call reads in this app", () => {

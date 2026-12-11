@@ -20,7 +20,6 @@ export type SendFile = (
 export interface Config {
   url?: string | undefined;
   token?: string | undefined;
-  reach?: string;
   fetch: typeof globalThis.fetch;
   sendFile?: SendFile;
   onPending?: (delta: 1 | -1) => void;
@@ -43,14 +42,7 @@ const WATCH = 120_000;
 const UPLOAD = 300_000;
 const UNREACHABLE = new Set(["Network request failed", "Failed to fetch", "fetch failed"]);
 
-export const createClient = ({
-  url,
-  token,
-  reach: check = "Check that Tailscale is on",
-  fetch,
-  sendFile,
-  onPending,
-}: Config) => {
+export const createClient = ({ url, token, fetch, sendFile, onPending }: Config) => {
   const origin = url?.trim().replace(/\/+$/u, "");
 
   const auth: Record<string, string> =
@@ -92,7 +84,7 @@ export const createClient = ({
         (error instanceof Error &&
           (["AbortError", "NetworkError"].includes(error.name) || UNREACHABLE.has(error.message)))
       ) {
-        throw new Error(`Cannot reach chex. ${check}, then try again.`, {
+        throw new Error(`Cannot reach chex. Check your connection, then try again.`, {
           cause: error,
         });
       }

@@ -40,7 +40,7 @@ import {
 import * as Haptics from "expo-haptics";
 import { useEffect, useRef, useState } from "react";
 import type { ReactNode } from "react";
-import { Alert, DynamicColorIOS, StyleSheet, View, useColorScheme } from "react-native";
+import { DynamicColorIOS, StyleSheet, View, useColorScheme } from "react-native";
 import Animated, {
   Extrapolation,
   interpolate,
@@ -69,7 +69,6 @@ import { Group, PickerRow, Separator, SettingRow, groupHeight } from "@/componen
 import { useToolbarBack } from "@/components/toolbar-back";
 import { REACTIONS } from "@/hooks/use-call-preferences";
 import type { CallPreferences, Reaction } from "@/hooks/use-call-preferences";
-import { server, servers, switchServer } from "@/hooks/use-server";
 import type { TalkSettings } from "@/hooks/use-talk";
 import { useVoicePreview } from "@/hooks/use-voice-preview";
 import { UNSET, WORDS_LIMIT } from "@/live/talk";
@@ -86,7 +85,7 @@ import { breakpoint, calls, material, metrics, radius, space } from "@/ui/tokens
 
 import { spanWindow } from "../../modules/sheet";
 
-export type SettingsSheet = "phone" | "form" | "page";
+type SettingsSheet = "phone" | "form" | "page";
 
 type Pane = "persona" | "rows" | "alone";
 
@@ -145,10 +144,8 @@ const HEADER = 44;
 
 const PERSONA_PANE_BAR = 60;
 
-const CALL_ROWS = servers.length > 1 ? 4 : 3;
-
 const ROWS =
-  settings.swatch.row + groupHeight(1) + hairline + metrics.groupSpacing + groupHeight(CALL_ROWS);
+  settings.swatch.row + groupHeight(1) + hairline + metrics.groupSpacing + groupHeight(3);
 
 const APPEARANCE_HEIGHT =
   SHEET_TOP + PERSONA_PAGE + ORB + metrics.groupSpacing + ROWS + SHEET_BOTTOM;
@@ -462,7 +459,6 @@ export const VoiceSettings = ({
             modifiers={[labelsHidden(), tint(theme.switchOn), accessibilityLabel("Haptics")]}
           />
         </SettingRow>
-        <ServerRow width={rowsWidth} enabled={!voiceLocked} onPick={haptic} />
       </Group>
     </>
   );
@@ -568,42 +564,6 @@ const rowOf = (panes: Panes, page: Page, phone: boolean) =>
 // WHY: on one page Voice takes the persona's place too; beside the rows the persona stays.
 const personaRoom = (panes: Panes, onVoicePage: boolean) =>
   panes.two || !onVoicePage ? panes.personaHeight : 0;
-
-const ServerRow = ({
-  width,
-  enabled,
-  onPick,
-}: {
-  width: number;
-  enabled: boolean;
-  onPick: () => void;
-}) =>
-  servers.length > 1 ? (
-    <>
-      <Separator />
-      <PickerRow
-        icon="server.rack"
-        title="Server"
-        width={width}
-        choices={servers}
-        selection={server.id}
-        onChange={(next: string) => {
-          if (next !== server.id) {
-            onPick();
-            switchServer(next).catch(() => {
-              Alert.alert(
-                "Couldn't switch",
-                "The app couldn't save which server to call, so it stays on this one.",
-              );
-            });
-          }
-        }}
-        enabled={enabled}
-        label="Which server this app calls. The app restarts to switch"
-        testID="server-picker"
-      />
-    </>
-  ) : null;
 
 const VoicePage = ({
   width,

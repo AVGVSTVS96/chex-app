@@ -7,9 +7,9 @@ export const TaskId = z.string().brand<"TaskId">();
 
 export type TaskId = z.infer<typeof TaskId>;
 
-export const TaskState = z.catch(z.enum(["needs", "working", "done", "failed", "idle"]), "idle");
+const TaskState = z.catch(z.enum(["needs", "working", "done", "failed", "idle"]), "idle");
 
-export type TaskState = z.infer<typeof TaskState>;
+type TaskState = z.infer<typeof TaskState>;
 
 const StepKind = z.catch(
   z.enum(["think", "say", "plan", "run", "read", "edit", "search", "web", "agent", "tool"]),
@@ -34,7 +34,7 @@ export type TaskStep = z.infer<typeof TaskStep>;
 
 const AgentState = z.catch(z.enum(["working", "done", "failed", "stopped"]), "done");
 
-export type AgentState = z.infer<typeof AgentState>;
+type AgentState = z.infer<typeof AgentState>;
 
 const agentFields = {
   id: z.string(),
@@ -51,7 +51,7 @@ const agentFields = {
 
 const TaskAgent = z.object(agentFields);
 
-export type TaskAgent = z.infer<typeof TaskAgent>;
+type TaskAgent = z.infer<typeof TaskAgent>;
 
 export const AgentTrail = z.object({ ...agentFields, steps: z.array(TaskStep) });
 
@@ -59,18 +59,18 @@ export type AgentTrail = z.infer<typeof AgentTrail>;
 
 const TaskMoment = z.object({ at: z.string(), state: TaskState, text: z.string() });
 
-export type TaskMoment = z.infer<typeof TaskMoment>;
+type TaskMoment = z.infer<typeof TaskMoment>;
 
 const Planned = z.object({
   text: z.string(),
   state: z.catch(z.enum(["done", "running", "pending"]), "pending"),
 });
 
-export type Planned = z.infer<typeof Planned>;
+type Planned = z.infer<typeof Planned>;
 
 const Turn = z.object({ at: z.string(), state: TaskState });
 
-export type Turn = z.infer<typeof Turn>;
+type Turn = z.infer<typeof Turn>;
 
 const row = {
   id: TaskId,
@@ -127,8 +127,6 @@ export const TaskOrPage = z.union([
 
 export type TaskOrPage = z.output<typeof TaskOrPage>;
 
-export type TaskPage = Extract<TaskOrPage, { kind: "page" }>;
-
 export const Finished = z.object({
   id: z.string(),
   title: z.string(),
@@ -160,7 +158,7 @@ export const ReplyFile = z.object({
 export type ReplyFile = z.infer<typeof ReplyFile>;
 
 const ChatTurn = z.object({
-  from: z.catch(z.enum(["me", "hex"]), "hex"),
+  from: z.catch(z.enum(["me", "chex"]), "chex"),
   text: z.string(),
   at: z.optional(z.string()),
   media: z.optional(z.array(Shared)),
@@ -204,14 +202,6 @@ export const taskTime = (task: Pick<TaskRow, "state" | "since" | "at">, now = ne
   return clock(new Date(task.state === "needs" ? task.since : task.at), now);
 };
 
-export const silentSince = (heard: (string | undefined)[], now = new Date()) => {
-  const last = heard.filter((at) => at !== undefined).sort()[0];
-
-  return last === undefined
-    ? "No answer from chex lately"
-    : `No answer from chex since ${clock(new Date(last), now)}`;
-};
-
 export const clock = (at: Date, now = new Date()) => {
   if (at.getTime() >= startOfDay(now)) {
     return timeOfDay(at.toISOString());
@@ -242,73 +232,6 @@ export const took = (ms: number) => {
   return seconds < 60 ? `${seconds}s` : duration(ms);
 };
 
-export const stepMark = (step: TaskStep): "failed" | "working" | undefined => {
-  if (step.state === "failed") {
-    return "failed";
-  }
-
-  if (step.state === "running") {
-    return "working";
-  }
-
-  return undefined;
-};
-
-export const stepTimes = (steps: TaskStep[], now = new Date()) =>
-  steps.map((step, i) => {
-    if (step.kind === "say") {
-      return timeOfDay(step.at);
-    }
-
-    const at = Date.parse(step.at);
-
-    if (step.end !== undefined && step.end !== "") {
-      return took(Date.parse(step.end) - at);
-    }
-
-    if (step.state === "running") {
-      return took(now.getTime() - at);
-    }
-
-    const before = steps[i - 1];
-    const until = before ? Date.parse(before.at) : at;
-
-    return until - at < 500 ? "" : took(until - at);
-  });
-
-export interface StepTurn {
-  said?: TaskStep;
-  steps: TaskStep[];
-}
-
-export const turnsOf = (steps: TaskStep[]) => {
-  const turns: StepTurn[] = [{ steps: [] }];
-
-  for (const step of steps) {
-    if (step.kind === "say") {
-      turns.push({ said: step, steps: [] });
-    } else {
-      turns.at(-1)?.steps.push(step);
-    }
-  }
-
-  return turns.filter((turn) => turn.said !== undefined || turn.steps.length > 0);
-};
-
-export const turnTime = ({ said, steps }: StepTurn, now = new Date()) => {
-  const first = steps.at(-1);
-
-  if (!first) {
-    return "";
-  }
-
-  const newest = steps[0] ?? first;
-  const running = newest.state === "running";
-  const last = said?.at ?? (running ? now.toISOString() : (newest.end ?? newest.at));
-
-  return took(Date.parse(last) - Date.parse(first.at));
-};
-
 const started = (agent: TaskAgent) =>
   agent.since === undefined || agent.since === "" ? 0 : Date.parse(agent.since);
 
@@ -331,76 +254,9 @@ export const agentsInOrder = <A extends TaskAgent>(agents: A[]) => {
   };
 };
 
-export const atWork = <A extends TaskAgent>(agents: A[]) =>
-  inOrder(agents.filter((agent) => agent.state === "working"));
-
-export const agentCounts = (agents: TaskAgent[]) =>
-  (["working", "done", "failed", "stopped"] as const)
-    .flatMap((state) => {
-      const count = agents.filter((agent) => agent.state === state).length;
-
-      return count > 0 ? [`${count} ${state}`] : [];
-    })
-    .join(" · ");
-
-export const agentMeta = (agent: TaskAgent, now = new Date()) => {
-  const { since, state } = agent;
-  const finish = agent.end === undefined ? Number.NaN : Date.parse(agent.end);
-  const end = state === "working" ? now.getTime() : finish;
-  const timed = since !== undefined && since !== "" && end !== 0 && !Number.isNaN(end);
-  const spent = timed ? took(end - Date.parse(since)) : "";
-  const time = state === "stopped" || state === "failed" ? state : spent;
-
-  return [agent.who, time].filter(Boolean).join(" · ");
-};
-
-export const agentSteps = (agent: AgentTrail) => {
-  const [last, ...rest] = agent.steps;
-
-  if (last?.kind !== "say" || agent.result === undefined || agent.result === "") {
-    return agent.steps;
-  }
-
-  const same = Math.min(60, last.text.length, agent.result.length);
-
-  return last.text.slice(0, same) === agent.result.slice(0, same) ? rest : agent.steps;
-};
-
-export const agentWords = (agents: TaskAgent[], working: boolean): string | undefined => {
-  const named = working ? atWork(agents) : agentsInOrder(agents).shown;
-
-  if (!named.length) {
-    return undefined;
-  }
-
-  const names = named.map((agent) => agent.label.replace(/:.*/su, "").trim());
-  const count = `${named.length} agent${named.length === 1 ? "" : "s"}`;
-
-  return `${count}${working ? " working" : ""} · ${names.join(", ")}`;
-};
-
-export const lastRun = (task: Task) =>
-  task.state !== "working" && !!(task.steps.length || task.agents.length);
-
-const TAU = 2 * 60_000;
-const WEEK = 7 * 24 * 3_600_000;
-const FULL = Math.log1p(WEEK / TAU);
-export const LANE_TICKS = [3_600_000, 24 * 3_600_000];
-
-export const laneX = (at: number, now: number, width: number) =>
-  width * (1 - Math.min(1, Math.log1p(Math.max(0, now - at) / TAU) / FULL));
-
 export const startOfDay = (now: Date) => {
   const day = new Date(now);
   day.setHours(0, 0, 0, 0);
 
   return day.getTime();
-};
-
-export const STATE_WORDS: Record<TaskState, string> = {
-  needs: "waiting on you",
-  working: "working",
-  done: "done",
-  failed: "failed",
-  idle: "idle",
 };

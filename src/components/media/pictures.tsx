@@ -5,7 +5,7 @@ import { radius, space } from "@/ui/tokens";
 
 import { ShotsView } from "../../../modules/shots";
 
-export interface Picture {
+interface Picture {
   uri: string;
   headers: Record<string, string>;
   shape: number;

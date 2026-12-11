@@ -1,23 +1,18 @@
 import { reloadAppAsync } from "expo";
 import Constants from "expo-constants";
-import { File, Paths, UploadType } from "expo-file-system";
+import { File, UploadType } from "expo-file-system";
 import { fetch } from "expo/fetch";
 import * as z from "zod/mini";
 
 import { createChex } from "./api";
 import { createClient } from "./client";
 import { createPendingTracker, isStandIn, startPeekBridge } from "./peek";
-import { SERVERS, chosen, offered, savedIn, switchIn } from "./server";
 
-const picked = new File(Paths.document, "server");
+const Address = z.optional(z.string());
 
-export const servers = offered(SERVERS);
+const address = Address.parse(process.env.EXPO_PUBLIC_CHEX_URL);
 
-export const server = chosen(servers, savedIn(picked));
-
-export const switchServer = async (id: string) => {
-  await switchIn(picked, id, reloadAppAsync);
-};
+const token = Address.parse(process.env.EXPO_PUBLIC_CHEX_TOKEN);
 
 const pending = createPendingTracker();
 
@@ -36,9 +31,8 @@ export const chex = createChex(
 
       return { status, text: body };
     },
-    url: server.url,
-    token: server.token,
-    reach: server.reach,
+    url: address,
+    token,
   }),
 );
 
@@ -60,12 +54,12 @@ export const installLink = {
     await updates.request("/install/latest.json", LinkBuild, { after, signal }),
 };
 
-export const isStandInServer = isStandIn(server.url, server.token);
+export const isStandInServer = isStandIn(address, token);
 
 export const connectPeek = (onGo: (cmd: { href: string; remount: boolean }) => Promise<void>) =>
   startPeekBridge({
-    url: server.url,
-    token: server.token,
+    url: address,
+    token,
     fetch,
     reload: async () => {
       await reloadAppAsync("duo peek");

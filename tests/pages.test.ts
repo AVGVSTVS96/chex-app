@@ -1,55 +1,26 @@
 import assert from "node:assert/strict";
 import test from "node:test";
 
-import type { Pose } from "../modules/pose";
 import {
   START,
   backLeavesTasks,
   levelsOf,
   move,
-  pagedRoom,
   shapeOf,
   spotOf,
   startAt,
 } from "../src/components/tasks/pages";
 import type { Level, Move, Room, Shape, Stack } from "../src/components/tasks/pages";
 import { TaskId } from "../src/live/tasks";
-import { screenLayout } from "../src/screens/layout";
-import type { Page } from "../src/screens/layout";
-import { roomOf as windowRoom } from "../src/screens/window";
-import type { Insets, Size } from "../src/screens/window";
-
-const duoOf = (window: Size, insets: Insets, pose: Pose) => {
-  const { duo } = screenLayout(windowRoom(pose, window, insets));
-  assert.ok(duo);
-
-  return duo;
-};
 
 const A = TaskId.parse("a");
 const LEVELS: Level[] = ["list", "topic", "thread", "steps", "check", "picks"];
 
-const openUpright = duoOf(
-  { width: 951, height: 669 },
-  { top: 0, right: 84, bottom: 21, left: 0 },
-  { regular: true, bar: "right", fold: { x: 455, y: 0, width: 40, height: 669 } },
-).tasks;
+const openUpright: Room = { width: 877, foot: 21, paged: true, meet: 37 };
 
-const openOnSideDuo = duoOf(
-  { width: 669, height: 951 },
-  { top: 54, right: 0, bottom: 34, left: 0 },
-  { regular: true, fold: { x: 0, y: 455, width: 669, height: 40 } },
-);
+const openOnSide: Room = { width: 669, foot: 34, paged: true, meet: 0 };
 
-const openOnSide = openOnSideDuo.tasks;
-
-const folded = duoOf(
-  { width: 466, height: 678 },
-  { top: 0, right: 84, bottom: 34, left: 0 },
-  { regular: false, bar: "right" },
-).tasks;
-
-const roomOf = (page: Page): Room => pagedRoom(page);
+const folded: Room = { width: 392, foot: 34, paged: true, meet: 37 };
 
 const sheet: Room = { width: 440, foot: 34, paged: false };
 
@@ -85,14 +56,14 @@ const stacks = [
 ] as const satisfies readonly (readonly [string, Stack])[];
 
 test("the Duo shows two pages where Tasks is wide enough, held wide open; on its side and folded one at a time", () => {
-  assert.equal(shapeOf(roomOf(openUpright)), "panes");
-  assert.equal(shapeOf(roomOf(openOnSide)), "one");
-  assert.equal(shapeOf(roomOf(folded)), "one");
+  assert.equal(shapeOf(openUpright), "panes");
+  assert.equal(shapeOf(openOnSide), "one");
+  assert.equal(shapeOf(folded), "one");
   assert.equal(shapeOf({ width: 1000, foot: 0, paged: false }), "columns");
 });
 
 test("open, the Duo shows the deepest two levels, each step down sliding both along", () => {
-  const room = roomOf(openUpright);
+  const room = openUpright;
   assert.deepEqual(onScreen(go(), room), ["list", "topic"]);
   assert.deepEqual(onScreen(go({ to: "topic", id: A }), room), ["list", "topic"]);
   assert.deepEqual(onScreen(stacks[2][1], room), ["topic", "thread"]);
@@ -101,9 +72,9 @@ test("open, the Duo shows the deepest two levels, each step down sliding both al
 
 test("the topic shown beside the list is opened, so folding keeps it in front", () => {
   const shown = go({ to: "topic", id: A });
-  assert.deepEqual(onScreen(shown, roomOf(openUpright)), ["list", "topic"]);
-  assert.deepEqual(onScreen(shown, roomOf(folded)), ["topic"]);
-  assert.deepEqual(onScreen(move(shown, { to: "topic", id: null }), roomOf(folded)), ["list"]);
+  assert.deepEqual(onScreen(shown, openUpright), ["list", "topic"]);
+  assert.deepEqual(onScreen(shown, folded), ["topic"]);
+  assert.deepEqual(onScreen(move(shown, { to: "topic", id: null }), folded), ["list"]);
 });
 
 test("back goes a level up, and from the list backLeavesTasks for the call", () => {
@@ -138,13 +109,13 @@ test("Tasks opened on a topic goes back to the list before the call", () => {
 });
 
 test("the leading page has Back named for where it goes, the list’s for the call", () => {
-  const room = roomOf(openUpright);
+  const room = openUpright;
   const backOf = (level: Level, stack: Stack) => spotOf(level, pagesOf(stack, room), room).back;
   assert.equal(backOf("list", go()), "call");
   assert.equal(backOf("topic", go()), undefined);
   assert.equal(backOf("topic", stacks[2][1]), "list");
   assert.equal(backOf("thread", stacks[2][1]), undefined);
-  const one = roomOf(folded);
+  const one = folded;
   assert.equal(spotOf("list", pagesOf(go(), one), one).back, "call");
   assert.equal(spotOf("list", pagesOf(go(), one, false), one).back, undefined);
   assert.equal(
@@ -186,21 +157,13 @@ test("writing focuses the composer once, and going back lets it go", () => {
 });
 
 test("a page ending at the fold keeps nothing clear below it, and Back always says where it goes", () => {
-  assert.ok(openOnSideDuo.beside?.typing);
-  const typing = roomOf(openOnSideDuo.beside.typing);
+  const typing: Room = { ...openOnSide, foot: "fold" };
   assert.equal(spotOf("list", pagesOf(go(), typing), typing).foot, 0);
-  const beside = roomOf(openOnSideDuo.beside.tasks);
-  assert.equal(spotOf("list", pagesOf(go(), beside), beside).back, "call");
+  assert.equal(spotOf("list", pagesOf(go(), openOnSide), openOnSide).back, "call");
 });
 
 test("on its side, Tasks is one page: the list fills it and a topic pushes over it, its Back with it", () => {
-  const page = duoOf(
-    { width: 669, height: 951 },
-    { top: 82, right: 0, bottom: 34, left: 0 },
-    { regular: true, fold: { x: 0, y: 455.5, width: 669, height: 40 } },
-  ).tasks;
-
-  const room = roomOf(page);
+  const room = openOnSide;
   assert.equal(shapeOf(room), "one");
   assert.deepEqual(onScreen(go(), room), ["list"]);
   assert.deepEqual(onScreen(go({ to: "topic", id: A }), room), ["topic"]);

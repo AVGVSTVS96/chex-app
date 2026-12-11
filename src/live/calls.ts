@@ -18,7 +18,7 @@ export type CallSource = z.infer<typeof CallSource>;
 
 export const CallEnding = z.enum([
   "you",
-  "hex",
+  "chex",
   "dropped",
   "expired",
   "no-connect",
@@ -28,11 +28,17 @@ export const CallEnding = z.enum([
 
 export type CallEnding = z.infer<typeof CallEnding>;
 
+// WHY: chex said "hex" when it hung up before it was renamed, and calls kept on the phone still do.
+const Ended = z.pipe(
+  z.transform((end) => (end === "hex" ? "chex" : end)),
+  CallEnding,
+);
+
 const callFields = {
   id: CallId,
   started: z.string(),
   ended: z.optional(z.string()),
-  end: z.catch(z.optional(CallEnding), undefined),
+  end: z.catch(z.optional(Ended), undefined),
   from: CallSource,
   voice: z.optional(z.string()),
   title: z.optional(z.string()),
@@ -140,7 +146,7 @@ export const SOURCES: Record<CallSource, { started: string; where: string; symbo
 
 export const ENDINGS: Record<CallEnding, { line: string; short?: string; bad?: true }> = {
   you: { line: "You hung up" },
-  hex: { line: "chex hung up", short: "chex hung up" },
+  chex: { line: "chex hung up", short: "chex hung up" },
   dropped: { line: "Call dropped", short: "Dropped", bad: true },
   expired: { line: "Time ran out", short: "Time ran out" },
   "no-connect": { line: "Couldn’t connect", short: "Didn’t connect", bad: true },
@@ -171,38 +177,6 @@ export const callDetails = (call: CallSummary) => {
   const tasks = tasksWord(call.tasks);
 
   return [callLength(call.seconds), isNaming(call) ? "naming…" : tasks].filter(Boolean).join(" · ");
-};
-
-export const callWhen = (call: CallSummary, live: boolean) =>
-  `${dayLabel(call.started)}, ${timeOfDay(call.started)} · ${live ? "Live now" : callLength(call.seconds)}`;
-
-export const transcriptText = (call: CallRecord) => {
-  const waiting = call.waiting ?? [];
-
-  const wrapUp = [
-    call.summary,
-    ...(waiting.length > 0 ? ["Waiting on you:", ...waiting.map((item) => `- ${item}`)] : []),
-  ].filter(Boolean);
-
-  const moments = timeline(call).map(momentText);
-
-  return [...(wrapUp.length ? [wrapUp.join("\n")] : []), ...moments].join("\n\n");
-};
-
-const momentText = (moment: Moment) => {
-  if (moment.kind === "turn") {
-    return `${moment.turn.who === "you" ? "You" : "chex"}: ${moment.turn.text}`;
-  }
-
-  if (moment.kind === "media") {
-    return `You: (${moment.media.kind})`;
-  }
-
-  if (moment.kind === "item") {
-    return `chex: ${moment.item.title} (${moment.item.url})`;
-  }
-
-  return `[${moment.kind === "task" ? moment.task.text : moment.mark.text}]`;
 };
 
 export const liveEntries = ({
