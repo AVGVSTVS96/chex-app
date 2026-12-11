@@ -11,6 +11,12 @@ struct Columns: Record {
   @Field var most: Double = 440
 }
 
+struct Bleed: Record {
+  // How far the window runs on past the view's leading and trailing edges.
+  @Field var leading: CGFloat = 0
+  @Field var trailing: CGFloat = 0
+}
+
 final class PagesProps: UIBaseViewProps {
   // Each child's level, in the children's order.
   @Field var pages: [String] = []
@@ -25,6 +31,8 @@ final class PagesProps: UIBaseViewProps {
   // How far a page behind the front one waits, as a share of the width it shares.
   @Field var behind: CGFloat = 1
   @Field var edge: Color = .clear
+  // A page draws this far past the view's own edges, and stops at a seam between pages.
+  @Field var bleed: Bleed = Bleed()
   // The shape it laid the pages out in, sent each time that changes: JS lays the pages' content
   // out by this answer, never by its own reading of a width.
   var onShape = EventDispatcher()
@@ -59,12 +67,11 @@ struct PagesView: ExpoSwiftUI.View {
           let level = props.pages.indices.contains(index) ? props.pages[index] : ""
           let spot = place(level, in: width, shape: shape)
           let view: any View = child.childView
+          let own = reach(spot.x, spot.width, in: width)
+          let room = reach(spot.room.x, spot.room.width, in: width)
           AnyView(view)
             .frame(width: spot.width, alignment: .top)
-            .clipped()
-            .mask(alignment: .topLeading) {
-              Rectangle().frame(width: spot.room.width).offset(x: spot.room.x - spot.x)
-            }
+            .clipShape(Span(from: max(own.from, room.from) - spot.x, to: min(own.to, room.to) - spot.x))
             .compositingGroup()
             .opacity(spot.shown ? 1 : 0)
             .offset(x: spot.x)
@@ -74,6 +81,15 @@ struct PagesView: ExpoSwiftUI.View {
       .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
       .onChange(of: shape, initial: true) { _, shape in props.onShape(["shape": shape.rawValue]) }
     }
+  }
+
+  // Where a span of the width stops drawing: at its own edges, and the bleed past any that is the
+  // view's own. Half a point of slack, since a pane's far edge is a sum that may round short.
+  private func reach(_ x: CGFloat, _ span: CGFloat, in width: CGFloat) -> (from: CGFloat, to: CGFloat) {
+    (
+      from: x <= 0.5 ? x - props.bleed.leading : x,
+      to: x + span >= width - 0.5 ? x + span + props.bleed.trailing : x + span
+    )
   }
 
   private func shape(_ width: CGFloat) -> Shape {
@@ -128,5 +144,20 @@ struct PagesView: ExpoSwiftUI.View {
     return at == nil
       ? Spot(x: width, width: width - seam, shown: false, room: room)
       : Spot(x: -seam, width: seam, shown: false, room: room)
+  }
+}
+
+// The full height between two x's, which move with the pages under their animation.
+private struct Span: SwiftUI.Shape {
+  var from: CGFloat
+  var to: CGFloat
+
+  var animatableData: AnimatablePair<CGFloat, CGFloat> {
+    get { AnimatablePair(from, to) }
+    set { (from, to) = (newValue.first, newValue.second) }
+  }
+
+  func path(in rect: CGRect) -> Path {
+    Path(CGRect(x: from, y: rect.minY, width: max(0, to - from), height: rect.height))
   }
 }

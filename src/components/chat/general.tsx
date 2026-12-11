@@ -23,6 +23,7 @@ import type { Channel, ChannelId } from "@/live/channels";
 import type { Line, Posted } from "@/live/general";
 import type { Picked } from "@/live/media";
 import type { ReplyTarget } from "@/live/tasks";
+import { useBleed } from "@/screens/tab-page";
 import { mask, metrics } from "@/ui/tokens";
 
 const { chat } = metrics;
@@ -54,6 +55,7 @@ export const General = ({
   onRetry: (sent: Posted) => void;
 }) => {
   const field = useField();
+  const bleed = useBleed();
   const [replying, setReplying] = useState<ReplyTarget | null>(null);
   const dock = foot + metrics.field + chat.foot + (replying ? metrics.thread.quote.room : 0);
 
@@ -98,7 +100,11 @@ export const General = ({
           </Column>
         </ScrollView>
         <Mask.Content>
-          <Column alignment="center" spacing={0} modifiers={[FILLS]}>
+          <Column
+            alignment="center"
+            spacing={0}
+            modifiers={[FILLS, padding({ leading: -bleed.leading, trailing: -bleed.trailing })]}
+          >
             <Fade colors={mask.chat.head} height={chat.head} />
             <Rectangle
               modifiers={[

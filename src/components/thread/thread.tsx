@@ -8,6 +8,7 @@ import {
   frame,
   onTapGesture,
   padding,
+  scrollClipDisabled,
   scrollDismissesKeyboard,
   shapes,
 } from "@expo/ui/swift-ui/modifiers";
@@ -24,6 +25,7 @@ import { workOf } from "@/live/channels";
 import type { Channel } from "@/live/channels";
 import type { ReplyTarget } from "@/live/tasks";
 import { threadOf } from "@/live/thread";
+import { useBleed } from "@/screens/tab-page";
 import { Text } from "@/ui/text";
 import { gaps, gutters, mask, metrics, space } from "@/ui/tokens";
 
@@ -59,6 +61,7 @@ export const Thread = ({
         <ScrollView
           showsIndicators={false}
           modifiers={[
+            scrollClipDisabled(),
             scrollDismissesKeyboard("immediately"),
             defaultScrollAnchor("bottom"),
             accessibilityIdentifier("thread-messages"),
@@ -180,6 +183,7 @@ const Unread = ({ text }: { text: string }) => (
 
 const Faded = ({ head, foot, children }: { head: number; foot: number; children: ReactNode }) => {
   const under = fade.foot.height - metrics.dock.foot + foot;
+  const bleed = useBleed();
 
   return (
     <Mask
@@ -191,7 +195,10 @@ const Faded = ({ head, foot, children }: { head: number; foot: number; children:
         <Column
           alignment="center"
           spacing={0}
-          modifiers={[frame({ maxWidth: Infinity, maxHeight: Infinity })]}
+          modifiers={[
+            frame({ maxWidth: Infinity, maxHeight: Infinity }),
+            padding({ leading: -bleed.leading, trailing: -bleed.trailing }),
+          ]}
         >
           {head ? (
             <>

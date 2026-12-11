@@ -1,5 +1,5 @@
 import { Spacer } from "@expo/ui";
-import { animation, clipped, frame } from "@expo/ui/swift-ui/modifiers";
+import { animation, frame } from "@expo/ui/swift-ui/modifiers";
 import { useIsFocused, useLocalSearchParams, useRouter } from "expo-router";
 import { useMemo, useState } from "react";
 import { View } from "react-native";
@@ -19,7 +19,7 @@ import type { ChannelId } from "@/live/channels";
 import { linesOf } from "@/live/general";
 import { motion, rowsKey } from "@/motion";
 import { useColumnBack, useDockFoot } from "@/screens/shell";
-import { TabPage } from "@/screens/tab-page";
+import { TabPage, useBleed } from "@/screens/tab-page";
 import { theme } from "@/theme";
 import { Host } from "@/ui/host";
 
@@ -57,6 +57,7 @@ const Pages = ({ width }: { width: number }) => {
     useGeneral(open);
 
   const foot = useDockFoot();
+  const bleed = useBleed();
   const callChex = useCallChex();
 
   if (from !== linked) {
@@ -96,11 +97,11 @@ const Pages = ({ width }: { width: number }) => {
       {...PAGED}
       meet={meet}
       edge={theme.edge}
+      bleed={bleed}
       onShape={setShape}
       modifiers={[
         frame({ maxWidth: Infinity, alignment: "top" }),
         upTo(),
-        clipped(),
         animation(motion.page, rowsKey([thread?.id ?? ""])),
       ]}
     >
