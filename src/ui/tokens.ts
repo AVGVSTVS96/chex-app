@@ -252,6 +252,14 @@ export const metrics = {
   media: { turn: 240, line: 120, share: "64%", waiting: 64, shutter: 72, ring: 4 },
   bar: { button: touch.sheet, capsule: { leading: space[3], trailing: space[4], gap: space[2] } },
   tabs: { height: 34, gap: space[1], pad: space[2] },
+  sidebar: {
+    share: 0.78,
+    most: 360,
+    side: space[4],
+    head: { top: space[4], side: 28, gap: space[2], below: space[4], mark: 28 },
+    row: { height: touch.row, side: 14, gap: space[3], icon: 22, between: space[1] },
+    branch: { inset: 24, width: 15, rise: 17, stroke: 1.5, turn: 8, gap: 10 },
+  },
   tileCorner: 0.27,
   list: {
     inset: space[5],
