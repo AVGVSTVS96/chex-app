@@ -1,4 +1,4 @@
-import { Column, Spacer } from "@expo/ui";
+import { Column, Row, Spacer } from "@expo/ui";
 import { Mask, Rectangle, ScrollView, ZStack } from "@expo/ui/swift-ui";
 import {
   accessibilityIdentifier,
@@ -19,11 +19,13 @@ import { Orb } from "@/components/chat/orb";
 import { useField } from "@/components/tasks/pages";
 import { Composer } from "@/components/thread/composer";
 import type { Idle } from "@/components/thread/composer";
+import { openSidebar } from "@/hooks/use-sidebar";
 import type { Channel, ChannelId } from "@/live/channels";
 import type { Line, Posted } from "@/live/general";
 import type { Picked } from "@/live/media";
 import type { ReplyTarget } from "@/live/tasks";
 import { useBleed } from "@/screens/tab-page";
+import { GlassButton } from "@/ui/glass-button";
 import { mask, metrics } from "@/ui/tokens";
 
 const { chat } = metrics;
@@ -117,6 +119,16 @@ export const General = ({
         </Mask.Content>
       </Mask>
       <Orb />
+      <Row
+        alignment="center"
+        spacing={0}
+        modifiers={[
+          padding({ top: chat.orb.top, leading: chat.gutter }),
+          frame({ maxWidth: Infinity, alignment: "leading" }),
+        ]}
+      >
+        <GlassButton icon="menu" label="Channels" testID="chat-menu" onPress={openSidebar} />
+      </Row>
       <Column alignment="center" spacing={0} modifiers={[FILLS]}>
         <Spacer flexible />
         <Composer
