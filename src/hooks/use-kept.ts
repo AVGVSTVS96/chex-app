@@ -2,16 +2,12 @@ import AsyncStorage from "@react-native-async-storage/async-storage";
 import { useCallback, useEffect, useState } from "react";
 import * as z from "zod/mini";
 
-import { server } from "@/chex";
-
-const under = (key: string) => `${server.kept}${key}`;
-
 export const restore = async <S extends z.ZodMiniType>(
   key: string,
   schema: S,
 ): Promise<z.output<S> | undefined> => {
   try {
-    const saved = await AsyncStorage.getItem(under(key));
+    const saved = await AsyncStorage.getItem(key);
 
     return saved === null || saved === "" ? undefined : schema.safeParse(JSON.parse(saved)).data;
   } catch {
@@ -21,11 +17,11 @@ export const restore = async <S extends z.ZodMiniType>(
 
 // oxlint-disable-next-line anti-slop/no-unknown-parameters -- writes any kept answer out as JSON; nothing here reads it
 export const store = (key: string, value: unknown) => {
-  void AsyncStorage.setItem(under(key), JSON.stringify(value)).catch(() => null);
+  void AsyncStorage.setItem(key, JSON.stringify(value)).catch(() => null);
 };
 
 export const forget = (key: string) => {
-  void AsyncStorage.removeItem(under(key)).catch(() => null);
+  void AsyncStorage.removeItem(key).catch(() => null);
 };
 
 export const useKept = <S extends z.ZodMiniType>(key: string, schema: S) => {

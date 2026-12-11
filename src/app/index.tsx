@@ -3,14 +3,8 @@ import { useLocalSearchParams, useRouter } from "expo-router";
 import { useEffect, useState } from "react";
 import type { ReactElement } from "react";
 
-import LiveScreen from "@/call/call-screen";
-import type { Opening } from "@/call/call-screen";
 import { CallsScreen } from "@/calls/calls-screen";
-import type { Asking } from "@/components/tasks/pages";
-import { server } from "@/hooks/use-server";
-import { AskId } from "@/live/asks";
-import { TABS } from "@/live/inbox";
-import { TaskId } from "@/live/tasks";
+import type { Opening } from "@/calls/scene";
 import { SplitView } from "@/screens/split-view";
 import { TabPage } from "@/screens/tab-page";
 import { WindowRoom } from "@/screens/window-room";
@@ -22,11 +16,7 @@ const Home = () => {
   const params = useLocalSearchParams<Params>();
   const link = useLink();
 
-  return server.tasks === "hex" ? (
-    <Split params={params}>
-      <LiveScreen opening={openingOf(params)} link={link} />
-    </Split>
-  ) : (
+  return (
     <TabPage color={theme.bg}>
       <Split params={params}>
         <Calls opening={openingOf(params)} link={link} />
@@ -35,7 +25,7 @@ const Home = () => {
   );
 };
 
-const Calls = ({ opening, link }: { opening: Opening; link: Opening | undefined }) => {
+const Calls = ({ opening, link }: { opening: Opening; link: { open: Opening } | undefined }) => {
   const router = useRouter();
 
   return (
@@ -44,7 +34,7 @@ const Calls = ({ opening, link }: { opening: Opening; link: Opening | undefined 
         room && (
           <CallsScreen
             room={room}
-            opening={opening.open}
+            opening={opening}
             link={link}
             onTasks={({ task, agent }) => {
               router.navigate({
@@ -72,11 +62,11 @@ const Split = ({ params, children }: { params: Params; children: ReactElement })
 };
 
 const useLink = () => {
-  const [link, setLink] = useState<Opening>();
+  const [link, setLink] = useState<{ open: Opening }>();
 
   useEffect(() => {
     const heard = Linking.addEventListener("url", ({ url }) => {
-      setLink(openingOf(Linking.parse(url).queryParams ?? {}));
+      setLink({ open: openingOf(Linking.parse(url).queryParams ?? {}) });
     });
 
     return () => {
@@ -90,29 +80,9 @@ const useLink = () => {
 const one = (value: string | string[] | undefined) => [value].flat()[0];
 
 const openingOf = (params: Params): Opening => {
-  const tasks = one(params.tasks);
-  const ask = one(params.ask);
   const open = one(params.open);
-  const split = one(params.split);
 
-  const asking: Asking | undefined =
-    ask === undefined || ask === ""
-      ? undefined
-      : { id: AskId.parse(ask), open: open === "reply" || open === "camera" ? open : undefined };
-
-  return {
-    tasks:
-      tasks === undefined && !asking
-        ? undefined
-        : {
-            task: tasks === undefined || tasks === "" ? undefined : TaskId.parse(tasks),
-            stage: TABS.find(({ key }) => key === one(params.stage))?.key,
-            ask: asking,
-          },
-    open: open === "settings" || open === "calls" ? open : undefined,
-    reportPose: one(params.report) === "pose",
-    compact: (split === "first" || split === "second") && one(params.size) !== "regular",
-  };
+  return open === "settings" || open === "calls" ? open : undefined;
 };
 
 const shareOf = (share?: string) => {

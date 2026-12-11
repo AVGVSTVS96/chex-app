@@ -43,9 +43,5 @@ export const said = (turn: ChatTurn): Said => {
     return { kind: "me", text };
   }
 
-  if (label.startsWith("asked Siri")) {
-    return { kind: "event", label: "Asked Siri", text };
-  }
-
   return { kind: "event", label: label.slice(0, 1).toUpperCase() + label.slice(1), text };
 };

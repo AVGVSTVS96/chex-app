@@ -12,7 +12,6 @@ import {
   liveEntries,
   putBack,
   timeline,
-  transcriptText,
   withItems,
   CallId,
   CallRecord,
@@ -111,7 +110,7 @@ test("each of chex’s tasks is one marker where it started, showing how it ende
   );
 });
 
-test("a call shows when the phone took its audio and the time-limit warning, and its copy leads with chex’s wrap-up", () => {
+test("a call shows when the phone took its audio and when it gave it back", () => {
   const record = {
     id: CallId.parse("live_1"),
     started: "2026-10-13T10:00:00.000Z",
@@ -130,10 +129,6 @@ test("a call shows when the phone took its audio and the time-limit warning, and
   assert.deepEqual(
     timeline(record).map((moment) => moment.kind),
     ["turn", "mark", "mark"],
-  );
-  assert.equal(
-    transcriptText(record),
-    "Checked CI and sent the PR to Telegram.\nWaiting on you:\n- Merge the PR\n\nYou: Is CI green?\n\n[Your phone took over the audio]\n\n[Back on the call]",
   );
 });
 
@@ -218,9 +213,6 @@ test("a link chex sent sits under the voice line that answered, live and after, 
   assert.deepEqual(
     timeline(record).map((moment) => (moment.kind === "item" ? moment.item.title : moment.kind)),
     ["turn", "turn", "turn", "fix: retry", "turn"],
-  );
-  assert.ok(
-    transcriptText(record).includes("chex: fix: retry (https://github.com/o/r/commit/abc)"),
   );
 });
 

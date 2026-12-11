@@ -138,10 +138,6 @@ mac_build_config() {
   rm -rf "apps/$dest.app"
   cp -cR "app/build/Build/Products/${config}-iphonesimulator/chex.app" "apps/$dest.app"
   touch "apps/$dest.app"
-  # Siri's Ask chex reads chex's address from Info.plist, so checks drop it, as they never reach chex.
-  local plist=apps/$dest.app/Info.plist
-  ! /usr/libexec/PlistBuddy -c 'Print :ChexURL' "$plist" >/dev/null 2>&1 ||
-    /usr/libexec/PlistBuddy -c 'Delete :ChexURL' -c 'Delete :ChexToken' "$plist"
   if [ "$filter" = dev ]; then
     ls -td apps/dev-*.app 2>/dev/null | tail -n +"$((keep + 1))" | xargs rm -rf
   else
@@ -382,16 +378,13 @@ turned() {
 ms() { perl -MTime::HiRes=time -e 'printf "%d", time * 1000'; }
 
 # Three shots as fast as the simulator gives them once the hinge has settled, to catch a frame
-# drawn for the wrong window, each named by its ms after and the clock's ms (the clock the app's
-# ChexPoseLog stamps its changes with), then that log as it stands just after.
+# drawn for the wrong window, each named by its ms after and the clock's ms.
 shoot_burst() {
   local start=$(ms) now i
   for i in 1 2 3; do
     now=$(ms)
     xcrun simctl io "$id" screenshot ${display:+--display=$display} "$burst-$((now - start))ms-at$now.png" >/dev/null 2>&1
   done
-  xcrun simctl spawn "$id" defaults read "$prefs" ChexPoseLog 2>/dev/null </dev/null | jq . >"$burst-log.json" 2>/dev/null ||
-    rm -f "$burst-log.json"
   burst=
 }
 
@@ -536,17 +529,14 @@ mac_peek() {
 # Plays the tap script it reads (uitests/DuoTests.swift has its commands) in each pose and
 # appearance inside one xcodebuild session: each "shoot <name>" is shot as
 # shots/<pose>-<name>-<appearance>.png, "pose <pose>" moves the Duo there without relaunching the
-# app (turning it again if the screen didn't turn), a step opened with ?report=pose keeps the pose
-# the app had as <pose>-<name>-<appearance>.json and its last changes as …-log.json,
-# "pose-burst <pose>" also shoots three frames right as the hinge lands, failures go to notes.txt,
-# and each combo's accessibility tree lands beside the shots.
+# app (turning it again if the screen didn't turn), "pose-burst <pose>" also shoots three frames
+# right as the hinge lands, failures go to notes.txt, and each combo's accessibility tree lands
+# beside the shots.
 mac_tap() {
-  local tests=~/$folder/build/uitests taps pose hinge orientation display appearance result line prefs step
-  local inputs report_pose= status=0 why
+  local tests=~/$folder/build/uitests taps pose hinge orientation display appearance result line step
+  local inputs status=0 why
   mac_install "$1"
-  prefs=$(xcrun simctl get_app_container "$id" "$bundle" data)/Library/Preferences/$bundle
   taps=$(cat)
-  ! grep -q 'report=pose' <<<"$taps" || report_pose=1
   inputs=$({ echo "$DEVELOPER_DIR"; cat harness/uitests/DuoTests.swift harness/uitests/project.yml; } | shasum | awk '{print $1}')
   if [ "$(cat "$tests/.inputs" 2>/dev/null)" != "$inputs" ] ||
     [ ! -d harness/uitests/DuoTests.xcodeproj ] ||
@@ -626,12 +616,6 @@ mac_tap() {
           xcrun simctl io "$id" screenshot ${display:+--display=$display} \
             "shots/$pose-$step-$appearance.png" >/dev/null 2>&1
           touch "build/sync/$((answered += 1))"
-          [ -z "$report_pose" ] || {
-            xcrun simctl spawn "$id" defaults read "$prefs" ChexPose 2>/dev/null </dev/null |
-              jq . >"shots/$pose-$step-$appearance.json" 2>/dev/null || rm -f "shots/$pose-$step-$appearance.json"
-            xcrun simctl spawn "$id" defaults read "$prefs" ChexPoseLog 2>/dev/null </dev/null |
-              jq . >"shots/$pose-$step-$appearance-log.json" 2>/dev/null || rm -f "shots/$pose-$step-$appearance-log.json"
-          } &
           ;;
         *"duo-snap "*)
           xcrun simctl io "$id" screenshot ${display:+--display=$display} \
@@ -787,8 +771,7 @@ place_lane_bundle() {
 stage_bundle() {
   local srcdir=$1 out_js=$2 minify=$3 log=$4 label=$5
   rm -rf "$out_js" && mkdir -p "$out_js"
-  (cd "$srcdir" && EXPO_PUBLIC_HEX_URL=https://127.0.0.1:$PLACEHOLDER_PORT EXPO_PUBLIC_HEX_TOKEN=check \
-    EXPO_PUBLIC_CHEX_URL=https://127.0.0.1:$PLACEHOLDER_PORT EXPO_PUBLIC_CHEX_TOKEN=check \
+  (cd "$srcdir" && EXPO_PUBLIC_CHEX_URL=https://127.0.0.1:$PLACEHOLDER_PORT EXPO_PUBLIC_CHEX_TOKEN=check \
     npx expo export:embed --platform ios --dev false --minify "$minify" \
     --entry-file node_modules/expo-router/entry.js --bundle-output "$out_js/main.jsbundle" \
     --assets-dest "$out_js") >"$log" 2>&1 || {
@@ -796,9 +779,7 @@ stage_bundle() {
     die "$label didn't bundle"
   }
   (set -a && . "$release/.env.local" &&
-    ! grep -qF -e "$EXPO_PUBLIC_HEX_TOKEN" -e "$EXPO_PUBLIC_HEX_URL" \
-      ${EXPO_PUBLIC_CHEX_TOKEN:+-e "$EXPO_PUBLIC_CHEX_TOKEN"} \
-      ${EXPO_PUBLIC_CHEX_URL:+-e "$EXPO_PUBLIC_CHEX_URL"} "$out_js/main.jsbundle") ||
+    ! grep -qF -e "$EXPO_PUBLIC_CHEX_TOKEN" -e "$EXPO_PUBLIC_CHEX_URL" "$out_js/main.jsbundle") ||
     die "$label's bundle can reach chex itself, so it isn't checked"
 }
 
@@ -1065,7 +1046,6 @@ ensure_metro() {
     lsof -ti "tcp:$mport" -sTCP:LISTEN 2>/dev/null | xargs kill 2>/dev/null || true
     (
       cd "$dir"
-      export EXPO_PUBLIC_HEX_URL="https://127.0.0.1:$hport" EXPO_PUBLIC_HEX_TOKEN=check
       export EXPO_PUBLIC_CHEX_URL="https://127.0.0.1:$hport" EXPO_PUBLIC_CHEX_TOKEN=check
       python3 -c 'import subprocess, sys; f = open(sys.argv[1], "wb"); p = subprocess.Popen(["npx", "expo", "start", "--dev-client", "--port", sys.argv[2], "--host", "localhost"], stdin=subprocess.DEVNULL, stdout=f, stderr=subprocess.STDOUT, start_new_session=True, close_fds=True); print(p.pid)' "$home/metro-$mport.log" "$mport" >"$pidfile"
     )

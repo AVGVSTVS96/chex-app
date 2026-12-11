@@ -1,6 +1,0 @@
-# A question opened from its id (chex's /asks), as his taps leave it, over invented answers: ANSWERS=scripts/duo-markdown.json CHEX=kept scripts/duo shoot <ref> scripts/duo-ask-states
-# Its card with the background open; its reply box docked above the keyboard, with its +; and the + → Camera sheet.
-# On a fresh simulator the camera's permission alert stays up over every later shot; a tap script with "system Allow" after each launch answers it.
-ask-open    chexapp:///?ask=md-ask
-ask-reply   chexapp:///?ask=md-ask&open=reply
-ask-camera  chexapp:///?ask=md-ask&open=camera

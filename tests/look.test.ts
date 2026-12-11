@@ -16,8 +16,6 @@ const files = (dir: string): string[] =>
     return /\.tsx?$/u.test(entry.name) ? [at] : [];
   });
 
-const notYetOnTokens = new Set(["src/archive/hex/tasks.tsx", "src/screens/duo-tasks.tsx"]);
-
 const widgetWithoutTokens = "src/live/call-activity.tsx";
 
 const fromTokensOrParent =
@@ -99,15 +97,10 @@ const rawLooks = (file: string) => {
 test("every look comes from the tokens, so a component looks the same wherever it sits", () => {
   const found = files("src")
     .filter((file) => !file.endsWith("theme.ts") && !file.startsWith("src/ui/"))
-    .filter((file) => file !== widgetWithoutTokens && !notYetOnTokens.has(file))
+    .filter((file) => file !== widgetWithoutTokens)
     .flatMap(rawLooks);
 
   assert.deepEqual(found, []);
-});
-
-test("the files left to move onto the tokens still have something to move", () => {
-  const done = [...notYetOnTokens].filter((file) => rawLooks(file).length === 0);
-  assert.deepEqual(done, [], "take these off the list: they draw only with tokens now");
 });
 
 test("every corner comes from the tokens, in every file", () => {

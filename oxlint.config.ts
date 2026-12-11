@@ -37,12 +37,6 @@ const windowSize = {
   name: "react-native",
 };
 
-const viewport = {
-  message:
-    "A view takes its size from the container it's in: SwiftUI's frames, PagesView, or a size its parent hands it. Only the call screen divides the window (src/call, src/screens), since a sheet, a pane or a Split View window is rarely the window's size.",
-  name: "@/hooks/use-viewport",
-};
-
 const host = [
   { importNames: ["Host"], message: hostMessage, name: "@expo/ui" },
   { importNames: ["Host"], message: hostMessage, name: "@expo/ui/swift-ui" },
@@ -85,27 +79,14 @@ export default defineConfig({
       },
     },
     {
-      files: ["src/app/**", "src/archive/**", "src/call/**", "src/components/**", "src/screens/**"],
+      files: ["src/app/**", "src/call/**", "src/components/**", "src/screens/**"],
       rules: {
         "no-restricted-imports": restricted([fetch, chex, windowSize, ...ui], [chexInside]),
       },
     },
     {
-      files: ["src/archive/**", "src/components/**"],
-      rules: {
-        "no-restricted-imports": restricted(
-          [fetch, chex, windowSize, viewport, ...ui],
-          [chexInside],
-        ),
-      },
-    },
-    {
       files: ["src/call/use-call.tsx"],
       rules: { "no-restricted-imports": restricted([fetch, windowSize, ...ui]) },
-    },
-    {
-      files: ["src/call/pose-report.tsx"],
-      rules: { "no-restricted-imports": restricted([fetch, chex, ...ui], [chexInside]) },
     },
     {
       files: ["src/ui/host.tsx"],
@@ -116,9 +97,8 @@ export default defineConfig({
       files: ["plugins/**", "fingerprint.config.js", "metro.config.js"],
       rules: { "unicorn/prefer-module": "off" },
     },
-    { files: ["src/call/call-screen.tsx"], rules: { complexity: "off" } },
     {
-      files: ["src/archive/hex/tasks.tsx", "src/components/tasks/sessions.tsx"],
+      files: ["src/components/tasks/sessions.tsx"],
       rules: { "react/jsx-no-constructed-context-values": "off" },
     },
     { files: ["tests/fixtures/capture.mts"], rules: { "anti-slop/no-runtime-typeof": "off" } },

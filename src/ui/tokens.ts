@@ -41,16 +41,6 @@ export const color = {
 
 export type Tone = keyof typeof color;
 
-export const brand = {
-  telegram: "#2AABEE",
-  t3: "#3A3A3C",
-  buzz: "#E9A23B",
-  discord: "#5865F2",
-  server: "#636366",
-  link: "#8E8E93",
-  ink: "#FFFFFF",
-} as const;
-
 export const film = {
   ink: "#FFFFFF",
   black: "#000000",
@@ -420,16 +410,6 @@ export const radius = {
   media: 18,
   waiting: 12,
 } as const;
-
-export type ControlsSize = keyof typeof metrics.controls;
-
-export type ToolbarGaps = "regular" | "compact";
-
-export const stack = (controls: ControlsSize) => {
-  const { mute, call, gap } = metrics.controls[controls];
-
-  return metrics[mute] + gap + metrics[call];
-};
 
 export const breakpoint = { beside: 600, besideShort: 540, page: 320 } as const;
 

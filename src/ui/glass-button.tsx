@@ -1,4 +1,4 @@
-import { Button, Image, Menu, ProgressView } from "@expo/ui/swift-ui";
+import { Button, Image, ProgressView } from "@expo/ui/swift-ui";
 import {
   accessibilityAddTraits,
   accessibilityLabel,
@@ -12,7 +12,6 @@ import {
   shapes,
   tint,
 } from "@expo/ui/swift-ui/modifiers";
-import type { ReactNode } from "react";
 
 import { theme } from "@/theme";
 import { Host } from "@/ui/host";
@@ -103,16 +102,6 @@ export const GlassButton = ({
     </Button>
   );
 };
-
-export const GlassMenu = ({
-  icon,
-  label,
-  children,
-}: Pick<Props, "icon" | "label"> & { children: ReactNode }) => (
-  <Menu label={<GlassFace icon={icon} />} modifiers={[accessibilityLabel(label), glass("circle")]}>
-    {children}
-  </Menu>
-);
 
 export const GlassFace = ({ icon, size = "tool" }: { icon: Props["icon"]; size?: GlassSize }) => (
   <Image

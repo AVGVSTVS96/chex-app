@@ -144,9 +144,6 @@ export const callIdOf = (call: Call): CallId | undefined => {
 export const wordsOf = (call: Call) =>
   call.kind === "none" ? (call.last?.words ?? []) : call.words;
 
-export const showsWords = (call: Call, { viewing, cards }: { viewing: boolean; cards: number }) =>
-  viewing || call.kind !== "none" || wordsOf(call).length > 0 || cards > 0;
-
 export const personaOf = (call: Call, speaking: boolean): PersonaState => {
   if (call.kind === "none") {
     return "idle";
@@ -175,36 +172,6 @@ export const wakeOf = (call: Call) => {
   }
 
   return call.phase === "live" ? 1 : 0.5;
-};
-
-export const statusOf = (call: Call) => {
-  if (call.kind === "none") {
-    return "Ready to start a conversation";
-  }
-
-  if (call.phase === "connecting") {
-    return "Connecting";
-  }
-
-  if (call.phase === "reconnecting") {
-    return "Reconnecting";
-  }
-
-  if (call.phase === "ending") {
-    return "Ending conversation";
-  }
-
-  if (call.kind === "elsewhere") {
-    const { started, where } = SOURCES[call.record.from];
-
-    return `${started}, ${where.toLowerCase()}`;
-  }
-
-  if (call.mic.muted) {
-    return call.hushed ? "Microphone and chex muted" : "Microphone muted";
-  }
-
-  return call.hushed ? "chex muted" : "Conversation active";
 };
 
 export type CallButton = "start" | "retry" | "cancel" | "end" | "ending";

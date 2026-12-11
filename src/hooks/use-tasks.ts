@@ -7,7 +7,7 @@ import { useAnswer, useWatch } from "@/hooks/use-watch";
 import { Finished, TaskCounts, TaskRow } from "@/live/tasks";
 import type { TaskId } from "@/live/tasks";
 
-export interface Counts {
+interface Counts {
   needs: number;
   working: number;
 }
@@ -23,10 +23,6 @@ export const useTaskCounts = (listed: Counts | undefined): Counts => {
   return counts
     ? { needs: counts.yours ?? counts.needs, working: counts.working }
     : { needs: 0, working: 0 };
-};
-
-export const raiseTask = async (id: TaskId) => {
-  await chex.tasks.talk(id);
 };
 
 const NONE: Finished[] = [];
@@ -54,9 +50,3 @@ export const useTasks = (open: boolean) => {
 
 export const useTaskOrPage = (id: TaskId | null, version: number | undefined) =>
   useAnswer(id, version, chex.tasks.get);
-
-export const useTask = (id: TaskId | null, version: number | undefined) => {
-  const { answer, ...answered } = useTaskOrPage(id, version);
-
-  return { task: answer?.kind === "task" ? answer : undefined, ...answered };
-};

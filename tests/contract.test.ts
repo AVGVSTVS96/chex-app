@@ -16,7 +16,7 @@ import {
   timeline,
 } from "../src/live/calls";
 import { ChannelDetail, ChannelList } from "../src/live/channels";
-import { Chat, STATE_WORDS, TaskCounts, TaskList, TaskOrPage, stepMark } from "../src/live/tasks";
+import { Chat, TaskCounts, TaskList, TaskOrPage } from "../src/live/tasks";
 import { nth } from "./nth";
 
 const Answer = z.record(z.string(), z.json());
@@ -85,11 +85,6 @@ test("every call chex lists shows where it came from and how it ended", () => {
   }
 });
 
-test("a Discord call, as chex records one from its Discord voice channel, says so", () => {
-  const call = CallRecord.parse({ ...real("call"), from: "discord" });
-  assert.equal(SOURCES[call.from].started, "You called from Discord");
-});
-
 test("a value chex adds later reads as the nearest one this app knows, and no list fails over it", () => {
   const record = CallRecord.parse({
     ...real("call"),
@@ -111,8 +106,6 @@ test("a value chex adds later reads as the nearest one this app knows, and no li
 
   assert.ok(row);
 
-  assert.equal(STATE_WORDS[row.state], "idle");
-
   const task = TaskOrPage.parse({
     ...real("task"),
     steps: [
@@ -122,7 +115,11 @@ test("a value chex adds later reads as the nearest one this app knows, and no li
 
   assert.ok(task.kind === "task");
   assert.equal(nth(task.steps, 0).kind, "tool");
-  assert.equal(stepMark(nth(task.steps, 0)), undefined);
+});
+
+test("a Discord call, as chex records one from its Discord voice channel, says so", () => {
+  const call = CallRecord.parse({ ...real("call"), from: "discord" });
+  assert.equal(SOURCES[call.from].started, "You called from Discord");
 });
 
 test("a thread off the board reads as a page to read, and a task with a broken field never passes for one", () => {

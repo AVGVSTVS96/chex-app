@@ -8,8 +8,6 @@ import {
   errorOf,
   footerOf,
   personaOf,
-  showsWords,
-  statusOf,
   voiceLocked,
   wakeOf,
   withSent,
@@ -54,9 +52,7 @@ const live = (change: Partial<LiveSnapshot> = {}) =>
 const seen = (call: Call, viewing = false) => ({
   persona: personaOf(call, false),
   wake: wakeOf(call),
-  status: statusOf(call),
   buttons: buttonsOf(call),
-  words: showsWords(call, { viewing, cards: 0 }),
   footer: footerOf(call, viewing),
   error: errorOf(call),
   voiceLocked: voiceLocked(call),
@@ -66,9 +62,7 @@ test("before any call the orb rests asleep and alone, ready to start", () => {
   assert.deepEqual(seen(callOf(session(), nobody)), {
     persona: "idle",
     wake: 0,
-    status: "Ready to start a conversation",
     buttons: { call: "start", mute: undefined, add: false },
-    words: false,
     footer: undefined,
     error: undefined,
     voiceLocked: false,
@@ -79,9 +73,7 @@ test("connecting here locks the voice, thinks, and offers to cancel", () => {
   assert.deepEqual(seen(callOf(session({ status: "connecting" }), nobody)), {
     persona: "thinking",
     wake: 0.5,
-    status: "Connecting",
     buttons: { call: "cancel", mute: { muted: "none", enabled: false }, add: false },
-    words: true,
     footer: undefined,
     error: undefined,
     voiceLocked: true,
@@ -93,8 +85,6 @@ test("a live call here listens, speaks while chex talks, and goes quiet when mut
   assert.equal(personaOf(live(), true), "speaking");
   assert.equal(personaOf(live({ muted: true }), false), "idle");
   assert.equal(personaOf(live({ muted: true }), true), "speaking");
-  assert.equal(statusOf(live()), "Conversation active");
-  assert.equal(statusOf(live({ muted: true })), "Microphone muted");
   assert.deepEqual(buttonsOf(live()), {
     call: "end",
     mute: { muted: "none", enabled: true },
@@ -110,7 +100,6 @@ test("iOS taking the audio shows the microphone off and says the call is paused"
   const paused = live({ interrupted: true });
   assert.deepEqual(buttonsOf(paused).mute, { muted: "app", enabled: true });
   assert.equal(personaOf(paused, false), "listening");
-  assert.equal(statusOf(paused), "Conversation active");
   assert.deepEqual(footerOf(paused, false), {
     kind: "paused",
     text: "Paused while another app has the audio",
@@ -126,7 +115,6 @@ test("telling chex to mute itself shows it muted, apart from the microphone, unt
   const hushed = said("muted");
 
   assert.equal(personaOf(hushed, false), "idle");
-  assert.equal(statusOf(hushed), "chex muted");
   assert.deepEqual(footerOf(hushed, false), { kind: "hushed", text: "chex muted · say “unmute”" });
   assert.deepEqual(buttonsOf(hushed).mute, { muted: "chex", enabled: true });
   assert.equal(footerOf(said("muted", "unmuted"), false), undefined);
@@ -146,7 +134,6 @@ test("telling chex to mute itself shows it muted, apart from the microphone, unt
     { moments: [{ at: 0, kind: "muted", text: "" }] },
   );
 
-  assert.equal(statusOf(both), "Microphone and chex muted");
   assert.deepEqual(footerOf(both, false), { kind: "hushed", text: "chex muted" });
   assert.deepEqual(buttonsOf(both).mute, { muted: "app", enabled: true });
   assert.equal(personaOf(away, false), "idle");
@@ -161,9 +148,7 @@ test("ending a call here thinks, keeps the microphone as it was, and lets nothin
   assert.deepEqual(seen(ending), {
     persona: "thinking",
     wake: 0.5,
-    status: "Ending conversation",
     buttons: { call: "ending", mute: { muted: "app", enabled: false }, add: false },
-    words: true,
     footer: undefined,
     error: undefined,
     voiceLocked: true,
@@ -179,9 +164,7 @@ test("a call that ended here says how and how long, and its words stay", () => {
   assert.deepEqual(seen(ended), {
     persona: "idle",
     wake: 0,
-    status: "Ready to start a conversation",
     buttons: { call: "start", mute: undefined, add: false },
-    words: true,
     footer: { kind: "ended", id: "sess_1", text: "You hung up · 2 min", bad: false },
     error: undefined,
     voiceLocked: false,
@@ -203,7 +186,6 @@ test("a call that never connected says so in red, with why, and offers to retry"
   });
   assert.equal(errorOf(failed), "Cannot reach chex.");
   assert.equal(buttonsOf(failed).call, "retry");
-  assert.equal(showsWords(failed, { viewing: false, cards: 0 }), false);
 });
 
 test("a dropped call shows its length in red", () => {
@@ -227,10 +209,9 @@ test("a dropped call shows its length in red", () => {
   });
 });
 
-test("a past call on screen opens the words and hides how the last call ended", () => {
+test("a past call on screen hides how the last call ended", () => {
   const ended = callOf(session({ callId: sess, ending: "hex", elapsedSeconds: 30 }), nobody);
   assert.equal(footerOf(ended, true), undefined);
-  assert.equal(showsWords(ended, { viewing: true, cards: 0 }), true);
 });
 
 test("a call chex holds elsewhere shows as the call, with its words and where it is", () => {
@@ -238,9 +219,7 @@ test("a call chex holds elsewhere shows as the call, with its words and where it
   assert.deepEqual(seen(away), {
     persona: "listening",
     wake: 1,
-    status: "chex called you, on your phone",
     buttons: { call: "end", mute: { muted: "none", enabled: false }, add: true },
-    words: true,
     footer: { kind: "elsewhere", text: "On your phone · chex called you" },
     error: undefined,
     voiceLocked: false,
@@ -254,7 +233,6 @@ test("a call chex holds elsewhere shows as the call, with its words and where it
 test("hanging up a call elsewhere shows it ending until chex confirms", () => {
   const leaving = callOf(session(), { record: record({ from: "web" }), leaving: true });
   assert.equal(personaOf(leaving, false), "thinking");
-  assert.equal(statusOf(leaving), "Ending conversation");
   assert.equal(buttonsOf(leaving).call, "ending");
   assert.deepEqual(footerOf(leaving, false), {
     kind: "elsewhere",
@@ -275,24 +253,16 @@ test("a call elsewhere that ended stays on screen with how it ended and its word
     text: "chex hung up · 3 min",
     bad: false,
   });
-  assert.equal(showsWords(ended, { viewing: false, cards: 0 }), true);
   assert.equal(wakeOf(ended), 0);
 });
 
-test("with nothing said and no call, the words never open beside the orb", () => {
+test("a call nobody answered says so, with how long it rang", () => {
   const unanswered = callOf(session(), {
     record: record({ turns: [], ended: "2026-11-03T08:00:30.000Z", end: "no-answer" }),
     leaving: false,
   });
 
-  assert.equal(showsWords(unanswered, { viewing: false, cards: 0 }), false);
   assert.equal(footerOf(unanswered, false)?.text, "No answer · 30 sec");
-  const cancelled = callOf(session({ callId: sess }), nobody);
-  assert.equal(showsWords(cancelled, { viewing: false, cards: 0 }), false);
-});
-
-test("an ask chex put on the call opens the words before anything is said", () => {
-  assert.equal(showsWords(callOf(session(), nobody), { viewing: false, cards: 1 }), true);
 });
 
 test("the call going on now is named by chex once it answers, wherever it is", () => {
@@ -309,7 +279,6 @@ test("a call here wins over the one chex says it holds", () => {
   });
 
   assert.equal(both.kind, "here");
-  assert.equal(statusOf(both), "Conversation active");
 });
 
 test("an error from this phone’s last call goes once a call elsewhere is the last one", () => {

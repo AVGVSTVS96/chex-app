@@ -173,38 +173,6 @@ export const callDetails = (call: CallSummary) => {
   return [callLength(call.seconds), isNaming(call) ? "naming…" : tasks].filter(Boolean).join(" · ");
 };
 
-export const callWhen = (call: CallSummary, live: boolean) =>
-  `${dayLabel(call.started)}, ${timeOfDay(call.started)} · ${live ? "Live now" : callLength(call.seconds)}`;
-
-export const transcriptText = (call: CallRecord) => {
-  const waiting = call.waiting ?? [];
-
-  const wrapUp = [
-    call.summary,
-    ...(waiting.length > 0 ? ["Waiting on you:", ...waiting.map((item) => `- ${item}`)] : []),
-  ].filter(Boolean);
-
-  const moments = timeline(call).map(momentText);
-
-  return [...(wrapUp.length ? [wrapUp.join("\n")] : []), ...moments].join("\n\n");
-};
-
-const momentText = (moment: Moment) => {
-  if (moment.kind === "turn") {
-    return `${moment.turn.who === "you" ? "You" : "chex"}: ${moment.turn.text}`;
-  }
-
-  if (moment.kind === "media") {
-    return `You: (${moment.media.kind})`;
-  }
-
-  if (moment.kind === "item") {
-    return `chex: ${moment.item.title} (${moment.item.url})`;
-  }
-
-  return `[${moment.kind === "task" ? moment.task.text : moment.mark.text}]`;
-};
-
 export const liveEntries = ({
   turns,
   moments = [],

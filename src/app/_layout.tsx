@@ -1,7 +1,6 @@
 import { useGlobalSearchParams } from "expo-router";
 import { NativeTabs } from "expo-router/native-tabs";
 import { DarkTheme, DefaultTheme, ThemeProvider } from "expo-router/react-navigation";
-import { Stack } from "expo-router/stack";
 import { StatusBar } from "expo-status-bar";
 import { useColorScheme } from "react-native";
 import { GestureHandlerRootView } from "react-native-gesture-handler";
@@ -10,7 +9,6 @@ import { CallProvider, useMicHeld } from "@/call/use-call";
 import { TaskDrawer } from "@/components/drawer/task-drawer";
 import { touch, useFront } from "@/hooks/use-front";
 import { usePeek } from "@/hooks/use-peek";
-import { server } from "@/hooks/use-server";
 import { useTaskCounts } from "@/hooks/use-tasks";
 import { Shell } from "@/screens/shell";
 import { Update } from "@/screens/update";
@@ -41,14 +39,10 @@ const RootLayout = () => {
           <WindowRoom>
             {(room) => (
               <>
-                {server.tasks === "hex" ? (
-                  <CallOnly />
-                ) : (
-                  <Shell room={room}>
-                    <Tabs />
-                  </Shell>
-                )}
-                {room && server.tasks !== "hex" && <TaskDrawer room={room} />}
+                <Shell room={room}>
+                  <Tabs />
+                </Shell>
+                {room && <TaskDrawer room={room} />}
                 {room && <Update room={room} demo={update === "demo" ? DEMO_UPDATE : undefined} />}
               </>
             )}
@@ -58,12 +52,6 @@ const RootLayout = () => {
     </GestureHandlerRootView>
   );
 };
-
-const CallOnly = () => (
-  <Stack screenOptions={{ headerShown: false, contentStyle: { backgroundColor: theme.bg } }}>
-    <Stack.Screen name="index" />
-  </Stack>
-);
 
 const Tabs = () => {
   const { needs } = useTaskCounts(undefined);

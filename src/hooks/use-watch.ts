@@ -105,5 +105,3 @@ export const useAnswer = <K extends string, T>(
     failed: watching === "offline" && !mine,
   };
 };
-
-export type Answered = Omit<ReturnType<typeof useAnswer>, "answer">;
