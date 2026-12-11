@@ -68,6 +68,8 @@ test("other links stay as they are", () => {
   assert.deepEqual(pointersIn(text, channels), { text, linked: [] });
 });
 
+type Turn = Chat["turns"][number];
+
 const chat = (turns: Chat["turns"], total = turns.length): Chat => ({
   version: 1,
   sends: true,
@@ -96,31 +98,79 @@ test("a stamp leads the first message and each one an hour or more after the las
 test("what you forwarded says where from, and what you're sending follows what was said", () => {
   const sent = { id: general.id, key: "app-1", text: "ship it", media: [], total: 1 };
 
-  const lines = linesOf(
-    chat(
-      [
-        {
-          from: "me",
-          text: "call the plumber",
-          via: { kind: "call", id: "call_1", name: "Call Dec 7", forwarded: true },
-        },
-        { from: "me", text: "(asked Siri) what's next" },
-      ],
-      12,
-    ),
-    channels,
-    [sent],
-  );
+  const forwarded: Turn = {
+    from: "me",
+    text: "call the plumber",
+    via: { kind: "call", id: "call_1", name: "Call Dec 7", forwarded: true },
+  };
+
+  const siri: Turn = { from: "me", text: "(asked Siri) what's next" };
+  const lines = linesOf(chat([forwarded, siri], 12), channels, [sent]);
 
   assert.deepEqual(lines, [
     {
       kind: "mine",
       key: "turn 10",
+      turn: forwarded,
       text: "call the plumber",
       under: "Forwarded from Call Dec 7",
       forwarded: true,
     },
-    { kind: "mine", key: "turn 11", text: "what's next", under: "Asked Siri" },
+    { kind: "mine", key: "turn 11", turn: siri, text: "what's next", under: "Asked Siri" },
     { kind: "mine", key: "app-1", text: "ship it", sent },
+  ]);
+});
+
+test("a question is a card with what's on its way to it, and its picked answer isn't said twice", () => {
+  const asked: Turn = {
+    id: "1",
+    from: "chex",
+    text: "Morning or afternoon?",
+    ask: {
+      id: "1",
+      question: "Morning or afternoon?",
+      options: ["Morning", "Afternoon"],
+      multiple: false,
+      state: "answered",
+      choices: ["Morning"],
+    },
+  };
+
+  const open: Turn = {
+    id: "3",
+    from: "chex",
+    text: "Ship it?",
+    ask: { id: "3", question: "Ship it?", options: ["Yes", "No"], multiple: false, state: "open" },
+  };
+
+  const answer = {
+    id: general.id,
+    key: "app-2",
+    text: "Yes",
+    media: [],
+    total: 3,
+    settles: { ask: "3", choices: ["Yes"] },
+  };
+
+  const lines = linesOf(
+    chat([
+      asked,
+      { id: "in_1", from: "me", text: "Morning", replyTo: { id: "1", from: "chex", text: "…" } },
+      open,
+    ]),
+    channels,
+    [answer],
+  );
+
+  assert.deepEqual(lines, [
+    { kind: "ask", key: "turn 0", turn: asked, ask: asked.ask },
+    {
+      kind: "ask",
+      key: "turn 2",
+      turn: open,
+      ask: open.ask,
+      count: { index: 1, total: 1 },
+      sent: answer,
+    },
   ]);
 });

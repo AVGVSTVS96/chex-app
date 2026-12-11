@@ -280,15 +280,6 @@ export const metrics = {
       hook: { width: 12, height: 11.5, stroke: 1.6, gap: 7, inset: 15 },
     },
     prose: { inset: 4, paragraphs: 10 },
-    ask: {
-      gap: 12,
-      height: touch.inner,
-      widest: 164,
-      between: 8,
-      across: 3,
-      fill: 0.12,
-      pick: 0.24,
-    },
     slip: {
       pad: space[2],
       head: { side: space[2], top: 6, gap: space[1], below: space[3], dot: 6, mark: space[2] },

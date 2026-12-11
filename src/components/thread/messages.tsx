@@ -1,39 +1,32 @@
 import { Column, RNHostView, Row } from "@expo/ui";
-import { Button, Capsule, HStack, ZStack } from "@expo/ui/swift-ui";
 import {
-  accessibilityAddTraits,
-  accessibilityLabel,
   background,
-  buttonStyle,
   clipShape,
   containerRelativeFrame,
-  contentShape,
-  foregroundStyle,
   frame,
   onTapGesture,
-  opacity,
   padding,
-  shapes,
   textSelection,
 } from "@expo/ui/swift-ui/modifiers";
-import { useState } from "react";
 import type { ReactNode } from "react";
 import { View } from "react-native";
 
 import { Markdown } from "@/components/markdown";
 import { Media } from "@/components/tasks/said";
+import { AskCard } from "@/components/thread/ask-card";
+import { Quoted } from "@/components/thread/quote";
 import { ResourceCard } from "@/components/thread/resource-card";
 import type { Sent } from "@/hooks/use-thread";
-import type { Ask } from "@/live/channels";
 import { said } from "@/live/chat";
 import type { Shown } from "@/live/media";
 import type { ChatTurn } from "@/live/tasks";
 import { stampOf } from "@/live/thread";
+import type { Asked as Ask } from "@/live/thread";
 import { theme } from "@/theme";
 import { Text } from "@/ui/text";
 import { gutters, metrics, radius, space } from "@/ui/tokens";
 
-const { bubble, under, prose, ask: answers } = metrics.thread;
+const { bubble, under, prose } = metrics.thread;
 
 export const Stamp = ({ at }: { at: string }) => (
   <Text variant="caption" tone="tertiary" modifiers={[frame({ maxWidth: Infinity })]}>
@@ -49,10 +42,12 @@ export const Said = ({
   onDrawer: (() => void) | undefined;
 }) => {
   const one = said(turn);
+  const quoted = turn.replyTo ? <Quoted quote={turn.replyTo} /> : null;
 
   if (one.kind === "event") {
     return (
       <Yours>
+        {quoted}
         <Text numberOfLines={3} variant="note" tone="secondary">
           {one.text ? `${one.label} · ${one.text}` : one.label}
         </Text>
@@ -63,6 +58,7 @@ export const Said = ({
   if (one.kind === "me") {
     return (
       <Yours>
+        {quoted}
         <Bubble text={one.text} media={turn.media ?? []} />
         {turn.via ? (
           <Under hooked>
@@ -77,6 +73,7 @@ export const Said = ({
 
   return (
     <Chexs>
+      {quoted}
       <Media media={turn.media ?? []} size="turn" side="start" />
       {one.text ? <Prose>{one.text}</Prose> : null}
       {(turn.files ?? []).map((file) => (
@@ -88,6 +85,7 @@ export const Said = ({
 
 export const Sending = ({ sent, onRetry }: { sent: Sent; onRetry: () => void }) => (
   <Yours>
+    {sent.replyTo ? <Quoted quote={sent.replyTo} /> : null}
     <Bubble text={sent.text} media={sent.media} dim={!sent.failed} />
     <Under>
       <Text
@@ -111,116 +109,32 @@ const noteOf = ({ failed }: Sent) => {
 };
 
 export const Asked = ({
-  ask,
+  asked: { ask, count, sent },
   onAnswer,
+  onRetry,
 }: {
-  ask: Ask;
-  onAnswer: ((choices: string[]) => void) | undefined;
-}) => {
-  const [chosen, setChosen] = useState<string[]>([]);
-
-  const rows = ask.options.flatMap((_, i) =>
-    i % answers.across === 0 ? [ask.options.slice(i, i + answers.across)] : [],
-  );
-
-  const press = (option: string) => {
-    if (!ask.multiple) {
-      onAnswer?.([option]);
-
-      return;
-    }
-
-    setChosen((now) =>
-      now.includes(option) ? now.filter((one) => one !== option) : [...now, option],
-    );
-  };
-
-  return (
-    <Chexs spacing={answers.gap}>
-      <Prose>{ask.question}</Prose>
-      {onAnswer ? (
-        <Column alignment="start" spacing={answers.between}>
-          {rows.map((row) => (
-            <HStack key={row.join("\n")} alignment="center" spacing={answers.between}>
-              {row.map((option) => (
-                <Answer
-                  key={option}
-                  label={option}
-                  lit={chosen.includes(option) || (!ask.multiple && option === ask.pick)}
-                  says={chosen.includes(option) ? `${option}, chosen` : option}
-                  onPress={() => {
-                    press(option);
-                  }}
-                />
-              ))}
-            </HStack>
-          ))}
-          {chosen.length ? (
-            <Answer
-              label="Send"
-              solid
-              onPress={() => {
-                onAnswer(ask.options.filter((option) => chosen.includes(option)));
-              }}
-            />
-          ) : null}
-        </Column>
-      ) : null}
-      {onAnswer && ask.pick !== undefined ? (
-        <Text numberOfLines={1} variant="caption" tone="secondary">
-          {`chex would pick ${ask.pick}`}
-        </Text>
-      ) : null}
-    </Chexs>
-  );
-};
-
-const Answer = ({
-  label,
-  says = label,
-  lit = false,
-  solid = false,
-  onPress,
-}: {
-  label: string;
-  says?: string;
-  lit?: boolean;
-  solid?: boolean;
-  onPress: () => void;
+  asked: Ask;
+  onAnswer: (ask: string, choices: string[]) => void;
+  onRetry: (sent: Sent) => void;
 }) => (
-  <Button
-    onPress={onPress}
-    testID={`answer-${label}`}
+  <Column
+    alignment="start"
+    spacing={0}
     modifiers={[
-      buttonStyle("plain"),
-      accessibilityLabel(says),
-      accessibilityAddTraits(["isButton"]),
+      padding({ leading: gutters.thread, trailing: gutters.thread }),
+      frame({ maxWidth: Infinity, alignment: "leading" }),
     ]}
   >
-    <ZStack
-      alignment="center"
-      modifiers={[
-        frame({ height: answers.height }),
-        frame({ maxWidth: answers.widest }),
-        contentShape(shapes.capsule()),
-      ]}
-    >
-      <Capsule
-        modifiers={[
-          foregroundStyle(solid ? theme.prominent : theme.accent),
-          ...(solid ? [] : [opacity(lit ? answers.pick : answers.fill)]),
-        ]}
-      />
-      <Text
-        numberOfLines={1}
-        variant="answer"
-        tone={solid ? "onProminent" : "accent"}
-        modifiers={[padding({ leading: space[3], trailing: space[3] })]}
-      >
-        {label}
-      </Text>
-    </ZStack>
-  </Button>
+    <AskCard
+      ask={ask}
+      {...(count && { count })}
+      {...(sent && { sent })}
+      onAnswer={(choices) => {
+        onAnswer(ask.id, choices);
+      }}
+      onRetry={onRetry}
+    />
+  </Column>
 );
 
 const Yours = ({ children }: { children: ReactNode }) => (
@@ -243,10 +157,10 @@ const Yours = ({ children }: { children: ReactNode }) => (
   </Column>
 );
 
-const Chexs = ({ spacing = space[3], children }: { spacing?: number; children: ReactNode }) => (
+const Chexs = ({ children }: { children: ReactNode }) => (
   <Column
     alignment="start"
-    spacing={spacing}
+    spacing={space[3]}
     modifiers={[
       padding({ leading: gutters.thread + prose.inset, trailing: gutters.thread + prose.inset }),
       frame({ maxWidth: Infinity, alignment: "leading" }),

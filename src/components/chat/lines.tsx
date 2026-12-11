@@ -13,6 +13,8 @@ import { StyleSheet, View } from "react-native";
 import { Chips, Pointer } from "@/components/chat/pointer";
 import { Markdown } from "@/components/markdown";
 import { Album } from "@/components/media/thumb";
+import { AskCard } from "@/components/thread/ask-card";
+import { Quoted } from "@/components/thread/quote";
 import type { Channel, ChannelId } from "@/live/channels";
 import { sentNote } from "@/live/general";
 import type { Line, Posted } from "@/live/general";
@@ -35,12 +37,14 @@ export const Lines = ({
   width,
   beside,
   onOpen,
+  onAnswer,
   onRetry,
 }: {
   lines: Line[];
   width: number;
   beside: ChannelId | null;
   onOpen: (channel: Channel) => void;
+  onAnswer: (ask: string, choices: string[]) => void;
   onRetry: (sent: Posted) => void;
 }) => (
   <>
@@ -58,6 +62,23 @@ export const Lines = ({
         );
       }
 
+      if (line.kind === "ask") {
+        const { ask, count, sent } = line;
+
+        return (
+          <AskCard
+            key={line.key}
+            ask={ask}
+            {...(count && { count })}
+            {...(sent && { sent })}
+            onAnswer={(choices) => {
+              onAnswer(ask.id, choices);
+            }}
+            onRetry={onRetry}
+          />
+        );
+      }
+
       return line.kind === "chex" ? (
         <Chex key={line.key} line={line} width={width} beside={beside} onOpen={onOpen} />
       ) : (
@@ -68,7 +89,7 @@ export const Lines = ({
 );
 
 const Chex = ({
-  line: { text, linked },
+  line: { turn, text, linked },
   width,
   beside,
   onOpen,
@@ -90,6 +111,11 @@ const Chex = ({
         frame({ maxWidth: Infinity, alignment: "leading" }),
       ]}
     >
+      {turn.replyTo ? (
+        <Column alignment="start" spacing={0} modifiers={[padding({ bottom: under.gap })]}>
+          <Quoted quote={turn.replyTo} />
+        </Column>
+      ) : null}
       {one && linked.length === 1 ? (
         <Pointer channel={one} lit={one.id === beside} onOpen={onOpen} />
       ) : null}
@@ -117,7 +143,7 @@ const Chex = ({
 };
 
 const Mine = ({
-  line: { text, under: said, forwarded, sent },
+  line: { turn, text, under: said, forwarded, sent },
   width,
   onRetry,
 }: {
@@ -127,6 +153,7 @@ const Mine = ({
 }) => {
   const most = Math.min(width * bubble.mine.share, bubble.mine.most);
   const note = sent ? sentNote(sent) : said;
+  const quote = turn?.replyTo ?? sent?.replyTo;
 
   return (
     <Column
@@ -137,6 +164,7 @@ const Mine = ({
         frame({ maxWidth: Infinity, alignment: "trailing" }),
       ]}
     >
+      {quote ? <Quoted quote={quote} /> : null}
       {sent && sent.media.length > 0 ? (
         <RNHostView matchContents>
           <Album media={sent.media} width={metrics.media.turn} side="end" dim={!sent.failed} />

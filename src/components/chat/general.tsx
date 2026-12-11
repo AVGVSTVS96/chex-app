@@ -12,6 +12,7 @@ import {
   scrollDismissesKeyboard,
   shapes,
 } from "@expo/ui/swift-ui/modifiers";
+import { useState } from "react";
 
 import { Lines } from "@/components/chat/lines";
 import { Orb } from "@/components/chat/orb";
@@ -21,6 +22,7 @@ import type { Idle } from "@/components/thread/composer";
 import type { Channel, ChannelId } from "@/live/channels";
 import type { Line, Posted } from "@/live/general";
 import type { Picked } from "@/live/media";
+import type { ReplyTarget } from "@/live/tasks";
 import { mask, metrics } from "@/ui/tokens";
 
 const { chat } = metrics;
@@ -35,6 +37,7 @@ export const General = ({
   call,
   onOpen,
   onSend,
+  onAnswer,
   onRetry,
 }: {
   id: ChannelId;
@@ -44,10 +47,12 @@ export const General = ({
   beside: ChannelId | null;
   call: Idle;
   onOpen: (channel: Channel) => void;
-  onSend: (text: string, media: Picked[]) => void;
+  onSend: (text: string, media: Picked[], replyTo?: ReplyTarget) => void;
+  onAnswer: (ask: string, choices: string[]) => void;
   onRetry: (sent: Posted) => void;
 }) => {
   const field = useField();
+  const [replying, setReplying] = useState<ReplyTarget | null>(null);
   const dock = foot + metrics.field + chat.foot;
 
   return (
@@ -69,7 +74,7 @@ export const General = ({
             modifiers={[
               padding({
                 top: chat.head,
-                bottom: dock,
+                bottom: dock + (replying ? metrics.thread.quote.room : 0),
                 leading: chat.gutter,
                 trailing: chat.gutter,
               }),
@@ -78,7 +83,14 @@ export const General = ({
               onTapGesture(() => field.current?.blur()),
             ]}
           >
-            <Lines lines={lines} width={width} beside={beside} onOpen={onOpen} onRetry={onRetry} />
+            <Lines
+              lines={lines}
+              width={width}
+              beside={beside}
+              onOpen={onOpen}
+              onAnswer={onAnswer}
+              onRetry={onRetry}
+            />
           </Column>
         </ScrollView>
         <Mask.Content>
@@ -103,7 +115,14 @@ export const General = ({
           placeholder="Message chex"
           idle={call}
           foot={foot}
-          onSend={onSend}
+          quote={replying ?? undefined}
+          onUnquote={() => {
+            setReplying(null);
+          }}
+          onSend={(text, media) => {
+            onSend(text, media, replying ?? undefined);
+            setReplying(null);
+          }}
         />
       </Column>
     </ZStack>

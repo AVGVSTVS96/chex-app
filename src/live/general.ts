@@ -2,13 +2,24 @@ import type { Channel, ChannelId } from "./channels";
 import { said } from "./chat";
 import type { Sending } from "./chat";
 import type { Chat, ChatTurn } from "./tasks";
+import { asksIn } from "./thread";
+import type { Asked } from "./thread";
 
 export type Posted = Sending<ChannelId>;
 
 export type Line =
   | { kind: "stamp"; key: string; at: string }
-  | { kind: "chex"; key: string; text: string; linked: Channel[] }
-  | { kind: "mine"; key: string; text: string; under?: string; forwarded?: boolean; sent?: Posted };
+  | { kind: "chex"; key: string; turn: ChatTurn; text: string; linked: Channel[] }
+  | ({ kind: "ask"; key: string } & Asked)
+  | {
+      kind: "mine";
+      key: string;
+      turn?: ChatTurn;
+      text: string;
+      under?: string;
+      forwarded?: boolean;
+      sent?: Posted;
+    };
 
 // oxlint-disable-next-line prefer-named-capture-group -- Babel's wrapper for named groups on Hermes loses them in matchAll, so a link's thread was never found
 const LINK = /\[([^\]]*)\]\(chex:\/\/channel\/(ch_[^\s)]+)\)/gu;
@@ -26,7 +37,7 @@ export const pointersIn = (text: string, channels: Channel[]) => {
 
 const mine = (turn: ChatTurn, key: string): Line => {
   const one = said(turn);
-  const line: Line = { kind: "mine", key, text: one.text };
+  const line: Line = { kind: "mine", key, turn, text: one.text };
 
   if (turn.via?.forwarded === true) {
     return { ...line, under: `Forwarded from ${turn.via.name}`, forwarded: true };
@@ -40,10 +51,15 @@ const STAMP_AFTER = 3_600_000;
 export const linesOf = (chat: Chat | undefined, channels: Channel[], sending: Posted[]): Line[] => {
   const turns = chat?.turns ?? [];
   const first = (chat?.total ?? 0) - turns.length;
+  const { echoes, asked } = asksIn(turns, sending);
   const lines: Line[] = [];
   let heard = 0;
 
   for (const [i, turn] of turns.entries()) {
+    if (echoes(turn)) {
+      continue;
+    }
+
     const key = `turn ${first + i}`;
     const at = turn.at === undefined || turn.at === "" ? 0 : Date.parse(turn.at);
 
@@ -52,16 +68,21 @@ export const linesOf = (chat: Chat | undefined, channels: Channel[], sending: Po
     }
 
     heard = at || heard;
-    lines.push(
-      turn.from === "chex"
-        ? { kind: "chex", key, ...pointersIn(turn.text, channels) }
-        : mine(turn, key),
-    );
+
+    if (turn.ask) {
+      lines.push({ kind: "ask", key, ...asked(turn, turn.ask) });
+    } else if (turn.from === "chex") {
+      lines.push({ kind: "chex", key, turn, ...pointersIn(turn.text, channels) });
+    } else {
+      lines.push(mine(turn, key));
+    }
   }
 
   return [
     ...lines,
-    ...sending.map((sent): Line => ({ kind: "mine", key: sent.key, text: sent.text, sent })),
+    ...sending.flatMap((sent): Line[] =>
+      sent.settles ? [] : [{ kind: "mine", key: sent.key, text: sent.text, sent }],
+    ),
   ];
 };
 

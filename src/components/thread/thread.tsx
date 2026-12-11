@@ -11,6 +11,7 @@ import {
   scrollDismissesKeyboard,
   shapes,
 } from "@expo/ui/swift-ui/modifiers";
+import { useState } from "react";
 import type { ReactNode } from "react";
 
 import { useField } from "@/components/tasks/pages";
@@ -21,11 +22,12 @@ import { WorkLine } from "@/components/thread/work-line";
 import type { Thread as Read } from "@/hooks/use-thread";
 import { workOf } from "@/live/channels";
 import type { Channel } from "@/live/channels";
+import type { ReplyTarget } from "@/live/tasks";
 import { threadOf } from "@/live/thread";
 import { Text } from "@/ui/text";
 import { gaps, gutters, mask, metrics, space } from "@/ui/tokens";
 
-const { field, workLine, fade } = metrics.thread;
+const { field, workLine, fade, quote } = metrics.thread;
 
 export const Thread = ({
   channel,
@@ -41,10 +43,12 @@ export const Thread = ({
   onDrawer?: (() => void) | undefined;
 }) => {
   const input = useField();
+  const [replying, setReplying] = useState<ReplyTarget | null>(null);
   const { detail, pending } = thread;
-  const ask = detail?.ask;
   const work = detail ? workOf(detail) : null;
-  const dock = field.height + (work ? workLine.height + workLine.above : 0);
+
+  const dock =
+    field.height + (work ? workLine.height + workLine.above : 0) + (replying ? quote.room : 0);
 
   return (
     <ZStack
@@ -93,14 +97,21 @@ export const Thread = ({
           key={channel.id}
           input={input}
           draft={`thread:${channel.session}`}
-          placeholder={ask ? "Answer in your own words" : "Add a reply"}
+          placeholder="Add a reply"
           idle={
             channel.live?.running === true && !pending.some((sent) => !sent.failed)
               ? { label: "Stop", testID: "thread-stop", onPress: thread.stop }
               : undefined
           }
           foot={foot}
-          onSend={thread.send}
+          quote={replying ?? undefined}
+          onUnquote={() => {
+            setReplying(null);
+          }}
+          onSend={(text, media) => {
+            thread.send(text, media, replying ?? undefined);
+            setReplying(null);
+          }}
         />
       </Column>
     </ZStack>
@@ -108,43 +119,34 @@ export const Thread = ({
 };
 
 const Messages = ({ thread, onDrawer }: { thread: Read; onDrawer: (() => void) | undefined }) => {
-  const { chat, detail, pending } = thread;
-  const ask = detail?.ask;
-  const answering = pending.some((sent) => sent.settles?.ask === ask?.id && !sent.failed);
+  const { chat, pending } = thread;
 
   return (
     <>
       {thread.offline ? <Unread text={UNREACHED} /> : null}
-      {chat?.total === 0 && !pending.length && !ask ? <Unread text="Nothing here yet" /> : null}
-      {threadOf(chat).map((entry) =>
-        entry.kind === "stamp" ? (
-          <Stamp key={entry.key} at={entry.at} />
+      {chat?.total === 0 && !pending.length ? <Unread text="Nothing here yet" /> : null}
+      {threadOf(chat, pending).map((entry) => {
+        if (entry.kind === "stamp") {
+          return <Stamp key={entry.key} at={entry.at} />;
+        }
+
+        return entry.kind === "ask" ? (
+          <Asked key={entry.key} asked={entry} onAnswer={thread.answer} onRetry={thread.retry} />
         ) : (
           <Said key={entry.key} turn={entry.turn} onDrawer={onDrawer} />
+        );
+      })}
+      {pending.map((sent) =>
+        sent.settles ? null : (
+          <Sending
+            key={sent.key}
+            sent={sent}
+            onRetry={() => {
+              thread.retry(sent);
+            }}
+          />
         ),
       )}
-      {ask ? (
-        <Asked
-          key={ask.id}
-          ask={ask}
-          onAnswer={
-            answering
-              ? undefined
-              : (choices) => {
-                  thread.answer(ask.id, choices);
-                }
-          }
-        />
-      ) : null}
-      {pending.map((sent) => (
-        <Sending
-          key={sent.key}
-          sent={sent}
-          onRetry={() => {
-            thread.retry(sent);
-          }}
-        />
-      ))}
     </>
   );
 };
