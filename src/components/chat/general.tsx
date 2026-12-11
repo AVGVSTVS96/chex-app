@@ -38,6 +38,7 @@ export const General = ({
   onOpen,
   onSend,
   onAnswer,
+  onDismiss,
   onRetry,
 }: {
   id: ChannelId;
@@ -49,11 +50,12 @@ export const General = ({
   onOpen: (channel: Channel) => void;
   onSend: (text: string, media: Picked[], replyTo?: ReplyTarget) => void;
   onAnswer: (ask: string, choices: string[]) => void;
+  onDismiss: (ask: string) => void;
   onRetry: (sent: Posted) => void;
 }) => {
   const field = useField();
   const [replying, setReplying] = useState<ReplyTarget | null>(null);
-  const dock = foot + metrics.field + chat.foot;
+  const dock = foot + metrics.field + chat.foot + (replying ? metrics.thread.quote.room : 0);
 
   return (
     <ZStack alignment="top" modifiers={[FILLS]}>
@@ -74,7 +76,7 @@ export const General = ({
             modifiers={[
               padding({
                 top: chat.head,
-                bottom: dock + (replying ? metrics.thread.quote.room : 0),
+                bottom: dock,
                 leading: chat.gutter,
                 trailing: chat.gutter,
               }),
@@ -89,6 +91,8 @@ export const General = ({
               beside={beside}
               onOpen={onOpen}
               onAnswer={onAnswer}
+              onReply={setReplying}
+              onDismiss={onDismiss}
               onRetry={onRetry}
             />
           </Column>

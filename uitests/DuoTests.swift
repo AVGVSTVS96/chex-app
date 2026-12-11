@@ -10,6 +10,8 @@ import XCTest
 //   swipe-back <query>    drags from that element across the screen, the way an edge swipe goes
 //   swipe-left <query>    swipes left across the row, pager or list holding that element: a row's swipe
 //                         actions, a pager's next page
+//   drag <query> <dx>     drags that element itself dx points sideways and lets go: a message's swipe to
+//                         reply (right) or dismiss (left)
 //   scroll <query>        swipes up that list, or the list holding that element, so its rows run
 //                         under the bars
 //   reveal <query>        swipes the list in that element's column slowly until the element sits in the
@@ -171,6 +173,15 @@ final class DuoTests: XCTestCase {
             case "swipe-left":
                 element(argument).map { touch(); holder($0, rows: true).swipeLeft() }
                 settled = false
+            case "drag":
+                let parts = argument.split(separator: " ").map(String.init)
+                let query = parts.dropLast().joined(separator: " ")
+                if let dx = parts.last.flatMap(Double.init), let found = element(query) {
+                    touch()
+                    let from = found.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.5))
+                    from.press(forDuration: 0.05, thenDragTo: from.withOffset(CGVector(dx: dx, dy: 0)))
+                    settled = false
+                }
             case "scroll":
                 element(argument).map { found in
                     let list = [XCUIElement.ElementType.collectionView, .scrollView].contains(found.elementType) ? found : holder(found, rows: false)

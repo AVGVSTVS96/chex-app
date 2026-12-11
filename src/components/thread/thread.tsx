@@ -17,7 +17,7 @@ import type { ReactNode } from "react";
 import { useField } from "@/components/tasks/pages";
 import { Failure, UNREACHED } from "@/components/tasks/parts";
 import { Composer } from "@/components/thread/composer";
-import { Asked, Said, Sending, Stamp } from "@/components/thread/messages";
+import { Asked, Said, Sending, Stamp, Swiped, askKey } from "@/components/thread/messages";
 import { WorkLine } from "@/components/thread/work-line";
 import type { Thread as Read } from "@/hooks/use-thread";
 import { workOf } from "@/live/channels";
@@ -47,15 +47,15 @@ export const Thread = ({
   const { detail, pending } = thread;
   const work = detail ? workOf(detail) : null;
 
-  const dock =
-    field.height + (work ? workLine.height + workLine.above : 0) + (replying ? quote.room : 0);
+  const strip = replying ? quote.room : 0;
+  const dock = field.height + (work ? workLine.height + workLine.above : 0) + strip;
 
   return (
     <ZStack
       alignment="bottom"
       modifiers={[frame({ maxWidth: Infinity, maxHeight: Infinity, alignment: "bottom" })]}
     >
-      <Faded head={head} foot={foot}>
+      <Faded head={head} foot={foot + strip}>
         <ScrollView
           showsIndicators={false}
           modifiers={[
@@ -75,7 +75,7 @@ export const Thread = ({
               onTapGesture(() => input.current?.blur()),
             ]}
           >
-            <Messages thread={thread} onDrawer={onDrawer} />
+            <Messages thread={thread} onDrawer={onDrawer} onReply={setReplying} />
           </Column>
         </ScrollView>
       </Faded>
@@ -118,7 +118,15 @@ export const Thread = ({
   );
 };
 
-const Messages = ({ thread, onDrawer }: { thread: Read; onDrawer: (() => void) | undefined }) => {
+const Messages = ({
+  thread,
+  onDrawer,
+  onReply,
+}: {
+  thread: Read;
+  onDrawer: (() => void) | undefined;
+  onReply: (quote: ReplyTarget) => void;
+}) => {
   const { chat, pending } = thread;
 
   return (
@@ -131,9 +139,19 @@ const Messages = ({ thread, onDrawer }: { thread: Read; onDrawer: (() => void) |
         }
 
         return entry.kind === "ask" ? (
-          <Asked key={entry.key} asked={entry} onAnswer={thread.answer} onRetry={thread.retry} />
+          <Swiped
+            key={askKey(entry)}
+            turn={entry.turn}
+            asked={entry}
+            onReply={onReply}
+            onDismiss={thread.dismiss}
+          >
+            <Asked asked={entry} onAnswer={thread.answer} onRetry={thread.retry} />
+          </Swiped>
         ) : (
-          <Said key={entry.key} turn={entry.turn} onDrawer={onDrawer} />
+          <Swiped key={entry.key} turn={entry.turn} onReply={onReply}>
+            <Said turn={entry.turn} onDrawer={onDrawer} />
+          </Swiped>
         );
       })}
       {pending.map((sent) =>
