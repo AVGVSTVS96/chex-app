@@ -84,12 +84,14 @@ prepare_native() {
   export LANG=en_US.UTF-8 LC_ALL=en_US.UTF-8 PATH=/opt/homebrew/bin:$PATH
   set -a && . ./.env.local && set +a
   install_modules
-  # Prebuild only writes its native template into a new ios folder, so a new SDK starts one.
-  local sdk
-  sdk=$(node -p 'require("expo/package.json").version.split(".")[0]')
-  [ "$(cat ios/.sdk 2>/dev/null)" = "$sdk" ] || rm -rf ios
+  # Prebuild adds to an ios folder but never takes out what a removed plugin put there, so a change
+  # to what it reads (the config, our plugins, the packages and their plugins) starts a new one.
+  local inputs
+  inputs=$(find app.json app.config.* package-lock.json plugins -type f 2>/dev/null | LC_ALL=C sort |
+    git hash-object --stdin-paths | git hash-object --stdin)
+  [ "$(cat ios/.prebuild 2>/dev/null)" = "$inputs" ] || rm -rf ios
   CI=1 npx expo prebuild --platform ios --no-install --no-clean >/dev/null
-  echo "$sdk" >ios/.sdk
+  echo "$inputs" >ios/.prebuild
   mkdir -p build
   install_pods
 }
