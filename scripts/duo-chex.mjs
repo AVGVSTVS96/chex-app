@@ -1,16 +1,22 @@
 import { existsSync, readFileSync, writeFileSync } from "node:fs";
 import { createSecureServer } from "node:http2";
 
-const { DUO_HEX_PORT, DUO_HEX_ANSWERS, DUO_HEX_REPLAY, DUO_HEX_ALSO, DUO_HEX_DOWN, DUO_HEX_TLS } =
-  process.env;
+const {
+  DUO_CHEX_PORT,
+  DUO_CHEX_ANSWERS,
+  DUO_CHEX_REPLAY,
+  DUO_CHEX_ALSO,
+  DUO_CHEX_DOWN,
+  DUO_CHEX_TLS,
+} = process.env;
 
-const { EXPO_PUBLIC_HEX_URL, EXPO_PUBLIC_HEX_TOKEN } = process.env;
+const { EXPO_PUBLIC_CHEX_URL, EXPO_PUBLIC_CHEX_TOKEN } = process.env;
 
 const SAYS_WHAT_IT_REACHED = /^\/asks\/[^/?]+\/(?:answer|note|dismiss)(?:\?|$)/u;
 const REACHED_NOTHING = JSON.stringify({ thread: "", topic: "", settled: 0, missed: 0 });
 
-const answers = existsSync(DUO_HEX_ANSWERS)
-  ? JSON.parse(readFileSync(DUO_HEX_ANSWERS, "utf-8"))
+const answers = existsSync(DUO_CHEX_ANSWERS)
+  ? JSON.parse(readFileSync(DUO_CHEX_ANSWERS, "utf-8"))
   : {};
 
 const readJsonMap = (file) =>
@@ -20,7 +26,7 @@ const readJsonMap = (file) =>
     ),
   );
 
-let ownAnswers = readJsonMap(DUO_HEX_ALSO);
+let ownAnswers = readJsonMap(DUO_CHEX_ALSO);
 let channels = readJsonMap(new URL("duo-channels.json", import.meta.url));
 
 const standInJpeg = {
@@ -31,7 +37,7 @@ const standInJpeg = {
 const media = new Map();
 const MEDIA = /^\/media(?:\/(?<id>[^/?]+))?(?:\?|$)/u;
 
-const HEX_MEDIA_TYPES = [
+const CHEX_MEDIA_TYPES = [
   "image/jpeg",
   "image/png",
   "image/heic",
@@ -68,8 +74,8 @@ const mediaIdsNamed = (body) => {
 };
 
 const tls = {
-  key: readFileSync(`${DUO_HEX_TLS}/key.pem`),
-  cert: readFileSync(`${DUO_HEX_TLS}/cert.pem`),
+  key: readFileSync(`${DUO_CHEX_TLS}/key.pem`),
+  cert: readFileSync(`${DUO_CHEX_TLS}/cert.pem`),
   allowHTTP1: true,
 };
 
@@ -77,10 +83,10 @@ const keepMedia = async (request, response) => {
   const body = await bodyOf(request);
   const type = request.headers["content-type"] ?? "";
 
-  if (!HEX_MEDIA_TYPES.includes(type)) {
+  if (!CHEX_MEDIA_TYPES.includes(type)) {
     response
       .writeHead(415)
-      .end(`hex takes ${HEX_MEDIA_TYPES.join(", ")}, not ${type === "" ? "no type" : type}`);
+      .end(`chex takes ${CHEX_MEDIA_TYPES.join(", ")}, not ${type === "" ? "no type" : type}`);
 
     return;
   }
@@ -94,7 +100,7 @@ const keepMedia = async (request, response) => {
 const giveMedia = async (request, id, response) => {
   const kept = media.get(decodeURIComponent(id));
 
-  if (kept || DUO_HEX_REPLAY) {
+  if (kept || DUO_CHEX_REPLAY) {
     const { type, body } = kept ?? standInJpeg;
     response.writeHead(200, { "content-type": type }).end(body);
 
@@ -102,8 +108,8 @@ const giveMedia = async (request, id, response) => {
   }
 
   try {
-    const upstream = await fetch(EXPO_PUBLIC_HEX_URL + request.url, {
-      headers: { authorization: `Bearer ${EXPO_PUBLIC_HEX_TOKEN}` },
+    const upstream = await fetch(EXPO_PUBLIC_CHEX_URL + request.url, {
+      headers: { authorization: `Bearer ${EXPO_PUBLIC_CHEX_TOKEN}` },
     });
 
     response.writeHead(upstream.status, {
@@ -177,8 +183,8 @@ const replay = (url, response, from = answers, key = url.pathname) => {
 
 const forward = async (request, url, response) => {
   try {
-    const upstream = await fetch(EXPO_PUBLIC_HEX_URL + request.url, {
-      headers: { authorization: `Bearer ${EXPO_PUBLIC_HEX_TOKEN}` },
+    const upstream = await fetch(EXPO_PUBLIC_CHEX_URL + request.url, {
+      headers: { authorization: `Bearer ${EXPO_PUBLIC_CHEX_TOKEN}` },
     });
 
     const body = Buffer.from(await upstream.arrayBuffer());
@@ -189,7 +195,7 @@ const forward = async (request, url, response) => {
 
     if (upstream.ok && !url.searchParams.has("after")) {
       answers[url.pathname] = body.toString();
-      writeFileSync(DUO_HEX_ANSWERS, JSON.stringify(answers));
+      writeFileSync(DUO_CHEX_ANSWERS, JSON.stringify(answers));
     }
   } catch {
     response.writeHead(502).end();
@@ -197,7 +203,7 @@ const forward = async (request, url, response) => {
 };
 
 const read = async (request, response) => {
-  const url = new URL(request.url, "http://hex");
+  const url = new URL(request.url, "http://chex");
 
   if (CHANNELS.test(url.pathname)) {
     const archived = url.searchParams.get("include") === "archived" ? "?include=archived" : "";
@@ -206,7 +212,7 @@ const read = async (request, response) => {
     return;
   }
 
-  if (DUO_HEX_REPLAY) {
+  if (DUO_CHEX_REPLAY) {
     replay(url, response);
 
     return;
@@ -421,7 +427,7 @@ const handlePeek = async (request, url, response) => {
 
 const routeRequest = async (request, response) => {
   if ((request.url ?? "").startsWith("/__peek/")) {
-    await handlePeek(request, new URL(request.url, "http://hex"), response);
+    await handlePeek(request, new URL(request.url, "http://chex"), response);
 
     return;
   }
@@ -468,7 +474,7 @@ const respond = async (request, response) => {
     return;
   }
 
-  if (DUO_HEX_DOWN && existsSync(DUO_HEX_DOWN)) {
+  if (DUO_CHEX_DOWN && existsSync(DUO_CHEX_DOWN)) {
     request.socket.destroy();
 
     return;
@@ -479,4 +485,4 @@ const respond = async (request, response) => {
 
 createSecureServer(tls, (request, response) => {
   void routeRequest(request, response);
-}).listen(Number(DUO_HEX_PORT), "127.0.0.1");
+}).listen(Number(DUO_CHEX_PORT), "127.0.0.1");

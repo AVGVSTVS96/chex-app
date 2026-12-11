@@ -1,8 +1,8 @@
 import { useState } from "react";
 import * as z from "zod/mini";
 
-import { hex } from "@/hex";
-import { RefusedError } from "@/hex/client";
+import { chex } from "@/chex";
+import { RefusedError } from "@/chex/client";
 import { useFailures, failure } from "@/hooks/use-failures";
 import { useKept } from "@/hooks/use-kept";
 import { useWatch } from "@/hooks/use-watch";
@@ -18,7 +18,7 @@ export const useChat = (id: TaskId | null, live: boolean) => {
   const tries = useFailures();
   useWatch(
     live ? id : null,
-    async (after, signal, thread) => await hex.tasks.chat(thread, after, signal),
+    async (after, signal, thread) => await chex.tasks.chat(thread, after, signal),
     (chat, thread) => {
       setSeen({ id: thread, chat });
 
@@ -36,7 +36,7 @@ export const useChat = (id: TaskId | null, live: boolean) => {
     setSending((now) => [...now.filter(({ key }) => key !== sent.key), again]);
     void (async () => {
       try {
-        await hex.tasks.send(sent.id, sent.text, sent.key, sent.media);
+        await chex.tasks.send(sent.id, sent.text, sent.key, sent.media);
       } catch (error) {
         const failed = { why: failure("Not sent", error), again: !(error instanceof RefusedError) };
         setSending((now) =>
@@ -59,7 +59,7 @@ export const useChat = (id: TaskId | null, live: boolean) => {
     stop: async () => {
       if (id) {
         await tries.attempt(id, "Not stopped", async () => {
-          await hex.tasks.stop(id);
+          await chex.tasks.stop(id);
         });
       }
     },

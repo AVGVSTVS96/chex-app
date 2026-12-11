@@ -215,16 +215,16 @@ const harness = () => {
   };
 };
 
-test("a call hex can’t start says why and lets go of the microphone", async () => {
+test("a call chex can’t start says why and lets go of the microphone", async () => {
   const h = harness();
   h.control.create = async () => {
-    throw new Error("Set EXPO_PUBLIC_HEX_URL to your hex voice address, then rebuild the app.");
+    throw new Error("Set EXPO_PUBLIC_CHEX_URL to your chex address, then rebuild the app.");
   };
 
   try {
     await h.session.start();
     assert.equal(h.session.getSnapshot().status, "error");
-    assert.match(h.session.getSnapshot().error ?? "", /EXPO_PUBLIC_HEX_URL/u);
+    assert.match(h.session.getSnapshot().error ?? "", /EXPO_PUBLIC_CHEX_URL/u);
     assert.equal(nth(h.transports, 0).closed, true);
   } finally {
     await h.cleanup();
@@ -767,7 +767,7 @@ test("old transport events cannot alter a later conversation", async () => {
   }
 });
 
-test("a call remembers how it ended: you, hex, or a dropped connection", async () => {
+test("a call remembers how it ended: you, chex, or a dropped connection", async () => {
   const h = harness();
 
   try {
@@ -823,7 +823,7 @@ test("when iOS never hands the audio back, a tap on the microphone ends the paus
   }
 });
 
-test("a phone call or Siri pauses the microphone, tells hex, and gives it back unless you muted", async () => {
+test("a phone call or Siri pauses the microphone, tells chex, and gives it back unless you muted", async () => {
   const h = harness();
   const marks: string[] = [];
   h.api.mark = async (id, kind) => {
@@ -945,7 +945,7 @@ test("a lost connection carries the call on in a new session: the same call, one
   }
 });
 
-test("a session OpenAI ends on its time limit carries on, retrying past a failure, and ends as dropped only once hex says the call is over", async () => {
+test("a session OpenAI ends on its time limit carries on, retrying past a failure, and ends as dropped only once chex says the call is over", async () => {
   const h = harness();
   const answers: ("fail" | "over")[] = ["fail", "over"];
   h.api.carryOn = async () => {

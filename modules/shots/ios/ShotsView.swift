@@ -11,7 +11,7 @@ final class ShotsProps: UIBaseViewProps {
   @Field var uris: [String] = []
   @Field var shapes: [Double] = []
   @Field var labels: [String] = []
-  // What reading a screenshot from hex takes, its token.
+  // What reading a screenshot from chex takes, its token.
   @Field var headers: [String: String] = [:]
   // The most a screenshot stands, the gap between two and their corners.
   @Field var height: CGFloat = 200
@@ -75,7 +75,7 @@ struct ShotsView: ExpoSwiftUI.View {
   }
 }
 
-// The screenshots one card shows, read from hex into a folder of its own, each named for its option
+// The screenshots one card shows, read from chex into a folder of its own, each named for its option
 // so Quick Look titles it so, and gone with the card.
 @MainActor
 private final class Loaded: ObservableObject {

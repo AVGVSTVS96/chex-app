@@ -1,10 +1,10 @@
-# ANSWERS=scripts/duo-markdown.json HEX=kept scripts/duo tap <ref> scripts/duo-place-taps: its project is markdown.
+# ANSWERS=scripts/duo-markdown.json CHEX=kept scripts/duo tap <ref> scripts/duo-place-taps: its project is markdown.
 # The open Duo (open-up, open-side): Tasks and settings swap in their one place, like a tab bar,
 # each tap snapped right after it lands and shot once it settles, so a frame of the bare call, the
 # two overlapping or both buttons lit would show. Settings' persona is snapped as it opens, to show it at its size from the start.
 # Also the Tasks button's turning ring, which stays on the button, and a stage switch, which swaps
 # the list without fading two lists' rows through each other.
-launch hexvoice:///
+launch chexapp:///
 wait 3
 shoot call
 tap tasks-button
@@ -77,7 +77,7 @@ wait 0.3
 snap calls-closed-tap-later
 shoot calls-closed
 # On a call the call goes on in the bar, docked, under either one.
-launch hexvoice:///?demo=call
+launch chexapp:///?demo=call
 wait 3
 tap tasks-button
 snap call-tasks-tap
@@ -90,7 +90,7 @@ snap call-back-to-tasks-tap
 shoot call-back-to-tasks
 # Folding with settings open moves it to a sheet, which covers the toolbar until it's let go;
 # unfolding with settings open moves it back into its place, where Tasks swaps in with one tap.
-launch hexvoice:///
+launch chexapp:///
 wait 3
 tap voice-settings-button
 shoot fold-settings
@@ -113,7 +113,7 @@ selected tasks-button
 unselected voice-settings-button
 # In Split View Tasks is a sheet over the toolbar and settings a card over the screen: Tasks goes
 # with a swipe, settings with a tap beside it, before the other opens, and only the one up is lit.
-launch hexvoice:///?split=first
+launch chexapp:///?split=first
 wait 3
 tap tasks-button
 shoot split-tasks

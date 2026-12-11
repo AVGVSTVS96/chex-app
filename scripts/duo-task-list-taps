@@ -1,7 +1,7 @@
 # The Tasks tab's list, over the stand-in's channels: every sign, the thread beside it open upright,
 # Back to the list alone, and the New task field over the keyboard:
-# ANSWERS=scripts/duo-sessions.json HEX=kept scripts/duo tap <ref> scripts/duo-task-list-taps
-launch hexvoice:///tasks
+# ANSWERS=scripts/duo-sessions.json CHEX=kept scripts/duo tap <ref> scripts/duo-task-list-taps
+launch chexapp:///tasks
 wait 3
 shoot list
 mark tasks-tab

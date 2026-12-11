@@ -6,7 +6,7 @@ index 324688f..7a55a50 100644
        let model = RiveModel(riveFile: config.riveFile)
        baseViewModel = RiveViewModel(model, stateMachineName: config.stateMachineName, autoPlay: config.autoPlay, artboardName: config.artboardName)
        createViewFromViewModel()
-+      // hex's persona files open on a dot that grows for their first second. The view takes that
++      // chex's persona files open on a dot that grows for their first second. The view takes that
 +      // second's step before it first draws, so the orb shows whole from its first frame.
 +      riveView?.advance(delta: 1.0)
  

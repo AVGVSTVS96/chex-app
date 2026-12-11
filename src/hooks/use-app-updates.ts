@@ -3,8 +3,8 @@ import * as Updates from "expo-updates";
 import { useEffect, useEffectEvent, useState } from "react";
 import { AppState, Linking } from "react-native";
 
-import { installLink } from "@/hex";
-import type { LinkBuild } from "@/hex";
+import { installLink } from "@/chex";
+import type { LinkBuild } from "@/chex";
 import { useWatch } from "@/hooks/use-watch";
 
 export const useAppUpdates = (callLive: boolean) => {
@@ -70,7 +70,7 @@ const opens = async (url: string) => {
   }
 };
 
-// WHY: hangar installs it and reopens hex in the new build; without hangar, the install link installs it.
+// WHY: hangar installs it and reopens chex in the new build; without hangar, the install link installs it.
 export const install = async (build: NativeBuild) => {
   const app = Constants.expoConfig?.ios?.bundleIdentifier ?? "";
 

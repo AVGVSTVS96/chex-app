@@ -899,7 +899,7 @@ const CallScreen = ({
               openTasks(agent?.agent === undefined ? { stage: "working" } : { agent: agent.agent });
             }}
             accessibilityRole="button"
-            accessibilityHint="Opens what hex is working on"
+            accessibilityHint="Opens what chex is working on"
             hitSlop={{ top: 8, bottom: 12 }}
             style={[styles.agent, { bottom: layout.agent.bottom }, agentStyle, linesStyle]}
           >

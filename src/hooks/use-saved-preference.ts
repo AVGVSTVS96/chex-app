@@ -45,7 +45,7 @@ export const useSavedPreference = <T extends string>(
         try {
           await AsyncStorage.setItem(key, next);
         } catch {
-          console.warn(`[hex] Could not save preference: ${key}`);
+          console.warn(`[chex] Could not save preference: ${key}`);
         }
       })();
     },

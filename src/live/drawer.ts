@@ -33,7 +33,7 @@ export const standingLine = (channel: Channel, now: Date) => {
 export const leadOf = ({ status, channel: { live } }: ChannelDetail) =>
   status ? { text: status.summary, at: status.at } : live && { text: live.line, at: live.at };
 
-// WHY: a status is only what hex last wrote. Once its session is idle nothing is running, so a step it left in progress is drawn paused, beside when that status was written.
+// WHY: a status is only what chex last wrote. Once its session is idle nothing is running, so a step it left in progress is drawn paused, beside when that status was written.
 export const stepLook = (state: StatusStep["state"], live: Live): Look => {
   if (state === "done") {
     return "done";

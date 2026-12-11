@@ -38,7 +38,7 @@ test("the cover is one page; a fold gives the call and its words a page each, si
   assert.deepEqual(side.words, { x: 0, y: 475, width: 669, height: 476 });
 });
 
-test("Call hex sits 42 above the cover's foot and 34 open, and the controls just above a fold that crosses the page", () => {
+test("Call chex sits 42 above the cover's foot and 34 open, and the controls just above a fold that crosses the page", () => {
   assert.equal(stageOf(arrange(COVER, true), false).controls, 678 - 42 - touch.call);
   assert.equal(stageOf(arrange(OPEN, true), false).controls, 669 - 34 - touch.call);
   assert.equal(stageOf(arrange(COVER, true), true).controls, 678 - 42 - metrics.tool);
@@ -102,16 +102,16 @@ const said = (role: "user" | "assistant", text: string, startMs: number) => ({
   startMs,
 });
 
-test("the caption is one exchange: what hex is saying under what it answers, or what you just said", () => {
-  assert.deepEqual(captionOf([]), { turn: undefined, you: undefined, hex: undefined });
+test("the caption is one exchange: what chex is saying under what it answers, or what you just said", () => {
+  assert.deepEqual(captionOf([]), { turn: undefined, you: undefined, chex: undefined });
   const asked = [said("assistant", "Hi.", 0), said("user", " what's up? ", 1)];
-  assert.deepEqual(captionOf(asked), { turn: "user 1", you: "what's up?", hex: undefined });
+  assert.deepEqual(captionOf(asked), { turn: "user 1", you: "what's up?", chex: undefined });
   assert.deepEqual(
     captionOf([...asked, said("assistant", "Two workers.", 2), said("user", " ", 3)]),
     {
       turn: "assistant 2",
       you: "what's up?",
-      hex: "Two workers.",
+      chex: "Two workers.",
     },
   );
 });

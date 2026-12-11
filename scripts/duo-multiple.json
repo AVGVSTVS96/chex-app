@@ -60,7 +60,7 @@
     "turns": [
       {
         "from": "hex",
-        "text": "Your profile shows six pinned projects. hex, autofork and seqno are in; pick the rest."
+        "text": "Your profile shows six pinned projects. chex, autofork and seqno are in; pick the rest."
       }
     ],
     "waiting": []
@@ -75,7 +75,7 @@
         "at": "2026-11-10T08:20:00.000Z",
         "app": "telegram",
         "topic": "General",
-        "question": "Which projects join hex, autofork, seqno on GitHub?",
+        "question": "Which projects join chex, autofork, seqno on GitHub?",
         "context": "These are projects for the list on your public GitHub profile. All of them are public repos.",
         "options": [
           {
@@ -83,7 +83,7 @@
             "pick": true
           },
           {
-            "label": "hex-voice"
+            "label": "chex"
           },
           {
             "label": "brim"
@@ -117,7 +117,7 @@
         "at": "2026-11-10T08:24:00.000Z",
         "app": "telegram",
         "topic": "General",
-        "question": "Pin hex first on the profile?",
+        "question": "Pin chex first on the profile?",
         "options": [
           {
             "label": "Yes",
@@ -145,7 +145,7 @@
         "question": "Which project shows first?",
         "options": [
           {
-            "label": "hex",
+            "label": "chex",
             "pick": true
           },
           {
@@ -174,12 +174,12 @@
   "/asks/gh-projects/words": {
     "place": "General",
     "at": "2026-11-10T08:20:00.000Z",
-    "text": "Your profile shows six pinned projects. hex, autofork and seqno are in; pick the rest."
+    "text": "Your profile shows six pinned projects. chex, autofork and seqno are in; pick the rest."
   },
   "/asks/gh-pin/words": {
     "place": "General",
     "at": "2026-11-10T08:20:00.000Z",
-    "text": "hex is the one people ask about."
+    "text": "chex is the one people ask about."
   },
   "/tasks/summary": {
     "version": 1,

@@ -95,7 +95,7 @@ export const DrawerBody = ({
             </Line>
           ))
         ) : (
-          <Text style={styles.none}>None. hex is doing this itself.</Text>
+          <Text style={styles.none}>None. chex is doing this itself.</Text>
         )}
       </Section>
       {updates.length ? (

@@ -6,7 +6,7 @@ import UIKit
 public final class EscapeModule: Module {
   private static let command = UIKeyCommand(
     input: UIKeyCommand.inputEscape, modifierFlags: [],
-    action: #selector(UIViewController.hexVoiceEscape))
+    action: #selector(UIViewController.chexEscape))
   private static weak var listening: EscapeModule?
 
   public func definition() -> ModuleDefinition {
@@ -35,7 +35,7 @@ public final class EscapeModule: Module {
 }
 
 extension UIViewController {
-  @objc fileprivate func hexVoiceEscape() {
+  @objc fileprivate func chexEscape() {
     EscapeModule.escape()
   }
 }

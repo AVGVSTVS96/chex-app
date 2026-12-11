@@ -81,7 +81,7 @@ const stacks = [
   ["a thread", go({ to: "topic", id: A }, { to: "thread" })],
   ["its steps", go({ to: "topic", id: A }, { to: "thread" }, { to: "steps", id: A })],
   ["the last check", go({ to: "check" })],
-  ["hex’s picks", go({ to: "picks" })],
+  ["chex’s picks", go({ to: "picks" })],
 ] as const satisfies readonly (readonly [string, Stack])[];
 
 test("the Duo shows two pages where Tasks is wide enough, held wide open; on its side and folded one at a time", () => {

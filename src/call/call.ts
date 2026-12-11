@@ -201,15 +201,15 @@ export const statusOf = (call: Call) => {
   }
 
   if (call.mic.muted) {
-    return call.hushed ? "Microphone and hex muted" : "Microphone muted";
+    return call.hushed ? "Microphone and chex muted" : "Microphone muted";
   }
 
-  return call.hushed ? "hex muted" : "Conversation active";
+  return call.hushed ? "chex muted" : "Conversation active";
 };
 
 export type CallButton = "start" | "retry" | "cancel" | "end" | "ending";
 
-export type Muted = "none" | "app" | "hex";
+export type Muted = "none" | "app" | "chex";
 
 export type MuteButton = { muted: Muted; enabled: boolean } | undefined;
 
@@ -244,7 +244,7 @@ const mutedOf = (call: Exclude<Call, { kind: "none" }>): Muted => {
     return "app";
   }
 
-  return isHushed(call) ? "hex" : "none";
+  return isHushed(call) ? "chex" : "none";
 };
 
 const muteOf = (call: Exclude<Call, { kind: "none" }>): MuteButton => ({
@@ -262,7 +262,7 @@ export type Footer =
 
 const PAUSED: Footer = { kind: "paused", text: "Paused while another app has the audio" };
 
-const HUSHED: Footer = { kind: "hushed", text: "hex muted · say “unmute”" };
+const HUSHED: Footer = { kind: "hushed", text: "chex muted · say “unmute”" };
 
 export const footerOf = (call: Call, viewing: boolean): Footer | undefined => {
   if (call.kind === "elsewhere") {
@@ -281,7 +281,7 @@ export const footerOf = (call: Call, viewing: boolean): Footer | undefined => {
     }
 
     if (call.hushed) {
-      return call.mic.muted ? { kind: "hushed", text: "hex muted" } : HUSHED;
+      return call.mic.muted ? { kind: "hushed", text: "chex muted" } : HUSHED;
     }
 
     return undefined;

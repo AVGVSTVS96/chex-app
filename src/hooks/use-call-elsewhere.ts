@@ -1,6 +1,6 @@
 import { useState } from "react";
 
-import { hex } from "@/hex";
+import { chex } from "@/chex";
 import { usePastCall } from "@/hooks/use-calls";
 import type { CallId } from "@/live/calls";
 
@@ -27,7 +27,7 @@ export const useCallElsewhere = (live: CallId | undefined, here: boolean) => {
     setLeaving(call.id);
 
     try {
-      await hex.session.close(call.id);
+      await chex.session.close(call.id);
     } catch (error) {
       setLeaving(undefined);
       throw error;

@@ -1,7 +1,7 @@
 # The tap script scripts/duo tap plays by default; uitests/DuoTests.swift lists its commands, and a
 # line starting "duo: " plays only on the Duo. Over invented answers:
-# ANSWERS=scripts/duo-sessions.json HEX=kept scripts/duo tap <ref>
-launch hexvoice:///
+# ANSWERS=scripts/duo-sessions.json CHEX=kept scripts/duo tap <ref>
+launch chexapp:///
 shoot call
 selected calls-tab
 mark calls-tab

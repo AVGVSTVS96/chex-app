@@ -78,7 +78,7 @@
       },
       {
         "from": "hex",
-        "text": "## Shipped\n\nBoth builds are **live** on `main`, with the *markdown* drawn by [Textual](https://github.com/gonzalezreal/textual).\n\n- **iPhone**: installed over Wi-Fi\n- **iPad**: waiting for its cable\n  - signing runs out in 7 days\n- `devicectl` did the install\n\n1. Open the app\n2. Open Tasks\n\n> Signing runs out after 7 days, and a native install renews it.\n\n```swift\nstruct Hex: View {\n    // the whole app\n    var body: some View { Text(\"hello, \\(1 + 2)\") }\n}\n```\n\n~~~ts\nconst ship = async (commit: string) => {\n  // only main\n  if (!commit) throw new Error(\"no commit\");\n  return 42;\n};\n~~~\n\n-# Task t-3 closed."
+        "text": "## Shipped\n\nBoth builds are **live** on `main`, with the *markdown* drawn by [Textual](https://github.com/gonzalezreal/textual).\n\n- **iPhone**: installed over Wi-Fi\n- **iPad**: waiting for its cable\n  - signing runs out in 7 days\n- `devicectl` did the install\n\n1. Open the app\n2. Open Tasks\n\n> Signing runs out after 7 days, and a native install renews it.\n\n```swift\nstruct Chex: View {\n    // the whole app\n    var body: some View { Text(\"hello, \\(1 + 2)\") }\n}\n```\n\n~~~ts\nconst ship = async (commit: string) => {\n  // only main\n  if (!commit) throw new Error(\"no commit\");\n  return 42;\n};\n~~~\n\n-# Task t-3 closed."
       },
       {
         "from": "hex",
@@ -126,7 +126,7 @@
   "/asks/md-ask/words": {
     "place": "markdown",
     "at": "2026-11-04T09:21:00.000Z",
-    "text": "**markdown**: the hex voice app. Changes ship over the air with ship:js. [Paper](https://example.com/paper)\n\n1. ✓ App opens on the Duo again, with permanent Mac signing (c4bde66)\n2. ✓ Markdown in cards, threads and pins, drawn by Textual (889a7b4)\n3. Wide Duo layout and polish (t-757, t-751)\n   - nested under three\n4. Keyboard covering the send box (t-736)\n\nWatch: **7, the signing date:** run `npm run ship`, see [the docs](https://docs.expo.dev)."
+    "text": "**markdown**: the chex app. Changes ship over the air with ship:js. [Paper](https://example.com/paper)\n\n1. ✓ App opens on the Duo again, with permanent Mac signing (c4bde66)\n2. ✓ Markdown in cards, threads and pins, drawn by Textual (889a7b4)\n3. Wide Duo layout and polish (t-757, t-751)\n   - nested under three\n4. Keyboard covering the send box (t-736)\n\nWatch: **7, the signing date:** run `npm run ship`, see [the docs](https://docs.expo.dev)."
   },
   "/tasks/summary": {
     "version": 1,

@@ -1,5 +1,5 @@
-# The same answers as scripts/duo-markdown-states, for what needs a tap: ANSWERS=scripts/duo-markdown.json HEX=kept scripts/duo tap <ref> scripts/duo-markdown-taps
-launch hexvoice:///?tasks=md
+# The same answers as scripts/duo-markdown-states, for what needs a tap: ANSWERS=scripts/duo-markdown.json CHEX=kept scripts/duo tap <ref> scripts/duo-markdown-taps
+launch chexapp:///?tasks=md
 wait 3
 shoot topic
 tap ask-card

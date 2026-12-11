@@ -72,7 +72,7 @@ export type Sent = z.infer<typeof Sent>;
 
 export const NOT_NEEDED = "Not needed";
 
-export const PICK = "hex’s pick";
+export const PICK = "chex’s pick";
 
 export const pickOf = (ask: Ask) =>
   ask.multiple === true ? undefined : ask.options.find((option) => option.pick === true);

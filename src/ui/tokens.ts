@@ -351,7 +351,7 @@ export const metrics = {
     gap: gaps.chat,
     head: 104,
     foot: 26,
-    bubble: { x: space[4], y: 11, mine: { share: 0.84, most: 420 }, hex: { free: 34, most: 520 } },
+    bubble: { x: space[4], y: 11, mine: { share: 0.84, most: 420 }, chex: { free: 34, most: 520 } },
     under: { height: 24, gap: 3, hook: { width: 13, height: 13, before: 7, edge: 15 } },
     pointer: {
       height: 18,

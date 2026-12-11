@@ -1,8 +1,8 @@
 # A task's thread in each state chex sends, over the checks' own channels:
-# ANSWERS=scripts/duo-sessions.json HEX=kept scripts/duo shoot <ref> scripts/duo-thread-states
-thread-needs     hexvoice:///tasks?task=hs_lamp
-thread-working   hexvoice:///tasks?task=hs_garden
-thread-idle      hexvoice:///tasks?task=hs_trip
-thread-stopped   hexvoice:///tasks?task=hs_backup
-thread-forwarded hexvoice:///tasks?task=hs_crash
-thread-done      hexvoice:///tasks?task=hs_changelog
+# ANSWERS=scripts/duo-sessions.json CHEX=kept scripts/duo shoot <ref> scripts/duo-thread-states
+thread-needs     chexapp:///tasks?task=hs_lamp
+thread-working   chexapp:///tasks?task=hs_garden
+thread-idle      chexapp:///tasks?task=hs_trip
+thread-stopped   chexapp:///tasks?task=hs_backup
+thread-forwarded chexapp:///tasks?task=hs_crash
+thread-done      chexapp:///tasks?task=hs_changelog

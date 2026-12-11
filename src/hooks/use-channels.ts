@@ -1,14 +1,14 @@
 import { useState } from "react";
 import * as z from "zod/mini";
 
-import { hex } from "@/hex";
+import { chex } from "@/chex";
 import { useKept } from "@/hooks/use-kept";
 import { useWatch } from "@/hooks/use-watch";
 import { Channel } from "@/live/channels";
 
 const READS = {
-  active: { kept: "channels", ask: hex.channels.list },
-  archived: { kept: "channels-archived", ask: hex.channels.withArchived },
+  active: { kept: "channels", ask: chex.channels.list },
+  archived: { kept: "channels-archived", ask: chex.channels.withArchived },
 };
 
 export const useChannels = (open: boolean, archived = false) => {
@@ -25,4 +25,4 @@ export const useChannels = (open: boolean, archived = false) => {
 };
 
 export const startTask = async (prompt: string, key: string) =>
-  await hex.channels.create({ prompt, key });
+  await chex.channels.create({ prompt, key });

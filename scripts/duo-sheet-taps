@@ -1,8 +1,8 @@
-# ANSWERS=scripts/duo-markdown.json HEX=kept scripts/duo tap <ref> scripts/duo-sheet-taps: its project is markdown.
+# ANSWERS=scripts/duo-markdown.json CHEX=kept scripts/duo tap <ref> scripts/duo-sheet-taps: its project is markdown.
 # The cover screen (cover-up, cover-side), where settings is a sheet over Tasks and the call: each
 # tap snapped right after it lands and shot once it settles. Also the Tasks button's ring through
 # Tasks, Calls and a project page, a stage switch, and unfolding with settings up.
-launch hexvoice:///
+launch chexapp:///
 wait 3
 shoot call
 tap tasks-button

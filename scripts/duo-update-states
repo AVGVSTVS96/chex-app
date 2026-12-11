@@ -1,8 +1,8 @@
 # The Update ready toast over every screen it can show on: scripts/duo shoot <ref> scripts/duo-update-states
-update-call        hexvoice:///?update=demo
-update-chat        hexvoice:///chat?update=demo
-update-tasks       hexvoice:///tasks?update=demo
-update-call-live   hexvoice:///?demo=call&update=demo
-update-tasks-call  hexvoice:///tasks?demo=call&update=demo
-update-settings    hexvoice:///?open=settings&update=demo
-update-calls       hexvoice:///?open=calls&update=demo
+update-call        chexapp:///?update=demo
+update-chat        chexapp:///chat?update=demo
+update-tasks       chexapp:///tasks?update=demo
+update-call-live   chexapp:///?demo=call&update=demo
+update-tasks-call  chexapp:///tasks?demo=call&update=demo
+update-settings    chexapp:///?open=settings&update=demo
+update-calls       chexapp:///?open=calls&update=demo

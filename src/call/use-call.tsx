@@ -13,8 +13,8 @@ import { Alert, AppState } from "react-native";
 
 import { callIdOf, callOf, isHere, withSent } from "@/call/call";
 import type { Call } from "@/call/call";
-import { hex } from "@/hex";
-import { RefusedError } from "@/hex/client";
+import { chex } from "@/chex";
+import { RefusedError } from "@/chex/client";
 import { useCallElsewhere } from "@/hooks/use-call-elsewhere";
 import { usePastCall } from "@/hooks/use-calls";
 import type { CallId } from "@/live/calls";
@@ -42,7 +42,7 @@ export const CallProvider = ({ demo, children }: { demo: boolean; children: Reac
   const [value] = useState(() => ({
     session: demo
       ? new LiveSession(demoTransport, demoAPI)
-      : new LiveSession(createTransport, hex.session),
+      : new LiveSession(createTransport, chex.session),
     demo,
   }));
 
@@ -74,8 +74,8 @@ export const CallProvider = ({ demo, children }: { demo: boolean; children: Reac
 
   const go = async (call: CallId, batch: Sent[]) => {
     const outcome = await deliver(call, batch, {
-      upload: hex.media.upload,
-      media: hex.calls.media,
+      upload: chex.media.upload,
+      media: chex.calls.media,
     });
 
     if (outcome.error instanceof RefusedError && outcome.error.status === 409) {

@@ -13,7 +13,7 @@ for hash in $(security find-identity -v -p codesigning | awk '/"Apple Developmen
     openssl x509 -noout -serial 2>/dev/null | grep -qi "=$serial\$" && identity=$hash
 done
 [ -n "$identity" ] || { echo "the Mac's keychain has no signing identity with serial $serial" >&2; exit 1; }
-dir=$(mktemp -d /tmp/hexvoice-resign.XXXXXX)
+dir=$(mktemp -d /tmp/chex-resign.XXXXXX)
 cat > "$dir/run" <<RUN
 #!/bin/sh
 cd "\$HOME/$app"
@@ -34,7 +34,7 @@ done
 codesign --verify --deep --strict .
 RUN
 chmod +x "$dir/run"
-label=com.shahidy.hexvoice.resign
+label=com.shahidy.chexapp.resign
 cat > "$dir/agent.plist" <<PLIST
 <?xml version="1.0" encoding="UTF-8"?>
 <!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">

@@ -14,22 +14,23 @@ export interface Server {
 
 export const SERVERS: readonly [Server, ...Server[]] = [
   {
+    id: "chex",
+    label: "chex",
+    url: Address.parse(process.env.EXPO_PUBLIC_CHEX_URL),
+    token: Address.parse(process.env.EXPO_PUBLIC_CHEX_TOKEN),
+    tasks: "sessions",
+    kept: "",
+    reach: "Check your connection",
+  },
+  // WHY: old hex, still offered while its voice plugin may come back.
+  {
     id: "hex",
     label: "hex",
     url: Address.parse(process.env.EXPO_PUBLIC_HEX_URL),
     token: Address.parse(process.env.EXPO_PUBLIC_HEX_TOKEN),
     tasks: "hex",
-    kept: "",
+    kept: "hex:",
     reach: "Check that Tailscale is on",
-  },
-  {
-    id: "fresh",
-    label: "chex",
-    url: Address.parse(process.env.EXPO_PUBLIC_HEX_FRESH_URL),
-    token: Address.parse(process.env.EXPO_PUBLIC_HEX_FRESH_TOKEN),
-    tasks: "sessions",
-    kept: "fresh:",
-    reach: "Check your connection",
   },
 ];
 
@@ -41,7 +42,7 @@ export const offered = ([first, ...rest]: readonly [Server, ...Server[]]): [
 ] => [first, ...rest.filter(({ url, token }) => set(url) && set(token))];
 
 export const chosen = (servers: readonly [Server, ...Server[]], saved: string) =>
-  servers.find(({ id }) => id === saved) ?? servers.find(({ id }) => id === "fresh") ?? servers[0];
+  servers.find(({ id }) => id === saved) ?? servers[0];
 
 export interface Kept {
   exists: boolean;

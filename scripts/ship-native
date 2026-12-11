@@ -15,17 +15,17 @@
 #   scripts/ship-native [--rebuild]
 . "$(dirname "$0")/release.sh"
 
-mac=${HEX_VOICE_MAC:-mac}
-folder=Developer/hex-voice-release
-app=build/Build/Products/Release-iphoneos/hex.app
+mac=${CHEX_APP_MAC:-mac}
+folder=Developer/chex-app-release
+app=build/Build/Products/Release-iphoneos/chex.app
 
 # Runs on the Mac: builds the app with Xcode 27.3, whose iOS SDK is the first where Siri can use Ask
-# hex (plugins/siri), ad-hoc signed with its and the Live Activity extension's entitlements for xtool
+# chex (plugins/siri), ad-hoc signed with its and the Live Activity extension's entitlements for xtool
 # to read, and prints its runtime version.
 build() {
   export DEVELOPER_DIR=/Applications/Xcode-27.3-beta.app/Contents/Developer
   prepare_native
-  xcodebuild -workspace ios/hex.xcworkspace -scheme hex -configuration Release \
+  xcodebuild -workspace ios/chex.xcworkspace -scheme chex -configuration Release \
     -destination generic/platform=iOS -derivedDataPath build CODE_SIGNING_ALLOWED=NO \
     build >build/xcodebuild.log 2>&1 || {
     grep -E 'error:' build/xcodebuild.log | sort -u >&2
@@ -34,7 +34,7 @@ build() {
   for framework in "$app"/Frameworks/*; do codesign -f -s - "$framework" 2>/dev/null; done
   codesign -f -s - --entitlements ios/ExpoWidgetsTarget/ExpoWidgetsTarget.entitlements \
     "$app/PlugIns/ExpoWidgetsTarget.appex" 2>/dev/null
-  codesign -f -s - --entitlements ios/hex/hex.entitlements "$app" 2>/dev/null
+  codesign -f -s - --entitlements ios/chex/chex.entitlements "$app" 2>/dev/null
   cat "$app/EXUpdates.bundle/fingerprint"
 }
 
@@ -84,7 +84,7 @@ ssh -o ConnectTimeout=15 -o BatchMode=yes "$mac" true </dev/null 2>/dev/null ||
   die "the Mac didn't answer, so it's asleep: $title wasn't built"
 asleep() { [ $? != 255 ] || echo "the Mac stopped answering, so it's asleep: $title isn't on the link" >&2; }
 trap asleep EXIT
-signed=build/signed/hex.app
+signed=build/signed/chex.app
 if [ "$(cat "$home/signed" 2>/dev/null)" = "$commit $runtime" ]; then
   flock -u 9
   echo "the Mac already holds $title, signed"
@@ -97,11 +97,11 @@ else
   [ "$built" = "$runtime" ] || die "the Mac built runtime $built, but main's runtime is $runtime"
 
   echo "making its profiles with xtool and signing it with the Mac's certificate"
-  rsync -a --delete "$mac:$folder/$app/" "$home/hex.app/"
-  number_build "$home/hex.app" "$bundle" "$number"
-  xtool sign "$home/hex.app" </dev/null
+  rsync -a --delete "$mac:$folder/$app/" "$home/chex.app/"
+  number_build "$home/chex.app" "$bundle" "$number"
+  xtool sign "$home/chex.app" </dev/null
   ssh "$mac" "mkdir -p $folder/build/signed"
-  rsync -a --delete "$home/hex.app/" "$mac:$folder/$signed/"
+  rsync -a --delete "$home/chex.app/" "$mac:$folder/$signed/"
   serial=$(python3 -c "
 import glob, os, plistlib, subprocess
 path = max(glob.glob(os.path.expanduser('~/.config/xtool/data/??????????')), key=os.path.getmtime)
@@ -112,43 +112,43 @@ print(subprocess.run(['openssl', 'x509', '-inform', 'DER', '-noout', '-serial'],
 fi
 
 echo "putting it on the install link"
-ssh "$mac" "cd $folder/build/signed && rm -rf Payload hex.ipa && mkdir Payload && cp -R hex.app Payload/ &&
-  ditto -c -k --keepParent Payload hex.ipa && rm -rf Payload" </dev/null
+ssh "$mac" "cd $folder/build/signed && rm -rf Payload chex.ipa && mkdir Payload && cp -R chex.app Payload/ &&
+  ditto -c -k --keepParent Payload chex.ipa && rm -rf Payload" </dev/null
 # The build before stays beside it, so scripts/rollback puts it back in one step.
 if [ "$(jq -r .version "$link/latest.json" 2>/dev/null)" != "$number" ] && [ -f "$link/latest.json" ]; then
   mkdir -p "$link/previous"
   cp "$link/latest.json" "$link/manifest.plist" "$link/index.html" "$link/previous/"
 fi
 before=$(jq -r .version "$link/previous/latest.json" 2>/dev/null || true)
-scp -q "$mac:$folder/build/signed/hex.ipa" "$link/hex-$number.ipa.part"
-mv "$link/hex-$number.ipa.part" "$link/hex-$number.ipa"
-url=${HEX_UPDATES_URL%/manifest}/install
-python3 - "$link" "$url" "$number" "$bundle" "$runtime" "$title" "$home/hex.app/Info.plist" <<'PY'
+scp -q "$mac:$folder/build/signed/chex.ipa" "$link/chex-$number.ipa.part"
+mv "$link/chex-$number.ipa.part" "$link/chex-$number.ipa"
+url=${CHEX_UPDATES_URL%/manifest}/install
+python3 - "$link" "$url" "$number" "$bundle" "$runtime" "$title" "$home/chex.app/Info.plist" <<'PY'
 import html, json, plistlib, sys, urllib.parse
 link, url, number, bundle, runtime, title, info = sys.argv[1:]
 version = plistlib.load(open(info, "rb"))["CFBundleVersion"]
 plistlib.dump({"items": [{
-    "assets": [{"kind": "software-package", "url": f"{url}/hex-{number}.ipa"}],
-    "metadata": {"bundle-identifier": bundle, "bundle-version": version, "kind": "software", "title": "hex"},
+    "assets": [{"kind": "software-package", "url": f"{url}/chex-{number}.ipa"}],
+    "metadata": {"bundle-identifier": bundle, "bundle-version": version, "kind": "software", "title": "chex"},
 }]}, open(f"{link}/manifest.plist", "wb"))
 install = "itms-services://?action=download-manifest&url=" + urllib.parse.quote(f"{url}/manifest.plist", safe="")
 open(f"{link}/index.html", "w").write(f"""<!doctype html>
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="color-scheme" content="light dark">
-<title>hex {number}</title>
+<title>chex {number}</title>
 <style>
 body {{ font: 17px/1.4 -apple-system, system-ui; max-width: 30em; margin: 18vh auto 0; padding: 0 20px }}
 a {{ display: block; padding: 14px; border-radius: 14px; background: #1F8A6D; color: white; text-align: center; font-weight: 600; text-decoration: none }}
 p {{ opacity: .6; font-size: 15px; margin-top: 20px }}
 </style>
-<a href="{html.escape(install)}">Install hex {number}</a>
+<a href="{html.escape(install)}">Install chex {number}</a>
 <p>{html.escape(title)}</p>
 """)
 json.dump({"version": int(number), "runtime": runtime, "install": install}, open(f"{link}/latest.json.part", "w"))
 PY
 mv "$link/latest.json.part" "$link/latest.json"
-find "$link" -maxdepth 1 -name 'hex-*.ipa' ! -name "hex-$number.ipa" ! -name "hex-$before.ipa" -delete
+find "$link" -maxdepth 1 -name 'chex-*.ipa' ! -name "chex-$number.ipa" ! -name "chex-$before.ipa" -delete
 mkdir -p "$updates/ios/$runtime"
 hangar=$HOME/Developer/hangar/bin/hangar
-[ ! -x "$hangar" ] || "$hangar" put "$link/hex-$number.ipa" --notes "$(git -C "$release" log -1 --format=%s)"
+[ ! -x "$hangar" ] || "$hangar" put "$link/chex-$number.ipa" --notes "$(git -C "$release" log -1 --format=%s)"
 echo "$title is on the install link, $url/: the app shows its update toast"

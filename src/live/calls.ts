@@ -125,22 +125,22 @@ export const SOURCES: Record<CallSource, { started: string; where: string; symbo
   app: { started: "You called from the app", where: "In the app", symbol: "iphone" },
   web: { started: "You called from the web page", where: "On the web page", symbol: "globe" },
   "phone-in": {
-    started: "You called hex",
+    started: "You called chex",
     where: "On your phone",
     symbol: "phone.arrow.down.left",
   },
   "phone-out": {
-    started: "hex called you",
+    started: "chex called you",
     where: "On your phone",
     symbol: "phone.arrow.up.right",
   },
   discord: { started: "You called from Discord", where: "On Discord", symbol: "headphones" },
-  other: { started: "A call with hex", where: "Somewhere else", symbol: "phone" },
+  other: { started: "A call with chex", where: "Somewhere else", symbol: "phone" },
 };
 
 export const ENDINGS: Record<CallEnding, { line: string; short?: string; bad?: true }> = {
   you: { line: "You hung up" },
-  hex: { line: "hex hung up", short: "hex hung up" },
+  hex: { line: "chex hung up", short: "chex hung up" },
   dropped: { line: "Call dropped", short: "Dropped", bad: true },
   expired: { line: "Time ran out", short: "Time ran out" },
   "no-connect": { line: "Couldn’t connect", short: "Didn’t connect", bad: true },
@@ -191,7 +191,7 @@ export const transcriptText = (call: CallRecord) => {
 
 const momentText = (moment: Moment) => {
   if (moment.kind === "turn") {
-    return `${moment.turn.who === "you" ? "You" : "hex"}: ${moment.turn.text}`;
+    return `${moment.turn.who === "you" ? "You" : "chex"}: ${moment.turn.text}`;
   }
 
   if (moment.kind === "media") {
@@ -199,7 +199,7 @@ const momentText = (moment: Moment) => {
   }
 
   if (moment.kind === "item") {
-    return `hex: ${moment.item.title} (${moment.item.url})`;
+    return `chex: ${moment.item.title} (${moment.item.url})`;
   }
 
   return `[${moment.kind === "task" ? moment.task.text : moment.mark.text}]`;

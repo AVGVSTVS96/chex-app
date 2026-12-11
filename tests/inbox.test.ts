@@ -134,7 +134,7 @@ const stream = ({
 
 const ids = (entries: Entry[]) => entries.map((entry) => entry.id);
 
-test("your asks lead in hex’s order, then threads that need you without an ask, then what is stuck", () => {
+test("your asks lead in chex’s order, then threads that need you without an ask, then what is stuck", () => {
   const entries = stream({
     asks: [
       ask("late", "pick", { task: "telegram:autofork", at: at(9) }),
@@ -229,7 +229,7 @@ test("after what needs you comes what works, then what was done in the last day,
   );
 });
 
-test("a row’s place is the app hex names for it, and anything outside the four apps is on the server", () => {
+test("a row’s place is the app chex names for it, and anything outside the four apps is on the server", () => {
   const entries = stream({
     asks: [
       ask("ask-telegram", "pick"),
@@ -242,7 +242,7 @@ test("a row’s place is the app hex names for it, and anything outside the four
       row("discord", "working", at(9), { app: "discord" }),
       row("buzz", "working", at(9), { app: "buzz" }),
     ],
-    stuck: [stuck("t3-limit"), stuck("check-music", { app: "hex" })],
+    stuck: [stuck("t3-limit"), stuck("check-music", { app: "chex" })],
     fresh: [fresh("f-t3", "pigeon"), { ...fresh("f-telegram", "General"), app: "telegram" }],
   });
 
@@ -307,7 +307,7 @@ test("a tab cuts its entries into topics in the stream’s order, with Stuck whe
 test("an ask sits in the topic of the thread that asked it, and in its own once that thread is off the board", () => {
   const entries = stream({
     asks: [
-      ask("g1", "pick", { task: "telegram:-100", topic: "hex" }),
+      ask("g1", "pick", { task: "telegram:-100", topic: "chex" }),
       ask("o1", "pick", { task: "discord:gone", topic: "Data kit" }),
     ],
     tasks: [row("General", "needs", at(9), { id: "telegram:-100" })],
@@ -423,7 +423,7 @@ test("a search result says why it was found when its row doesn’t show it", () 
   ]);
 });
 
-test("hex’s picks are the open asks with a pick, never money or several answers", () => {
+test("chex’s picks are the open asks with a pick, never money or several answers", () => {
   const entries = stream({
     asks: [
       ask("ok", "pick", { options: [{ label: "Other" }, { label: "Deep", pick: true }] }),
@@ -492,7 +492,7 @@ test("a place that can’t open comes after every one that can, and a call opens
       places: [
         { app: "t3", place: "autofork" },
         { app: "telegram", place: "DM" },
-        { app: "discord", place: "fix hex NOW", link: "https://discord.com/channels/1/2" },
+        { app: "discord", place: "fix chex NOW", link: "https://discord.com/channels/1/2" },
         { app: "voice", place: "Duo date history", call: "live_3" },
       ],
     }),
@@ -514,14 +514,14 @@ test("two places in one app are each named by their thread", () => {
   const buried = ask("check:antibody", "yesno", {
     places: [
       { app: "telegram", place: "antibody", link: "https://t.me/c/1/10" },
-      { app: "telegram", place: "hex", link: "https://t.me/c/1/20" },
+      { app: "telegram", place: "chex", link: "https://t.me/c/1/20" },
       { app: "telegram", place: "DM" },
     ],
   });
 
   assert.deepEqual(
     tilesOf(buried).map((tile) => tile.label),
-    ["antibody", "hex", "Telegram"],
+    ["antibody", "chex", "Telegram"],
   );
 });
 
@@ -610,7 +610,7 @@ test("a project with several topics opens on the topic named for it, which says 
   assert.deepEqual(waiting([home, chats, android, parity]), [parity.id]);
 });
 
-test("an answer says it cleared buttons only when hex says it settled some, names where only when it missed none, and says what it missed", () => {
+test("an answer says it cleared buttons only when chex says it settled some, names where only when it missed none, and says what it missed", () => {
   const asked = ask("a", "pick", {
     places: [
       { app: "telegram", place: "General", link: "https://t.me/c/1/2" },
@@ -618,7 +618,7 @@ test("an answer says it cleared buttons only when hex says it settled some, name
     ],
   });
 
-  const sent = { thread: "telegram:-1:2", topic: "hex", settled: 0, missed: 0 };
+  const sent = { thread: "telegram:-1:2", topic: "chex", settled: 0, missed: 0 };
   assert.equal(reachedBy(asked, undefined), "");
   assert.equal(reachedBy(asked, sent), "");
   assert.equal(reachedBy(asked, { ...sent, settled: 1 }), " and cleared its Telegram buttons");
@@ -632,7 +632,7 @@ test("an answer says it cleared buttons only when hex says it settled some, name
   );
 });
 
-test("a run that ended on an API error says so in words, and any other line stays as hex wrote it", () => {
+test("a run that ended on an API error says so in words, and any other line stays as chex wrote it", () => {
   assert.equal(
     problemOf("API Error: Server is temporarily limiting requests (not your usage limit) · All…"),
     "Stopped: the server was limiting requests",
@@ -641,7 +641,7 @@ test("a run that ended on an API error says so in words, and any other line stay
   assert.equal(problemOf("remade hero clip sent"), undefined);
 });
 
-test("each task hex finished in the last day is in Done, while its project works on in another tab", () => {
+test("each task chex finished in the last day is in Done, while its project works on in another tab", () => {
   const entries = stream({
     tasks: [row("voiceapp", "working"), row("iikb", "needs"), row("seqno", "idle")],
     finished: [
@@ -724,7 +724,7 @@ test("a finished task with no thread on the board still opens its own page, and 
       done("t-5", "Launch plan", at(9), {
         run: undefined,
         link: "https://t.me/c/1/1",
-        proof: "https://github.com/AVGVSTVS96/hex/pull/180 (5b2b282, live)",
+        proof: "https://github.com/AVGVSTVS96/chex/pull/180 (5b2b282, live)",
       }),
     ],
   });
@@ -735,9 +735,9 @@ test("a finished task with no thread on the board still opens its own page, and 
   assert.equal(pageOf(nth(topicsOf([entry], [entry]), 0)), "done:t-5");
   assert.deepEqual(entry.tiles, [
     { kind: "app", place: "telegram", label: "Telegram", link: "https://t.me/c/1/1" },
-    { kind: "link", label: "hex #180", url: "https://github.com/AVGVSTVS96/hex/pull/180" },
+    { kind: "link", label: "chex #180", url: "https://github.com/AVGVSTVS96/chex/pull/180" },
   ]);
-  assert.deepEqual(ids(search([entry], "hex #180")), ["t-5"]);
+  assert.deepEqual(ids(search([entry], "chex #180")), ["t-5"]);
 });
 
 test("a proof reads with each link by its name", () => {
@@ -751,8 +751,8 @@ test("a proof reads with each link by its name", () => {
   assert.equal(proofWords("(see http://100.64.0.7:4800/iikb-context)"), "(see 100.64.0.7)");
   assert.equal(proofWords("iikb 7e9ac84, build 501 on Duo"), "iikb 7e9ac84, build 501 on Duo");
   assert.equal(
-    proofWords("site https://autofork.com; PR https://github.com/AVGVSTVS96/hex/pull/180, live."),
-    "site autofork.com; PR hex #180, live.",
+    proofWords("site https://autofork.com; PR https://github.com/AVGVSTVS96/chex/pull/180, live."),
+    "site autofork.com; PR chex #180, live.",
   );
   assert.equal(proofWords("telegram:-1001234567890:7350"), "message 7350");
   assert.deepEqual(
@@ -769,10 +769,10 @@ test("a proof reads with each link by its name", () => {
   assert.deepEqual(proofLinks("telegram:123456789:12 in the DM"), []);
   assert.equal(proofSays("telegram:-1001234567890:7350"), false);
   assert.equal(
-    proofSays("https://github.com/AVGVSTVS96/hex/pull/184, https://seqno.vercel.app/app/"),
+    proofSays("https://github.com/AVGVSTVS96/chex/pull/184, https://seqno.vercel.app/app/"),
     false,
   );
-  assert.equal(proofSays("PR https://github.com/AVGVSTVS96/hex/pull/184 live"), true);
+  assert.equal(proofSays("PR https://github.com/AVGVSTVS96/chex/pull/184 live"), true);
 
   const [entry] = stream({
     finished: [done("t-6", "autofork", at(9), { proof: "https://autofork.com; npm" })],

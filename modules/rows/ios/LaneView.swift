@@ -8,7 +8,7 @@ struct Span: Record {
 }
 
 final class LaneProps: UIBaseViewProps {
-  // Where hex worked, each a stretch from and to a share of the lane's width, and where runs failed.
+  // Where chex worked, each a stretch from and to a share of the lane's width, and where runs failed.
   @Field var spans: [Span] = []
   @Field var failures: [Double] = []
   @Field var line: Color = .gray
@@ -16,7 +16,7 @@ final class LaneProps: UIBaseViewProps {
   @Field var failure: Color = .red
 }
 
-// A project's last week across the width the lane is given: a thin line, a bar where hex worked and
+// A project's last week across the width the lane is given: a thin line, a bar where chex worked and
 // a dot where a run failed, each at its share of that width, so the lane redraws with the row in the
 // pass that resizes it.
 struct LaneView: ExpoSwiftUI.View {

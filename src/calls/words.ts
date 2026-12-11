@@ -6,26 +6,26 @@ import type { TranscriptEntry } from "@/live/types";
 export interface Caption {
   turn: string | undefined;
   you: string | undefined;
-  hex: string | undefined;
+  chex: string | undefined;
 }
 
-// WHY: under the orb there's room for one exchange: what hex is saying and what it answers, or what you just said while it hasn't answered yet.
+// WHY: under the orb there's room for one exchange: what chex is saying and what it answers, or what you just said while it hasn't answered yet.
 export const captionOf = (entries: TranscriptEntry[]): Caption => {
   const said = entries.filter(({ text }) => text.trim() !== "");
   const last = said.at(-1);
 
   if (!last) {
-    return { turn: undefined, you: undefined, hex: undefined };
+    return { turn: undefined, you: undefined, chex: undefined };
   }
 
   if (last.role === "user") {
-    return { turn: last.id, you: last.text.trim(), hex: undefined };
+    return { turn: last.id, you: last.text.trim(), chex: undefined };
   }
 
   return {
     turn: last.id,
     you: said.findLast(({ role }) => role === "user")?.text.trim(),
-    hex: last.text.trim(),
+    chex: last.text.trim(),
   };
 };
 

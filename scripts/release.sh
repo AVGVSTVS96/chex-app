@@ -2,7 +2,7 @@
 # node_modules and .env.local (see .env.example), and the update store sits beside it.
 set -euo pipefail
 
-home=${HEX_VOICE_HOME:-$HOME/.local/share/hex-voice}
+home=${CHEX_APP_HOME:-$HOME/.local/share/chex-app}
 release=$home/release
 updates=$home/updates
 

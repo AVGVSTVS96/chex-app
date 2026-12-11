@@ -79,7 +79,7 @@ const CallActivity = (props: CallActivityProps) => {
 
   const title = (
     <VStack alignment="leading" spacing={2}>
-      <Text modifiers={[font({ size: 17, weight: "semibold" }), foregroundStyle(text)]}>hex</Text>
+      <Text modifiers={[font({ size: 17, weight: "semibold" }), foregroundStyle(text)]}>chex</Text>
       {subtitle}
     </VStack>
   );

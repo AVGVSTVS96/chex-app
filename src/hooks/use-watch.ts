@@ -1,7 +1,7 @@
 import { useEffect, useEffectEvent, useRef, useState, useSyncExternalStore } from "react";
 import { AppState } from "react-native";
 
-import { RefusedError } from "@/hex/client";
+import { RefusedError } from "@/chex/client";
 import { follow } from "@/live/watch";
 
 export type Watching = "waiting" | "current" | "offline";

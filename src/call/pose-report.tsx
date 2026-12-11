@@ -14,7 +14,7 @@ export const PoseReport = ({ pose, room }: { pose: Pose; room: Room }) => {
   const insets = useSafeAreaInsets();
   useEffect(startPoseLog, []);
   useEffect(() => {
-    Settings.set({ HexPose: JSON.stringify({ window, size, insets, pose, room }) });
+    Settings.set({ ChexPose: JSON.stringify({ window, size, insets, pose, room }) });
     logPose("pose", { window, size, insets, pose, room });
   }, [window, size, insets, pose, room]);
 

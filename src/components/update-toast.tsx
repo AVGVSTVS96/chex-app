@@ -78,8 +78,8 @@ export const UpdateToast = ({
               buttonStyle("plain"),
               accessibilityLabel(
                 step === "installing"
-                  ? `Installing build ${build.version}; hex closes and opens again in it`
-                  : `${endsCall ? "End the call and install" : "Install"} the new version of hex, build ${build.version}`,
+                  ? `Installing build ${build.version}; chex closes and opens again in it`
+                  : `${endsCall ? "End the call and install" : "Install"} the new version of chex, build ${build.version}`,
               ),
             ]}
           >

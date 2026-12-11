@@ -3,7 +3,7 @@ Pod::Spec.new do |s|
   s.version        = '1.0.0'
   s.summary        = 'Call audio moves from the loudspeaker to the earpiece while the phone is held to the face'
   s.author         = ''
-  s.homepage       = 'https://github.com/AVGVSTVS96/hex-voice'
+  s.homepage       = 'https://github.com/AVGVSTVS96/chex-app'
   s.license        = 'MIT'
   s.platforms      = { :ios => '15.1' }
   s.source         = { git: '' }

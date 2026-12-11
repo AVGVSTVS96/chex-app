@@ -288,10 +288,10 @@ const sendFile = async (
 
 const main = async () => {
   const [command, ...args] = process.argv.slice(2);
-  const dir = z.string().optional().parse(process.env.HEX_UPDATES_DIR);
+  const dir = z.string().optional().parse(process.env.CHEX_UPDATES_DIR);
 
   if (dir === undefined || dir === "") {
-    throw new Error("HEX_UPDATES_DIR is not set");
+    throw new Error("CHEX_UPDATES_DIR is not set");
   }
 
   if (command === "serve") {

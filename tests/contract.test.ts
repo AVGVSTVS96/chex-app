@@ -26,7 +26,7 @@ const real = (name: string) =>
     JSON.parse(readFileSync(new URL(`fixtures/${name}.json`, import.meta.url), "utf-8")),
   );
 
-test("every answer hex gives today reads in this app", () => {
+test("every answer chex gives today reads in this app", () => {
   for (const [name, schema] of [
     ["calls", CallList],
     ["call", CallRecord],
@@ -71,7 +71,7 @@ test("every channel the checks' stand-in answers reads in this app, with each st
   assert.ok(turns.some(({ via }) => via?.forwarded === true));
 });
 
-test("every call hex lists shows where it came from and how it ended", () => {
+test("every call chex lists shows where it came from and how it ended", () => {
   const { calls } = CallList.parse(real("calls"));
 
   for (const call of calls) {
@@ -85,12 +85,12 @@ test("every call hex lists shows where it came from and how it ended", () => {
   }
 });
 
-test("a Discord call, as hex records one from its Discord voice channel, says so", () => {
+test("a Discord call, as chex records one from its Discord voice channel, says so", () => {
   const call = CallRecord.parse({ ...real("call"), from: "discord" });
   assert.equal(SOURCES[call.from].started, "You called from Discord");
 });
 
-test("a value hex adds later reads as the nearest one this app knows, and no list fails over it", () => {
+test("a value chex adds later reads as the nearest one this app knows, and no list fails over it", () => {
   const record = CallRecord.parse({
     ...real("call"),
     from: "zoom",

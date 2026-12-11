@@ -418,7 +418,7 @@ export const Waiting = ({ gone, ...answered }: Answered & { gone: string }) => {
   );
 };
 
-export const UNREACHED = "Can’t reach hex. Trying again…";
+export const UNREACHED = "Can’t reach chex. Trying again…";
 
 const whyNot = ({ failed, refused }: Answered, gone: string) => {
   if (refused) {

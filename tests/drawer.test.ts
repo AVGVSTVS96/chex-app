@@ -112,7 +112,7 @@ test("the status line says where the task stands, how long, and who is on it", (
   assert.deepEqual(progressOf(done).bar, ["done", "done", "done"], "marked done, every segment is");
 });
 
-test("the lead is hex's status, or what it last said when it has written none", () => {
+test("the lead is chex's status, or what it last said when it has written none", () => {
   assert.equal(leadOf(detailOf("ch_garden"))?.text, "Laying out the beds");
   assert.match(leadOf(detailOf("ch_trip"))?.text ?? "", /^Booked Pine Hollow/u);
 });
@@ -141,7 +141,7 @@ test("a worker shows its model and how long it has worked, or when it finished",
   assert.deepEqual(workersOf(detailOf("ch_backup"), now), { rows: [], count: "" });
 });
 
-test("decisions and updates are the open ask and what hex said, newest first", () => {
+test("decisions and updates are the open ask and what chex said, newest first", () => {
   assert.deepEqual(updatesOf(detailOf("ch_lamp"), now), [
     {
       id: "ask_lamp",
@@ -173,7 +173,7 @@ test("a resource says what it is and how big", () => {
   );
 });
 
-test("activity is the tools hex ran, newest first, with how many came before", () => {
+test("activity is the tools chex ran, newest first, with how many came before", () => {
   const trip = activityOf(detailOf("ch_trip"), 3);
   assert.equal(trip.count, "6 steps · 1 failed", "what it said or thought is not a step");
   assert.deepEqual(

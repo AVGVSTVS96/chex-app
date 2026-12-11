@@ -1,7 +1,7 @@
-# Photos and video in a thread and on a call, over invented answers: ANSWERS=scripts/duo-media.json HEX=kept scripts/duo tap <ref> scripts/duo-media-taps
+# Photos and video in a thread and on a call, over invented answers: ANSWERS=scripts/duo-media.json CHEX=kept scripts/duo tap <ref> scripts/duo-media-taps
 # The simulator has no camera: its drawer shows black, and its shutter makes a still of its own.
 # Its photo library won't load either, so every photo comes from the camera.
-launch hexvoice:///?tasks=media
+launch chexapp:///?tasks=media
 wait 3
 shoot media-topic
 tap Opens its messages
@@ -42,7 +42,7 @@ tap thread-send
 wait 2
 shoot sent-with-photo
 # The call's +, on the demo call (a pretend call).
-launch hexvoice:///?demo=call
+launch chexapp:///?demo=call
 wait 6
 shoot call-add
 tap call-add

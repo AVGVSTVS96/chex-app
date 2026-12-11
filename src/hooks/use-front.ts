@@ -3,8 +3,8 @@ import { useEffect } from "react";
 // oxlint-disable-next-line no-restricted-imports -- whether the window fills the screen needs both sizes, not the laid-out one
 import { AppState, Dimensions } from "react-native";
 
-// WHY: scripts/duo phone pictures his real Duo only while this says hex voice alone fills the screen, untouched for a while.
-const file = new File(Paths.document, "HexFront");
+// WHY: scripts/duo phone pictures his real Duo only while this says chex alone fills the screen, untouched for a while.
+const file = new File(Paths.document, "ChexFront");
 let front: number | undefined;
 let touched = 0;
 

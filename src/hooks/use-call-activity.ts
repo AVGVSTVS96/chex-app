@@ -114,7 +114,7 @@ export const useCallActivity = (
     try {
       activity.current = CallActivity.start(props);
     } catch (error) {
-      console.warn("[hex] The call could not show a Live Activity.", error);
+      console.warn("[chex] The call could not show a Live Activity.", error);
     }
   }, [state, orb, last?.ending]);
 };

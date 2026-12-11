@@ -1,7 +1,7 @@
 # Opens call history by its button and an edge swipe and closes it by its scrim, keeps Calls as it
 # was across the tabs, opens settings as a page that leaves the tab bar in reach and Back closes, and
 # on a call (a pretend one) swaps the call for its transcript with the call bar: scripts/duo tap <ref> scripts/duo-calls-taps
-launch hexvoice:///
+launch chexapp:///
 tap calls-button
 shoot history-by-button
 tap calls-scrim
@@ -36,7 +36,7 @@ shoot settings-closed
 still calls-button
 # On a call the cover shows one page: Transcript swaps the call for its words, with the call kept in
 # a bar, and the bar goes back. Open, the words have their own page and there's no Transcript button.
-launch hexvoice:///?demo=call
+launch chexapp:///?demo=call
 shoot call-live
 tap calls-button
 shoot history-on-call

@@ -14,7 +14,7 @@
         "end": "you",
         "from": "app",
         "title": "Router check",
-        "summary": "hex looked into why the internet dropped and found the router's cable loose.",
+        "summary": "chex looked into why the internet dropped and found the router's cable loose.",
         "seconds": 190,
         "tasks": 2,
         "preview": "Why did the internet drop?"
@@ -28,7 +28,7 @@
     "end": "you",
     "from": "app",
     "title": "Router check",
-    "summary": "hex looked into why the internet dropped and found the router's cable loose.",
+    "summary": "chex looked into why the internet dropped and found the router's cable loose.",
     "turns": [
       {
         "who": "you",

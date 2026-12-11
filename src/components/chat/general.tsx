@@ -100,7 +100,7 @@ export const General = ({
         <Composer
           input={field}
           draft={`channel:${id}`}
-          placeholder="Message hex"
+          placeholder="Message chex"
           idle={call}
           foot={foot}
           onSend={onSend}

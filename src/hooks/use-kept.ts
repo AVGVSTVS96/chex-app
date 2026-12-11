@@ -2,7 +2,7 @@ import AsyncStorage from "@react-native-async-storage/async-storage";
 import { useCallback, useEffect, useState } from "react";
 import * as z from "zod/mini";
 
-import { server } from "@/hex";
+import { server } from "@/chex";
 
 const under = (key: string) => `${server.kept}${key}`;
 

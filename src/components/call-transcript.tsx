@@ -88,7 +88,7 @@ export const CallTranscript = ({ summary, call, failed, live, content, onOpenAge
         })}
       {!call &&
         (failed ? (
-          <Text style={styles.note}>hex didn’t answer, so this call can’t open yet.</Text>
+          <Text style={styles.note}>chex didn’t answer, so this call can’t open yet.</Text>
         ) : (
           <ActivityIndicator color={theme.secondary} style={styles.loading} />
         ))}

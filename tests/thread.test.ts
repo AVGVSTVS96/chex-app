@@ -57,7 +57,7 @@ test("the header says how many workers a working task has, else when, and nothin
   assert.notEqual(whenOf(detail("ch_lamp").channel, now), "");
 });
 
-test("the work line says what hex and each worker are doing now, only while the task works", () => {
+test("the work line says what chex and each worker are doing now, only while the task works", () => {
   assert.deepEqual(workOf(detail("ch_garden")), {
     doing: ["Laying out the beds", "Comparing two seed shops", "Reading the yard survey"],
     workers: 2,

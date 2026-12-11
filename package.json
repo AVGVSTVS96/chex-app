@@ -1,8 +1,8 @@
 {
-  "name": "hex-voice",
+  "name": "chex-app",
   "version": "1.0.0",
   "private": true,
-  "description": "hex's iPhone voice app: call your hex from a real app, on GPT-Live 1.",
+  "description": "chex's iPhone app: call chex, read its threads and tasks, on GPT-Live 1.",
   "license": "MIT",
   "main": "expo-router/entry",
   "scripts": {

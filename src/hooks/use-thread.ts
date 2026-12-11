@@ -1,7 +1,7 @@
 import { useState } from "react";
 
-import { hex } from "@/hex";
-import { RefusedError } from "@/hex/client";
+import { chex } from "@/chex";
+import { RefusedError } from "@/chex/client";
 import { useFailures, failure } from "@/hooks/use-failures";
 import { useWatch } from "@/hooks/use-watch";
 import type { ChannelDetail, ChannelId } from "@/live/channels";
@@ -21,7 +21,7 @@ export const useThread = (id: ChannelId | null, open: boolean) => {
 
   const reading = useWatch(
     watched,
-    async (after, signal, channel) => await hex.channels.chat(channel, after, signal),
+    async (after, signal, channel) => await chex.channels.chat(channel, after, signal),
     (chat, channel) => {
       setSeen({ id: channel, chat });
     },
@@ -29,7 +29,7 @@ export const useThread = (id: ChannelId | null, open: boolean) => {
 
   useWatch(
     watched,
-    async (after, signal, channel) => await hex.channels.get(channel, after, signal),
+    async (after, signal, channel) => await chex.channels.get(channel, after, signal),
     (detail, channel) => {
       setShown({ id: channel, detail });
     },
@@ -45,8 +45,8 @@ export const useThread = (id: ChannelId | null, open: boolean) => {
     void (async () => {
       try {
         await (sent.answers
-          ? hex.channels.answer(sent.id, sent.key, sent.answers.ask, sent.answers.choices)
-          : hex.channels.send(sent.id, sent.text, sent.key, sent.media));
+          ? chex.channels.answer(sent.id, sent.key, sent.answers.ask, sent.answers.choices)
+          : chex.channels.send(sent.id, sent.text, sent.key, sent.media));
       } catch (error) {
         const failed = { why: failure("Not sent", error), again: !(error instanceof RefusedError) };
         setSending((now) =>
@@ -89,11 +89,11 @@ export const useThread = (id: ChannelId | null, open: boolean) => {
     },
     retry: deliver,
     stop: () => {
-      attempt("Not stopped", hex.channels.stop);
+      attempt("Not stopped", chex.channels.stop);
     },
     setDone: (done: boolean) => {
       attempt(done ? "Not marked done" : "Not reopened", async (channel) => {
-        await (done ? hex.channels.close(channel) : hex.channels.reopen(channel));
+        await (done ? chex.channels.close(channel) : chex.channels.reopen(channel));
       });
     },
   };

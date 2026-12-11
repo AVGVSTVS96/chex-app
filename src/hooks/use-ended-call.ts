@@ -3,7 +3,7 @@ import { useEffect, useRef } from "react";
 import type { Call } from "@/call/call";
 import type { CallSummary } from "@/live/calls";
 
-// WHY: hex lists a call a moment after it ends, so the app adds the one it just made itself and it joins the history at once.
+// WHY: chex lists a call a moment after it ends, so the app adds the one it just made itself and it joins the history at once.
 export const useEndedCall = (call: Call, voice: string, add: (call: CallSummary) => void) => {
   const started = useRef<string | null>(null);
   const live = call.kind === "here" && call.phase === "live";

@@ -156,7 +156,11 @@ const Line = ({ entry, size }: { entry: TranscriptEntry; size: "regular" | "larg
 
   return (
     <Turn you={user}>
-      <Text accessibilityLabel={`${user ? "You" : "hex"}: ${text}`} selectable style={styles[size]}>
+      <Text
+        accessibilityLabel={`${user ? "You" : "chex"}: ${text}`}
+        selectable
+        style={styles[size]}
+      >
         {text.slice(0, settled)}
         <Text style={styles.warm}>{text.slice(settled, warm)}</Text>
         <Text style={styles.fresh}>{text.slice(warm)}</Text>

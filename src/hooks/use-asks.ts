@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useReducer, useRef, useState } from "react";
 
-import { hex } from "@/hex";
+import { chex } from "@/chex";
 import { keepDraft, sentDraft } from "@/hooks/use-draft";
 import { useFailures } from "@/hooks/use-failures";
 import { useKept } from "@/hooks/use-kept";
@@ -20,22 +20,22 @@ export const allOf = (ask: Ask, chosen: string[]): Chosen => {
 };
 
 export const answerAsk = async (ask: Ask, option: Chosen) => {
-  const sent = await hex.asks.answer(ask.id, option.labels ?? option.label, option.media);
+  const sent = await chex.asks.answer(ask.id, option.labels ?? option.label, option.media);
   keepDraft(`ask:${ask.id}`, "");
 
   return sent;
 };
 
 export const noteAsk = async (ask: Ask, text: string, media: Picked[] = []) => {
-  await hex.asks.note(ask.id, text, media);
+  await chex.asks.note(ask.id, text, media);
   sentDraft(`ask:${ask.id}`, text);
 };
 
 export const raiseAsks = async () => {
-  await hex.asks.talk();
+  await chex.asks.talk();
 };
 
-export const shotOf = (ask: Ask, shot: number) => hex.asks.shot(ask.id, shot);
+export const shotOf = (ask: Ask, shot: number) => chex.asks.shot(ask.id, shot);
 
 export const useAsks = (open: boolean) => {
   const [state, dispatch] = useReducer(yours, { answered: {} });
@@ -73,7 +73,7 @@ export const useAsks = (open: boolean) => {
     }
   }, [kept]);
 
-  const watching = useWatch(open ? "asks" : null, hex.asks.list, (list) => {
+  const watching = useWatch(open ? "asks" : null, chex.asks.list, (list) => {
     keep(list);
     dispatch({ type: "list", list });
   });
@@ -128,7 +128,7 @@ export const useAsks = (open: boolean) => {
 
       if (
         await tries.attempt(id, "Not undone", async () => {
-          await hex.asks.undo(id);
+          await chex.asks.undo(id);
         })
       ) {
         resends.current.delete(id);
@@ -150,7 +150,7 @@ export const useAsks = (open: boolean) => {
       settle(ask, option.label, "Not answered", async () => await answerAsk(ask, option));
     },
     dismiss: (ask: Ask) => {
-      settle(ask, NOT_NEEDED, "Not put away", async () => await hex.asks.dismiss(ask.id));
+      settle(ask, NOT_NEEDED, "Not put away", async () => await chex.asks.dismiss(ask.id));
     },
     again: (ask: Ask) => {
       const send = resends.current.get(ask.id);
@@ -169,11 +169,11 @@ export const useAsks = (open: boolean) => {
     undo,
     act: async (id: string) =>
       await tries.attempt(id, "Not sent", async () => {
-        await hex.asks.act(id);
+        await chex.asks.act(id);
       }),
     read: async (id: string) =>
       await tries.attempt(id, "Not marked read", async () => {
-        await hex.asks.read(id);
+        await chex.asks.read(id);
       }),
   };
 };
@@ -182,11 +182,11 @@ export const useCheck = (at: string | undefined) => {
   const { answer, ...answered } = useAnswer(
     at ?? null,
     undefined,
-    async () => await hex.asks.check(),
+    async () => await chex.asks.check(),
   );
 
   return { check: answer, ...answered };
 };
 
 export const useWords = (id: AskId | null) =>
-  useAnswer(id, undefined, async (open) => await hex.asks.words(open)).answer;
+  useAnswer(id, undefined, async (open) => await chex.asks.words(open)).answer;
