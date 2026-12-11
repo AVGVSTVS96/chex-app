@@ -4,9 +4,10 @@ import test from "node:test";
 
 import * as z from "zod/mini";
 
-import { ChannelDetail, signOf, whenOf, workOf } from "../src/live/channels";
+import { ChannelDetail, ChannelId, signOf, whenOf, workOf } from "../src/live/channels";
 import { factsOf, picturedAs } from "../src/live/files";
 import { Chat } from "../src/live/tasks";
+import type { AskTurn, ChatTurn } from "../src/live/tasks";
 import { stampOf, threadOf } from "../src/live/thread";
 
 const read = (file: string) =>
@@ -17,9 +18,28 @@ const detail = (id: string) => ChannelDetail.parse(channels[`/channels/${id}`]);
 const chat = (id: string) => Chat.parse(channels[`/channels/${id}/chat`]);
 
 const shape = (id: string) =>
-  threadOf(chat(id)).map((entry) =>
+  threadOf(chat(id), []).map((entry) =>
     entry.kind === "said" ? `${entry.turn.from}: ${entry.turn.text.slice(0, 12)}` : "stamp",
   );
+
+const asking = (id: string, question: string, more: Partial<AskTurn> = {}): ChatTurn => ({
+  id,
+  from: "chex",
+  text: question,
+  ask: { id, question, options: ["Yes", "No"], multiple: false, state: "open", ...more },
+});
+
+const talk = (turns: ChatTurn[]): Chat => ({
+  version: 1,
+  sends: true,
+  total: turns.length,
+  turns,
+  waiting: [],
+});
+
+const quote = (turn: ChatTurn) => ({ id: turn.id, from: turn.from, text: turn.text });
+
+const lamp = ChannelId.parse("ch_lamp");
 
 test("a thread is its messages in order, stamped at its start and after each gap in time", () => {
   assert.deepEqual(shape("ch_trip"), [
@@ -30,6 +50,74 @@ test("a thread is its messages in order, stamped at its start and after each gap
     "me: Pine Hollow,",
     "chex: Booked Pine ",
   ]);
+});
+
+test("each question is a card where it was asked, numbered among the open ones", () => {
+  const entries = threadOf(
+    talk([
+      asking("1", "Ship it?"),
+      asking("2", "Which door?", { state: "answered", choices: ["Yes"] }),
+      { id: "in_1", from: "me", text: "hold on" },
+      asking("4", "Order it?"),
+    ]),
+    [],
+  );
+
+  assert.deepEqual(
+    entries.map((entry) => (entry.kind === "ask" ? (entry.count ?? entry.ask.state) : entry.kind)),
+    [{ index: 1, total: 2 }, "answered", "said", { index: 2, total: 2 }],
+  );
+});
+
+test("an answer by options is the card's alone, and a typed one stays a reply", () => {
+  const picked = asking("1", "Which door?", { state: "answered", choices: ["Yes", "No"] });
+  const typed = asking("3", "Order it?", { state: "answered", text: "next week" });
+
+  const entries = threadOf(
+    talk([
+      picked,
+      { id: "in_1", from: "me", text: "Yes, No", replyTo: quote(picked) },
+      typed,
+      { id: "in_2", from: "me", text: "next week", replyTo: quote(typed) },
+      { id: "in_3", from: "me", text: "Yes, No" },
+    ]),
+    [],
+  );
+
+  assert.deepEqual(
+    entries.map((entry) => (entry.kind === "said" ? entry.turn.id : entry.kind)),
+    ["ask", "ask", "in_2", "in_3"],
+  );
+});
+
+test("what's on its way to a question rides on its card", () => {
+  const answer = {
+    id: lamp,
+    key: "app-1",
+    text: "Yes",
+    media: [],
+    total: 1,
+    settles: { ask: "1", choices: ["Yes"] },
+  };
+
+  const [first, second] = threadOf(talk([asking("1", "Ship it?"), asking("2", "Order it?")]), [
+    answer,
+  ]);
+
+  assert.deepEqual([first?.kind, second?.kind], ["ask", "ask"]);
+  assert.equal(first?.kind === "ask" && first.sent, answer);
+  assert.equal(second?.kind === "ask" && second.sent, undefined);
+});
+
+test("the stand-in lamp thread shows its three questions and hides the picked answer's echo", () => {
+  const entries = threadOf(chat("ch_lamp"), []);
+
+  assert.deepEqual(
+    entries.flatMap((entry) => (entry.kind === "ask" ? entry.ask.state : [])),
+    ["answered", "dismissed", "open"],
+  );
+  assert.ok(!entries.some((entry) => entry.kind === "said" && entry.turn.id === "in_2"));
+  assert.ok(entries.some((entry) => entry.kind === "said" && entry.turn.id === "in_3"));
 });
 
 test("a stamp names its day, then its time", () => {
