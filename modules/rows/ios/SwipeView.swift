@@ -35,13 +35,15 @@ final class SwipeProps: UIBaseViewProps {
   // Given, the content is a card with these corners: it drifts and tilts with the drag, and blurs
   // under the side's tint and badge, inside a crisp outline.
   @Field var cardRadius: CGFloat?
+  // How far inside its own edges a plain message's content starts, which its side's circle keeps to.
+  @Field var gutter: CGFloat = 0
   var onLeading = EventDispatcher()
   var onTrailing = EventDispatcher()
 }
 
 // A message that swipes, and letting go past the threshold fires that side. Leading springs back;
-// trailing flies off and stays off. A plain message slides over the side's symbol and label; a card
-// carries them as a badge in the corner the swipe leads with.
+// trailing flies off and stays off. A plain message slides clear of the side's symbol in a circle; a
+// card carries it with its label as a badge in the corner the swipe leads with.
 struct SwipeView: ExpoSwiftUI.View {
   @ObservedObject var props: SwipeProps
   @Environment(\.accessibilityReduceMotion) private var calm
@@ -60,25 +62,16 @@ struct SwipeView: ExpoSwiftUI.View {
   var body: some View {
     let children = props.children ?? []
     ZStack {
-      if props.cardRadius == nil {
-        if gone || drag.width < 0, let side = props.trailing {
-          under(side, at: .trailing)
-        } else if drag.width > 0, let side = props.leading {
-          under(side, at: .leading)
-        }
+      ForEach(Array(children.enumerated()), id: \.element.childIdentity) { _, child in
+        let view: any View = child.childView
+        AnyView(view)
       }
-      ZStack {
-        ForEach(Array(children.enumerated()), id: \.element.childIdentity) { _, child in
-          let view: any View = child.childView
-          AnyView(view)
-        }
-      }
-      .modifier(
-        Pull(
-          drag: drag, away: gone ? 1 : 0, shown: shown, leading: props.leading,
-          trailing: props.trailing, feel: props.feel, radius: props.cardRadius, calm: calm,
-          width: width, fling: fling))
     }
+    .modifier(
+      Pull(
+        drag: drag, away: gone ? 1 : 0, shown: shown, leading: props.leading,
+        trailing: props.trailing, feel: props.feel, radius: props.cardRadius,
+        gutter: props.gutter, calm: calm, width: width, fling: fling))
     .onGeometryChange(for: CGFloat.self) { $0.size.width } action: { width = $0 }
     .sensoryFeedback(.impact(flexibility: .rigid), trigger: ticks)
     .gesture(
@@ -100,16 +93,6 @@ struct SwipeView: ExpoSwiftUI.View {
     )
     .action(props.leading) { props.onLeading() }
     .action(gone ? nil : props.trailing) { dismiss(.zero) }
-  }
-
-  private func under(_ side: SwipeSide, at edge: Alignment) -> some View {
-    let shown = gone ? 1 : min(1, abs(drag.width) / max(1, props.feel.threshold))
-    return Label(side.label, systemImage: side.symbol)
-      .font(.footnote)
-      .foregroundStyle(side.tint)
-      .opacity(shown)
-      .frame(maxWidth: .infinity, alignment: edge)
-      .accessibilityHidden(true)
   }
 
   private func release(_ velocity: CGPoint) {
@@ -151,6 +134,7 @@ private struct Pull: ViewModifier, Animatable {
   let trailing: SwipeSide?
   let feel: SwipeFeel
   let radius: CGFloat?
+  let gutter: CGFloat
   let calm: Bool
   let width: CGFloat
   let fling: CGFloat
@@ -189,6 +173,22 @@ private struct Pull: ViewModifier, Animatable {
       .rotationEffect(.degrees(lively ? feel.tiltDeg * pull : 0), anchor: .bottom)
       .offset(x: x - away * width, y: lively ? y + away * fling : 0)
       .opacity(1 - away)
+      .background(alignment: drag.width < 0 ? .trailing : .leading) {
+        if radius == nil, let side = drag.width < 0 ? trailing : leading { dot(side) }
+      }
+  }
+
+  // Midway across the gap the message has opened beside its gutter, where it parks once the drag
+  // is past the threshold.
+  private func dot(_ side: SwipeSide) -> some View {
+    let pulled = abs(drag.width)
+    let center = gutter + min(pulled, threshold) / 2
+    return Dot(
+      side: side,
+      progress: max(0, min(1, (pulled - Dot.slack) / max(1, threshold - Dot.slack))),
+      armed: pulled >= threshold, calm: calm
+    )
+    .offset(x: (drag.width < 0 ? -1 : 1) * (center - Dot.size / 2))
   }
 
   // The blur is opaque, so the card's surface stays solid to its edge, and the outline is drawn over
@@ -245,6 +245,45 @@ private struct Badge: View {
     }
     .animation(.snappy(duration: 0.18), value: solid)
     .accessibilityHidden(true)
+  }
+}
+
+// A plain message's side: its symbol in a circle that grows out of the gap as the drag nears the
+// threshold, and takes the side's tint with a pop once letting go would fire it.
+private struct Dot: View {
+  let side: SwipeSide
+  // 0 at rest, 1 at the threshold.
+  let progress: CGFloat
+  let armed: Bool
+  let calm: Bool
+
+  static let size: CGFloat = 36
+  // The drag it sits out before it shows.
+  static let slack: CGFloat = 8
+  // Its scale as it appears, at the threshold, and at the top of its pop.
+  private static let small: CGFloat = 0.25
+  private static let ready: CGFloat = 0.92
+  private static let pop: CGFloat = 1.18
+
+  var body: some View {
+    let rest = armed ? 1 / Self.ready : 1
+    let peak = armed && !calm ? Self.pop / Self.ready : rest
+    Image(systemName: side.symbol)
+      .font(.system(size: 15, weight: .medium))
+      .foregroundStyle(armed ? Color(.systemBackground) : Color.primary.opacity(0.75))
+      .frame(width: Self.size, height: Self.size)
+      .background(armed ? side.tint : Color(.tertiarySystemFill), in: Circle())
+      .animation(.snappy(duration: 0.18), value: armed)
+      .keyframeAnimator(initialValue: CGFloat(1), trigger: armed) { circle, lift in
+        circle.scaleEffect(lift * (Self.small + (Self.ready - Self.small) * progress))
+      } keyframes: { _ in
+        KeyframeTrack {
+          SpringKeyframe(peak, duration: 0.14, spring: .snappy)
+          SpringKeyframe(rest, duration: 0.3, spring: .bouncy)
+        }
+      }
+      .opacity(progress)
+      .accessibilityHidden(true)
   }
 }
 
