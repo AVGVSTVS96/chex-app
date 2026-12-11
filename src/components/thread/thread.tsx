@@ -139,15 +139,14 @@ const Messages = ({
         }
 
         return entry.kind === "ask" ? (
-          <Swiped
+          <Asked
             key={askKey(entry)}
-            turn={entry.turn}
             asked={entry}
+            onAnswer={thread.answer}
             onReply={onReply}
             onDismiss={thread.dismiss}
-          >
-            <Asked asked={entry} onAnswer={thread.answer} onRetry={thread.retry} />
-          </Swiped>
+            onRetry={thread.retry}
+          />
         ) : (
           <Swiped key={entry.key} turn={entry.turn} onReply={onReply}>
             <Said turn={entry.turn} onDrawer={onDrawer} />

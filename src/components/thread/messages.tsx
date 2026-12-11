@@ -63,6 +63,7 @@ export const Swiped = ({
   return (
     <Swipe
       feel={motion.swipe}
+      {...(asked && { cardRadius: radius.capsule })}
       {...(quote && {
         leading: REPLY,
         onLeading: () => {
@@ -157,33 +158,43 @@ const noteOf = ({ failed }: Sent) => {
 };
 
 export const Asked = ({
-  asked: { ask, count, sent },
+  asked,
   onAnswer,
+  onReply,
+  onDismiss,
   onRetry,
 }: {
   asked: Ask;
   onAnswer: (ask: string, choices: string[]) => void;
+  onReply: (quote: ReplyTarget) => void;
+  onDismiss: (ask: string) => void;
   onRetry: (sent: Sent) => void;
-}) => (
-  <Column
-    alignment="start"
-    spacing={0}
-    modifiers={[
-      padding({ leading: gutters.thread, trailing: gutters.thread }),
-      frame({ maxWidth: Infinity, alignment: "leading" }),
-    ]}
-  >
-    <AskCard
-      ask={ask}
-      {...(count && { count })}
-      {...(sent && { sent })}
-      onAnswer={(choices) => {
-        onAnswer(ask.id, choices);
-      }}
-      onRetry={onRetry}
-    />
-  </Column>
-);
+}) => {
+  const { ask, count, sent } = asked;
+
+  return (
+    <Column
+      alignment="start"
+      spacing={0}
+      modifiers={[
+        padding({ leading: gutters.thread, trailing: gutters.thread }),
+        frame({ maxWidth: Infinity, alignment: "leading" }),
+      ]}
+    >
+      <Swiped turn={asked.turn} asked={asked} onReply={onReply} onDismiss={onDismiss}>
+        <AskCard
+          ask={ask}
+          {...(count && { count })}
+          {...(sent && { sent })}
+          onAnswer={(choices) => {
+            onAnswer(ask.id, choices);
+          }}
+          onRetry={onRetry}
+        />
+      </Swiped>
+    </Column>
+  );
+};
 
 const Yours = ({ children }: { children: ReactNode }) => (
   <Column
