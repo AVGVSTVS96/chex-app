@@ -4,7 +4,14 @@ import test from "node:test";
 
 import * as z from "zod/mini";
 
-import { ChannelList, previewOf, shareOf, signOf, tasksOf } from "../src/live/channels";
+import {
+  ChannelList,
+  previewOf,
+  shareOf,
+  sidebarChannelsOf,
+  signOf,
+  tasksOf,
+} from "../src/live/channels";
 import type { Channel, ChannelLive } from "../src/live/channels";
 import { nth } from "./nth";
 
@@ -62,4 +69,11 @@ test("a working row says what it is doing, the rest their last line; the ring is
   assert.match(previewOf(trip), /^Booked Pine Hollow/u);
   assert.equal(shareOf(trip), 1);
   assert.equal(shareOf(nth(now, 0)), 0);
+});
+
+test("the sidebar lists General alone, none of the task topics", () => {
+  assert.deepEqual(
+    sidebarChannelsOf(channels).map(({ name, kind }) => [name, kind]),
+    [["General", "general"]],
+  );
 });

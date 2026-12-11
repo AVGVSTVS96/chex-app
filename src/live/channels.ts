@@ -78,6 +78,10 @@ export type ChannelDetail = z.infer<typeof ChannelDetail>;
 export const generalOf = (channels: Channel[]) =>
   channels.find((channel) => channel.kind === "general");
 
+// WHY: only General is a channel yet. `kind === "channel"` is still every legacy task topic, which Tasks lists, until chex splits /tasks from /channels.
+export const sidebarChannelsOf = (channels: Channel[]) =>
+  channels.filter((channel) => channel.kind === "general");
+
 export type Sign = "needs" | "failed" | "working" | "idle" | "done";
 
 // WHY: a channel has one sign on every screen. An open question leads, and a turn that failed counts as stopped whatever its state says, since the server can leave a session working after it has exited.

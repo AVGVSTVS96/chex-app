@@ -33,6 +33,7 @@ const symbols = {
   waveform: "waveform",
   more: "ellipsis",
   add: "plus",
+  menu: "line.3.horizontal",
 } as const;
 
 interface Props {

@@ -1,6 +1,8 @@
 import { Animation } from "@expo/ui/swift-ui/modifiers";
 import { Easing } from "react-native-reanimated";
 
+import { metrics } from "@/ui/tokens";
+
 const TEMPO = 1.1;
 const ms = (duration: number) => Math.round(duration / TEMPO);
 
@@ -60,6 +62,18 @@ export const motion = {
     talk: { duration: 1700, scale: 1.05 },
     ring: { duration: 2600, scale: 1.5 },
     word: { duration: 450, stagger: 70, rise: 5, blur: 5 },
+  },
+  sidebar: {
+    share: metrics.sidebar.share,
+    most: metrics.sidebar.most,
+    edge: 32,
+    parallax: 0.28,
+    resist: 0.15,
+    open: { duration: 350, bounce: 0 },
+    close: { duration: 280, bounce: 0 },
+    letGo: { open: 0.4, close: 0.6, speed: 450 },
+    reveal: { duration: 260, soft: 0.35 },
+    shadow: { width: 16, opacity: 0.18 },
   },
   settings: {
     switch: { duration: 340, curve: [0.3, 1.35, 0.45, 1] },
