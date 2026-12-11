@@ -298,6 +298,7 @@ export const metrics = {
       page: { x: 9, y: 8, gap: 5, bar: 5, line: 4, widths: [30, 48, 36, 48, 28] },
       chevron: 16,
     },
+    quote: { bar: 2, line: 18, gap: space[2], strip: 28, room: 28 + space[2] },
     field: {
       height: 52,
       leading: 7,
