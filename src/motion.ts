@@ -25,7 +25,15 @@ export const motion = {
     prominent: { duration: 300, curve: [0.3, 1.7, 0.5, 1], send: 1.1, call: 1.08 },
     row: { duration: 120, scale: 0.975, answer: 0.97 },
   },
-  swipe: { threshold: 64, resistance: 0.25, spring: { duration: ms(380), bounce: 0.2 } },
+  swipe: {
+    threshold: 64,
+    resistance: 0.25,
+    driftY: 0.25,
+    maxDriftY: 28,
+    tiltDeg: 2.5,
+    blur: 12,
+    spring: { duration: ms(380), bounce: 0.2 },
+  },
   pageIn: { duration: 360, curve: [0.2, 0.8, 0.2, 1], slide: 28 },
   sheet: {
     duration: 540,
