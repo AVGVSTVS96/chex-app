@@ -13,7 +13,7 @@ export const motion = {
   reaction: { dampingRatio: 0.55, duration: ms(220) },
   tone: { dampingRatio: 1, duration: ms(220) },
   caption: { warm: ms(120), settled: ms(240) },
-  agent: { step: ms(250), turn: 900, hold: 2400, rise: 6 },
+  agent: { step: ms(250), hold: 2400, rise: 6 },
   toolbar: ms(220),
   drawer: { mass: 1, stiffness: 380, damping: 39 },
   row: { mass: 1, stiffness: 420, damping: 41 },

@@ -15,9 +15,9 @@ import {
 } from "@expo/ui/swift-ui/modifiers";
 import { useEffect, useState } from "react";
 
-import { Arc } from "@/components/agent-line";
 import { motion } from "@/motion";
 import { theme } from "@/theme";
+import { Arc } from "@/ui/arc";
 import { Pressed } from "@/ui/pressed";
 import { Text } from "@/ui/text";
 import { metrics, radius } from "@/ui/tokens";

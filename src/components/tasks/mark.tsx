@@ -5,9 +5,9 @@ import type { ReactNode } from "react";
 import { View } from "react-native";
 import type { ColorValue } from "react-native";
 
-import { Arc } from "@/components/agent-line";
 import type { TaskState } from "@/live/tasks";
 import { theme } from "@/theme";
+import { Arc } from "@/ui/arc";
 import { metrics, radius, space } from "@/ui/tokens";
 import type { Tone } from "@/ui/tokens";
 

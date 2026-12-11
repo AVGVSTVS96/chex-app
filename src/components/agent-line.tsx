@@ -1,26 +1,15 @@
 import { Icon } from "@expo/ui";
-import { useEffect } from "react";
 import { StyleSheet, Text, View } from "react-native";
-import Animated, {
-  Easing,
-  FadeIn,
-  FadeOut,
-  ZoomIn,
-  cancelAnimation,
-  useAnimatedStyle,
-  useReducedMotion,
-  useSharedValue,
-  withRepeat,
-  withTiming,
-} from "react-native-reanimated";
+import Animated, { Easing, FadeIn, FadeOut, ZoomIn, withTiming } from "react-native-reanimated";
 
 import type { AgentLine as Line } from "@/live/agents";
 import { motion } from "@/motion";
 import { circle, theme } from "@/theme";
+import { Arc } from "@/ui/arc";
 import { Host } from "@/ui/host";
 import { space, textOf } from "@/ui/tokens";
 
-const { step, turn, rise } = motion.agent;
+const { step, rise } = motion.agent;
 const timing = { duration: step, easing: Easing.out(Easing.cubic) };
 
 const enter = () => {
@@ -108,34 +97,6 @@ const Mark = ({ state }: { state: Line["state"] }) => (
   </View>
 );
 
-export const Arc = ({ size = 12, stroke }: { size?: number; stroke?: number }) => {
-  const spin = useSharedValue(0);
-  const still = useReducedMotion();
-  useEffect(() => {
-    if (still) {
-      return;
-    }
-
-    spin.set(withRepeat(withTiming(1, { duration: turn, easing: Easing.linear }), -1));
-
-    return () => {
-      cancelAnimation(spin);
-    };
-  }, [spin, still]);
-  const style = useAnimatedStyle(() => ({ transform: [{ rotate: `${spin.get() * 360}deg` }] }));
-
-  return (
-    <Animated.View
-      style={[
-        styles.arc,
-        circle(size),
-        stroke === undefined ? null : { borderWidth: stroke },
-        style,
-      ]}
-    />
-  );
-};
-
 const styles = StyleSheet.create({
   row: { height: 22, flexDirection: "row", alignItems: "center", gap: space[3] },
   mark: {
@@ -145,11 +106,6 @@ const styles = StyleSheet.create({
     justifyContent: "center",
   },
   markFailed: { backgroundColor: theme.dangerMuted },
-  arc: {
-    borderWidth: 2,
-    borderColor: theme.progressMuted,
-    borderTopColor: theme.progress,
-  },
   ticker: { flex: 1, height: 22, overflow: "hidden" },
   text: {
     ...textOf("detail", "medium"),

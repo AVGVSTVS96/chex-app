@@ -3,9 +3,9 @@ import { font } from "@expo/ui/swift-ui/modifiers";
 import { StyleSheet, View } from "react-native";
 import type { SFSymbol } from "sf-symbols-typescript";
 
-import { Arc } from "@/components/agent-line";
 import type { Look } from "@/live/drawer";
 import { circle, theme } from "@/theme";
+import { Arc } from "@/ui/arc";
 import { Host } from "@/ui/host";
 import { metrics } from "@/ui/tokens";
 import type { Tone } from "@/ui/tokens";

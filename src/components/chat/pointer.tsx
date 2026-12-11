@@ -17,10 +17,10 @@ import {
 } from "@expo/ui/swift-ui/modifiers";
 import { StyleSheet, View } from "react-native";
 
-import { Arc } from "@/components/agent-line";
 import { SIGN_WORDS, signOf } from "@/live/channels";
 import type { Channel, Sign } from "@/live/channels";
 import { theme } from "@/theme";
+import { Arc } from "@/ui/arc";
 import { Text } from "@/ui/text";
 import { metrics } from "@/ui/tokens";
 
@@ -127,9 +127,7 @@ const flagOf = (channel: Channel): Flag | undefined => {
 const Signed = ({ sign }: { sign: Flag }) =>
   sign === "working" ? (
     <RNHostView matchContents>
-      <View style={styles.arc}>
-        <Arc size={pointer.arc} />
-      </View>
+      <Arc size={pointer.arc} />
     </RNHostView>
   ) : (
     <Circle
@@ -141,7 +139,6 @@ const Signed = ({ sign }: { sign: Flag }) =>
   );
 
 const styles = StyleSheet.create({
-  arc: { width: pointer.arc, height: pointer.arc },
   hooked: { width: pointer.inset, height: pointer.height + pointer.above },
   hook: {
     position: "absolute",

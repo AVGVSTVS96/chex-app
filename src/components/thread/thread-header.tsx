@@ -10,24 +10,14 @@ import {
   padding,
   shapes,
 } from "@expo/ui/swift-ui/modifiers";
-import { useEffect } from "react";
 import { StyleSheet, View } from "react-native";
-import Animated, {
-  cancelAnimation,
-  Easing,
-  useAnimatedStyle,
-  useReducedMotion,
-  useSharedValue,
-  withRepeat,
-  withTiming,
-} from "react-native-reanimated";
 import type { SFSymbol } from "sf-symbols-typescript";
 
 import { useChrome } from "@/components/tasks/bar";
 import { signOf, whenOf } from "@/live/channels";
 import type { Channel, Sign as SignState } from "@/live/channels";
-import { motion } from "@/motion";
 import { circle, theme } from "@/theme";
+import { Arc } from "@/ui/arc";
 import { GlassButton, glass } from "@/ui/glass-button";
 import { Pressed } from "@/ui/pressed";
 import { Text } from "@/ui/text";
@@ -179,30 +169,18 @@ const Sign = ({ state }: { state: SignState }) => {
   );
 };
 
-const Ring = ({ working }: { working: boolean }) => {
-  const spin = useSharedValue(0);
-  const still = useReducedMotion();
-  useEffect(() => {
-    if (still || !working) {
-      return;
-    }
-
-    spin.set(withRepeat(withTiming(1, { duration: motion.work.spin, easing: Easing.linear }), -1));
-
-    return () => {
-      cancelAnimation(spin);
-      spin.set(0);
-    };
-  }, [spin, still, working]);
-  const turned = useAnimatedStyle(() => ({ transform: [{ rotate: `${spin.get() * 360}deg` }] }));
-
-  return (
-    <View style={styles.sign}>
-      <Animated.View style={[styles.ring, working ? styles.working : styles.idle, turned]} />
-      {working ? <View style={styles.dot} /> : null}
-    </View>
-  );
-};
+const Ring = ({ working }: { working: boolean }) => (
+  <View style={styles.sign}>
+    {working ? (
+      <>
+        <Arc size={head.sign.disc} stroke={head.sign.stroke} track={theme.hair} />
+        <View style={styles.dot} />
+      </>
+    ) : (
+      <View style={styles.idle} />
+    )}
+  </View>
+);
 
 const styles = StyleSheet.create({
   sign: {
@@ -211,17 +189,13 @@ const styles = StyleSheet.create({
     alignItems: "center",
     justifyContent: "center",
   },
-  ring: {
+  idle: {
     ...circle(head.sign.disc),
-    position: "absolute",
     borderWidth: head.sign.stroke,
     borderColor: theme.hair,
-  },
-  working: { borderTopColor: theme.progress },
-  idle: {
     borderTopColor: theme.secondary,
     borderRightColor: theme.secondary,
     borderBottomColor: theme.secondary,
   },
-  dot: { ...circle(head.sign.dot), backgroundColor: theme.progress },
+  dot: { ...circle(head.sign.dot), position: "absolute", backgroundColor: theme.progress },
 });
