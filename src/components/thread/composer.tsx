@@ -12,19 +12,21 @@ import {
   padding,
   shapes,
 } from "@expo/ui/swift-ui/modifiers";
-import { useContext, useState } from "react";
+import { useContext, useEffect, useState } from "react";
 import type { RefObject } from "react";
 
 import { AddMedia } from "@/components/media/add-media";
 import { Waiting } from "@/components/media/waiting";
 import { Typing } from "@/components/tasks/pages";
+import { Quoted } from "@/components/thread/quote";
 import { useDraft } from "@/hooks/use-draft";
 import { MOST } from "@/live/media";
 import type { Picked } from "@/live/media";
+import type { ReplyTarget } from "@/live/tasks";
 import { theme } from "@/theme";
 import { gutters, labelOf, metrics, radius, space } from "@/ui/tokens";
 
-const { field } = metrics.thread;
+const { field, quote: strip } = metrics.thread;
 
 export const Composer = ({
   input,
@@ -32,6 +34,8 @@ export const Composer = ({
   placeholder,
   idle,
   foot,
+  quote,
+  onUnquote,
   onSend,
 }: {
   input: RefObject<TextInputRef | null>;
@@ -39,6 +43,8 @@ export const Composer = ({
   placeholder: string;
   idle?: Idle | undefined;
   foot: number;
+  quote?: ReplyTarget | undefined;
+  onUnquote?: (() => void) | undefined;
   onSend: (text: string, media: Picked[]) => void;
 }) => {
   const { first, keep } = useDraft(draft);
@@ -48,6 +54,13 @@ export const Composer = ({
   const typingHere = useContext(Typing);
   const words = text.trim();
   const sends = !!words || media.length > 0;
+  const replyingTo = quote?.id;
+
+  useEffect(() => {
+    if (replyingTo !== undefined) {
+      input.current?.focus();
+    }
+  }, [input, replyingTo]);
 
   const send = () => {
     onSend(words, media);
@@ -113,6 +126,33 @@ export const Composer = ({
           frame({ maxWidth: Infinity, alignment: "leading" }),
         ]}
       >
+        {quote ? (
+          <Row alignment="center" spacing={0} modifiers={[frame({ height: strip.strip })]}>
+            <Row
+              alignment="center"
+              spacing={0}
+              modifiers={[frame({ maxWidth: Infinity, alignment: "leading" })]}
+            >
+              <Quoted quote={quote} />
+            </Row>
+            <Button
+              {...(onUnquote && { onPress: onUnquote })}
+              testID="thread-unquote"
+              modifiers={[buttonStyle("plain"), accessibilityLabel("Cancel reply")]}
+            >
+              <Row
+                alignment="center"
+                spacing={0}
+                modifiers={[
+                  frame({ width: strip.strip, height: strip.strip }),
+                  contentShape(shapes.rectangle()),
+                ]}
+              >
+                <Icon name="xmark" size={metrics.symbol.mark} color={theme.secondary} />
+              </Row>
+            </Button>
+          </Row>
+        ) : null}
         {media.length ? (
           <RNHostView matchContents={{ vertical: true }}>
             <Waiting
