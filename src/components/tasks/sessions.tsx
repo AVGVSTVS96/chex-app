@@ -1,5 +1,5 @@
 import { Spacer } from "@expo/ui";
-import { animation, clipped, frame } from "@expo/ui/swift-ui/modifiers";
+import { animation, frame } from "@expo/ui/swift-ui/modifiers";
 import type { ReactNode } from "react";
 
 import { PageChrome } from "@/components/tasks/bar";
@@ -13,6 +13,7 @@ import { useTasks } from "@/hooks/use-tasks";
 import { taskIn } from "@/live/inbox";
 import { motion, rowsKey } from "@/motion";
 import { useColumnBack } from "@/screens/shell";
+import { useBleed } from "@/screens/tab-page";
 import { theme } from "@/theme";
 
 import { PagesView } from "../../../modules/pages";
@@ -28,6 +29,7 @@ export const SessionTasks = ({
 }) => {
   const { channels, offline } = useChannels(open, true);
   const chosen = useChosen(open, pages);
+  const bleed = useBleed();
   const channel = channels?.find((one) => one.session === chosen);
 
   // WHY: nothing opens by itself: with no task open the list is the only page, and takes the screen.
@@ -62,11 +64,11 @@ export const SessionTasks = ({
       {...PAGED}
       meet={room.meet ?? 0}
       edge={theme.edge}
+      bleed={bleed}
       onShape={pages.placed}
       modifiers={[
         frame({ maxWidth: Infinity, alignment: "top" }),
         upTo(),
-        clipped(),
         animation(motion.page, rowsKey([...pages.path, chosen ?? ""])),
       ]}
     >

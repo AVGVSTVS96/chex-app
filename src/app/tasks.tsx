@@ -1,5 +1,5 @@
 import { ZStack } from "@expo/ui/swift-ui";
-import { clipped, frame } from "@expo/ui/swift-ui/modifiers";
+import { frame } from "@expo/ui/swift-ui/modifiers";
 import { useIsFocused, useLocalSearchParams } from "expo-router";
 import { useState } from "react";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
@@ -56,10 +56,7 @@ const Placed = ({
     <Host seedColor={theme.tint} avoids="keyboard" testID="tasks-page" style={{ flex: 1 }}>
       <ZStack
         alignment="top"
-        modifiers={[
-          frame({ maxWidth: Infinity, maxHeight: Infinity, alignment: "top" }),
-          clipped(),
-        ]}
+        modifiers={[frame({ maxWidth: Infinity, maxHeight: Infinity, alignment: "top" })]}
       >
         <SessionTasks open={open} pages={pages} room={placed} />
       </ZStack>

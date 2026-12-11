@@ -23,6 +23,7 @@ export type PagesProps = CommonViewModifierProps & {
   column: Columns;
   behind: number;
   edge: ColorValue;
+  bleed?: { leading: number; trailing: number };
   onShape: (shape: Shape) => void;
   children: ReactNode;
 };
