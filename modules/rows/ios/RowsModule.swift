@@ -7,5 +7,6 @@ public final class RowsModule: Module {
     ExpoUIView(SignView.self)
     ExpoUIView(WorkersView.self)
     ExpoUIView(PressView.self)
+    ExpoUIView(SwipeView.self)
   }
 }
