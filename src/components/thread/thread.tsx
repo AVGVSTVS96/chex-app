@@ -110,7 +110,7 @@ export const Thread = ({
 const Messages = ({ thread, onDrawer }: { thread: Read; onDrawer: (() => void) | undefined }) => {
   const { chat, detail, pending } = thread;
   const ask = detail?.ask;
-  const answering = pending.some((sent) => sent.answers?.ask === ask?.id && !sent.failed);
+  const answering = pending.some((sent) => sent.settles?.ask === ask?.id && !sent.failed);
 
   return (
     <>

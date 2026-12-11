@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import test from "node:test";
 
-import { arrived, newKey, said } from "../src/live/chat";
+import { arrived, newKey, quoteOf, said } from "../src/live/chat";
 import { MediaId } from "../src/live/media";
 import { TaskId } from "../src/live/tasks";
 import type { Chat } from "../src/live/tasks";
@@ -71,6 +71,63 @@ test("a photo sent with no words arrives as your turn holding that many photos",
     ),
     true,
   );
+});
+
+const asked = (state: "open" | "answered" | "dismissed") => ({
+  id: "7",
+  from: "chex" as const,
+  text: "Warm or cool?",
+  ask: { id: "7", question: "Warm or cool?", options: ["Warm", "Cool"], multiple: false, state },
+});
+
+test("an answer or a dismissal shows until its ask is no longer open", () => {
+  const base = { id: TaskId.parse("t"), key: "app-abc12345", media: [], total: 1 };
+  const answer = { ...base, text: "Warm", settles: { ask: "7", choices: ["Warm"] } };
+  const dismissal = { ...base, text: "", settles: { ask: "7", choices: null } };
+  const waiting = [{ key: "app:app-abc12345", text: "Warm", at: "" }];
+
+  assert.equal(arrived(chat([asked("open")], waiting), answer), false);
+  assert.equal(arrived(chat([asked("open"), { from: "me", text: "Warm" }]), answer), false);
+  assert.equal(arrived(chat([asked("answered")]), answer), true);
+  assert.equal(arrived(chat([asked("open"), { from: "me", text: "" }]), dismissal), false);
+  assert.equal(arrived(chat([asked("dismissed")]), dismissal), true);
+});
+
+test("an answer to a chex that lists no asks yet arrives as your turn, as before", () => {
+  const sent = {
+    id: TaskId.parse("t"),
+    key: "app-abc12345",
+    text: "Warm",
+    media: [],
+    total: 1,
+    settles: { ask: "ask_1", choices: ["Warm"] },
+  };
+
+  assert.equal(arrived(chat([{ from: "chex", text: "Warm or cool?" }]), sent), false);
+  assert.equal(
+    arrived(
+      chat([
+        { from: "chex", text: "Warm or cool?" },
+        { from: "me", text: "Warm" },
+      ]),
+      sent,
+    ),
+    true,
+  );
+});
+
+test("a turn is quoted on one line, an ask by its question, and only when chex gave it an id", () => {
+  assert.deepEqual(quoteOf({ id: "in_1", from: "me", text: " two\n\n  lines " }), {
+    id: "in_1",
+    from: "me",
+    text: "two lines",
+  });
+  assert.deepEqual(quoteOf({ ...asked("open"), text: "" }), {
+    id: "7",
+    from: "chex",
+    text: "Warm or cool?",
+  });
+  assert.equal(quoteOf({ from: "chex", text: "Shipped." }), undefined);
 });
 
 test("app keys fit what chex takes", () => {

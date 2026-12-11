@@ -135,9 +135,15 @@ export const createChex = ({ request, send, source, upload }: Client) => {
         await request(`/channels/${enc(id)}`, ChannelDetail, { after, signal }),
       chat: async (id: ChannelId, after?: number, signal?: AbortSignal) =>
         await request(`/channels/${enc(id)}/chat`, Chat, { after, signal }),
-      send: async (id: ChannelId, text: string, key: string, picked: Picked[] = []) => {
+      send: async (
+        id: ChannelId,
+        text: string,
+        key: string,
+        picked: Picked[] = [],
+        replyTo?: string,
+      ) => {
         await send(`/channels/${enc(id)}/chat`, {
-          body: { text, key, ...(await mediaOf(picked)) },
+          body: { text, key, replyTo, ...(await mediaOf(picked)) },
         });
       },
       stop: async (id: ChannelId) => {
@@ -145,6 +151,9 @@ export const createChex = ({ request, send, source, upload }: Client) => {
       },
       answer: async (id: ChannelId, key: string, askId: string, choices: string[]) => {
         await send(`/channels/${enc(id)}/answer`, { body: { key, askId, choices } });
+      },
+      dismiss: async (id: ChannelId, askId: string) => {
+        await send(`/channels/${enc(id)}/dismiss`, { body: { askId } });
       },
     },
     asks: {

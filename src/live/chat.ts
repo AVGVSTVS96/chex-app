@@ -1,5 +1,5 @@
 import type { Picked } from "./media";
-import type { Chat, ChatTurn, TaskId } from "./tasks";
+import type { Chat, ChatTurn, ReplyTarget, TaskId } from "./tasks";
 
 export interface Sending<Id = TaskId> {
   id: Id;
@@ -7,11 +7,12 @@ export interface Sending<Id = TaskId> {
   text: string;
   media: Picked[];
   total: number;
-  answers?: { ask: string; choices: string[] };
+  settles?: { ask: string; choices: string[] | null };
+  replyTo?: ReplyTarget;
   failed?: { why: string; again: boolean };
 }
 
-export const arrived = <Id>(chat: Chat, sent: Omit<Sending<Id>, "id">) =>
+const echoed = <Id>(chat: Chat, sent: Omit<Sending<Id>, "id">) =>
   chat.waiting.some(({ key }) => key.endsWith(`:${sent.key}`)) ||
   chat.turns
     .slice(Math.max(0, sent.total - (chat.total - chat.turns.length)))
@@ -21,6 +22,21 @@ export const arrived = <Id>(chat: Chat, sent: Omit<Sending<Id>, "id">) =>
         turn.text === sent.text &&
         (turn.media?.length ?? 0) === sent.media.length,
     );
+
+export const arrived = <Id>(chat: Chat, sent: Omit<Sending<Id>, "id">) => {
+  const asked = chat.turns.find((turn) => turn.ask?.id === sent.settles?.ask)?.ask;
+
+  return asked ? asked.state !== "open" : echoed(chat, sent);
+};
+
+export const quoteOf = (turn: ChatTurn): ReplyTarget | undefined =>
+  turn.id === undefined
+    ? undefined
+    : {
+        id: turn.id,
+        from: turn.from,
+        text: (turn.ask?.question ?? turn.text).replaceAll(/\s+/gu, " ").trim(),
+      };
 
 export const newKey = () =>
   `app-${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 10)}`;

@@ -1,9 +1,9 @@
-import type { Channel } from "./channels";
+import type { Channel, ChannelId } from "./channels";
 import { said } from "./chat";
 import type { Sending } from "./chat";
 import type { Chat, ChatTurn } from "./tasks";
 
-export type Posted = Omit<Sending, "id">;
+export type Posted = Sending<ChannelId>;
 
 export type Line =
   | { kind: "stamp"; key: string; at: string }

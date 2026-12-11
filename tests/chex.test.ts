@@ -393,6 +393,8 @@ test("writing into a channel, stopping it and answering its question go to the c
   await chex.channels.send(channel, "Ship it", "app-1");
   await chex.channels.stop(channel);
   await chex.channels.answer(channel, "app-2", "ask_1", ["Warm"]);
+  await chex.channels.send(channel, "Warm", "app-3", [], "7");
+  await chex.channels.dismiss(channel, "7");
   assert.deepEqual(
     seen.map(({ url, init }) =>
       `${init?.method} ${url.slice(url.indexOf("/", 8))} ${sentTextIfAny(init)}`.trim(),
@@ -401,6 +403,8 @@ test("writing into a channel, stopping it and answering its question go to the c
       'POST /channels/ch_2/chat {"text":"Ship it","key":"app-1"}',
       "POST /channels/ch_2/stop",
       'POST /channels/ch_2/answer {"key":"app-2","askId":"ask_1","choices":["Warm"]}',
+      'POST /channels/ch_2/chat {"text":"Warm","key":"app-3","replyTo":"7"}',
+      'POST /channels/ch_2/dismiss {"askId":"7"}',
     ],
   );
 });
