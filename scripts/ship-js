@@ -24,5 +24,5 @@ cd "$release"
 rm -rf dist
 npx expo export --platform ios --output-dir dist >/dev/null
 npx expo config --type public --json >dist/expo-config.json
-HEX_UPDATES_DIR=$updates node updates/store.mts publish dist ios "$runtime" dist/expo-config.json
+CHEX_UPDATES_DIR=$updates node updates/store.mts publish dist ios "$runtime" dist/expo-config.json
 echo "shipped $(git log --oneline -1 | cut -c1-80)"

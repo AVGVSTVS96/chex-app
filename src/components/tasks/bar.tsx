@@ -147,7 +147,7 @@ export const Talk = ({
 }) => (
   <BarButton
     shape={alone ? "capsule" : "circle"}
-    label={`Talk ${about} through with hex`}
+    label={`Talk ${about} through with chex`}
     testID="talk-it-through"
     onPress={onPress}
   >

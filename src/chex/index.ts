@@ -4,7 +4,7 @@ import { File, Paths, UploadType } from "expo-file-system";
 import { fetch } from "expo/fetch";
 import * as z from "zod/mini";
 
-import { createHex } from "./api";
+import { createChex } from "./api";
 import { createClient } from "./client";
 import { createPendingTracker, isStandIn, startPeekBridge } from "./peek";
 import { SERVERS, chosen, offered, savedIn, switchIn } from "./server";
@@ -21,7 +21,7 @@ export const switchServer = async (id: string) => {
 
 const pending = createPendingTracker();
 
-export const hex = createHex(
+export const chex = createChex(
   createClient({
     fetch,
     onPending: pending.track,

@@ -2,7 +2,7 @@ import { useState } from "react";
 import { Settings } from "react-native";
 import * as z from "zod/mini";
 
-const KEY = "HexDrafts";
+const KEY = "ChexDrafts";
 
 const Drafts = z.record(z.string(), z.string());
 

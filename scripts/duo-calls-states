@@ -1,6 +1,6 @@
-# The Calls tab over invented calls: ANSWERS=scripts/duo-calls.json HEX=kept scripts/duo shoot <ref> scripts/duo-calls-states
+# The Calls tab over invented calls: ANSWERS=scripts/duo-calls.json CHEX=kept scripts/duo shoot <ref> scripts/duo-calls-states
 # call-live is a pretend call (?demo=call).
-call         hexvoice:///
-call-live    hexvoice:///?demo=call
-history      hexvoice:///?open=calls
-settings     hexvoice:///?open=settings
+call         chexapp:///
+call-live    chexapp:///?demo=call
+history      chexapp:///?open=calls
+settings     chexapp:///?open=settings

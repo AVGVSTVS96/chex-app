@@ -57,7 +57,7 @@ const call = (id: string, started: string): CallSummary =>
     preview: "Is the build green?",
   });
 
-test("calls group under today, yesterday and earlier, newest first, as hex sends them", () => {
+test("calls group under today, yesterday and earlier, newest first, as chex sends them", () => {
   const now = new Date(2026, 9, 13, 9);
 
   const days = byDay(
@@ -83,7 +83,7 @@ test("calls group under today, yesterday and earlier, newest first, as hex sends
   assert.equal(callTime(new Date(2026, 8, 30, 12).toISOString(), now), "Sep 30");
 });
 
-test("a call reads as its title, or your first words until hex names it", () => {
+test("a call reads as its title, or your first words until chex names it", () => {
   assert.equal(callName({ title: "Build check", preview: "Is the build green?" }), "Build check");
   assert.equal(callName({ preview: "Is the build green?" }), "Is the build green?");
   assert.equal(callLength(14), "14 sec");
@@ -93,7 +93,7 @@ test("a call reads as its title, or your first words until hex names it", () => 
   assert.equal(clock(61_200), "1:01");
 });
 
-test("each of hex’s tasks is one marker where it started, showing how it ended up", () => {
+test("each of chex’s tasks is one marker where it started, showing how it ended up", () => {
   const moments = timeline({
     turns: [
       { who: "you", at: 3000, text: "Make a plan" },
@@ -111,7 +111,7 @@ test("each of hex’s tasks is one marker where it started, showing how it ended
   );
 });
 
-test("a call shows when the phone took its audio and the time-limit warning, and its copy leads with hex’s wrap-up", () => {
+test("a call shows when the phone took its audio and the time-limit warning, and its copy leads with chex’s wrap-up", () => {
   const record = {
     id: CallId.parse("live_1"),
     started: "2026-10-13T10:00:00.000Z",
@@ -137,7 +137,7 @@ test("a call shows when the phone took its audio and the time-limit warning, and
   );
 });
 
-test("muting hex by voice and calling off a handoff stay in the call’s record as hex wrote them", () => {
+test("muting chex by voice and calling off a handoff stay in the call’s record as chex wrote them", () => {
   const record = CallRecord.parse({
     id: "live_2",
     started: "2026-11-10T16:00:00.000Z",
@@ -145,9 +145,9 @@ test("muting hex by voice and calling off a handoff stay in the call’s record 
     turns: [],
     tasks: [],
     moments: [
-      { at: 1000, kind: "muted", text: "You muted hex" },
-      { at: 5000, kind: "unmuted", text: "You unmuted hex" },
-      { at: 9000, kind: "stopped", text: "You called it off, so hex stopped" },
+      { at: 1000, kind: "muted", text: "You muted chex" },
+      { at: 5000, kind: "unmuted", text: "You unmuted chex" },
+      { at: 9000, kind: "stopped", text: "You called it off, so chex stopped" },
     ],
   });
 
@@ -186,7 +186,7 @@ test("a photo or clip you sent a call shows as your turn, live and after, wherev
   );
 });
 
-test("a link hex sent sits under the voice line that answered, live and after, and an unknown item is left out", () => {
+test("a link chex sent sits under the voice line that answered, live and after, and an unknown item is left out", () => {
   const link = {
     _tag: "link" as const,
     title: "fix: retry",
@@ -219,7 +219,9 @@ test("a link hex sent sits under the voice line that answered, live and after, a
     timeline(record).map((moment) => (moment.kind === "item" ? moment.item.title : moment.kind)),
     ["turn", "turn", "turn", "fix: retry", "turn"],
   );
-  assert.ok(transcriptText(record).includes("hex: fix: retry (https://github.com/o/r/commit/abc)"));
+  assert.ok(
+    transcriptText(record).includes("chex: fix: retry (https://github.com/o/r/commit/abc)"),
+  );
 });
 
 test("before the voice answers, a link shows at the end, then moves under the answer", () => {

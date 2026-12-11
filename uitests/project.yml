@@ -9,7 +9,7 @@ targets:
     sources: [DuoTests.swift]
     settings:
       base:
-        PRODUCT_BUNDLE_IDENTIFIER: com.shahidy.hexvoice.duotests
+        PRODUCT_BUNDLE_IDENTIFIER: com.shahidy.chexapp.duotests
         GENERATE_INFOPLIST_FILE: YES
         SWIFT_VERSION: "5.0"
 schemes:

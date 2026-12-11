@@ -14,7 +14,7 @@ const chat = (turns: Chat["turns"], waiting: Chat["waiting"] = [], total = turns
   waiting,
 });
 
-test("what you sent shows until hex has it waiting under its key, or said after you sent it", () => {
+test("what you sent shows until chex has it waiting under its key, or said after you sent it", () => {
   const sent = { id: TaskId.parse("t"), key: "app-abc12345", text: "ship it", media: [], total: 2 };
 
   const before = [
@@ -73,7 +73,7 @@ test("a photo sent with no words arrives as your turn holding that many photos",
   );
 });
 
-test("app keys fit what hex takes", () => {
+test("app keys fit what chex takes", () => {
   assert.match(newKey(), /^app-[\w-]{8,60}$/u);
 });
 

@@ -113,7 +113,7 @@ private struct Hex {
 
   // Each ask's timings, read off the phone with `log collect`: how long the app had been running when
   // Siri started the ask says whether asking launched it.
-  static let log = Logger(subsystem: "com.shahidy.hexvoice", category: "siri")
+  static let log = Logger(subsystem: "com.shahidy.chexapp", category: "siri")
 
   let origin: String
   let token: String

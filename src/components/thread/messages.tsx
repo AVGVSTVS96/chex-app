@@ -76,13 +76,13 @@ export const Said = ({
   }
 
   return (
-    <Hexs>
+    <Chexs>
       <Media media={turn.media ?? []} size="turn" side="start" />
       {one.text ? <Prose>{one.text}</Prose> : null}
       {(turn.files ?? []).map((file) => (
         <ResourceCard key={file.id} file={file} onPress={onDrawer} />
       ))}
-    </Hexs>
+    </Chexs>
   );
 };
 
@@ -136,7 +136,7 @@ export const Asked = ({
   };
 
   return (
-    <Hexs spacing={answers.gap}>
+    <Chexs spacing={answers.gap}>
       <Prose>{ask.question}</Prose>
       {onAnswer ? (
         <Column alignment="start" spacing={answers.between}>
@@ -168,10 +168,10 @@ export const Asked = ({
       ) : null}
       {onAnswer && ask.pick !== undefined ? (
         <Text numberOfLines={1} variant="caption" tone="secondary">
-          {`hex would pick ${ask.pick}`}
+          {`chex would pick ${ask.pick}`}
         </Text>
       ) : null}
-    </Hexs>
+    </Chexs>
   );
 };
 
@@ -243,7 +243,7 @@ const Yours = ({ children }: { children: ReactNode }) => (
   </Column>
 );
 
-const Hexs = ({ spacing = space[3], children }: { spacing?: number; children: ReactNode }) => (
+const Chexs = ({ spacing = space[3], children }: { spacing?: number; children: ReactNode }) => (
   <Column
     alignment="start"
     spacing={spacing}

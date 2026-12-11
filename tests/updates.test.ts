@@ -192,7 +192,7 @@ test("serves the install link's page, manifest and build, never cached", async (
 
   const plist = await fetch(`${origin}/install/manifest.plist`);
   assert.equal(plist.headers.get("content-type"), "application/xml");
-  const missing = await fetch(`${origin}/install/hex-1.ipa`);
+  const missing = await fetch(`${origin}/install/chex-1.ipa`);
   assert.equal(missing.status, 404);
   const outside = await fetch(`${origin}/install/..%2Fios`);
   assert.equal(outside.status, 404);

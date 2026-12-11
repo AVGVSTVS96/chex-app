@@ -5,7 +5,7 @@ import { theme } from "@/theme";
 import { metrics, radius } from "@/ui/tokens";
 
 export const Turn = ({ you, children }: { you: boolean; children: ReactNode }) => (
-  <View style={you ? styles.you : styles.hex}>{children}</View>
+  <View style={you ? styles.you : styles.chex}>{children}</View>
 );
 
 const styles = StyleSheet.create({
@@ -18,5 +18,5 @@ const styles = StyleSheet.create({
     paddingHorizontal: metrics.bubbleX,
     paddingVertical: metrics.bubbleY,
   },
-  hex: { alignSelf: "flex-start", maxWidth: "96%" },
+  chex: { alignSelf: "flex-start", maxWidth: "96%" },
 });

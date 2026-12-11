@@ -21,7 +21,7 @@ import type { CallRecord } from "../src/live/calls";
 import { MediaId } from "../src/live/media";
 import type { LiveSnapshot, TranscriptEntry } from "../src/live/types";
 
-const words: TranscriptEntry[] = [{ id: "user-0", role: "user", text: "Hi hex", startMs: 0 }];
+const words: TranscriptEntry[] = [{ id: "user-0", role: "user", text: "Hi chex", startMs: 0 }];
 
 const session = (change: Partial<LiveSnapshot> = {}): LiveSnapshot => ({
   status: "idle",
@@ -41,7 +41,7 @@ const record = (change: Partial<CallRecord> = {}): CallRecord => ({
   id: CallId.parse("phone_1"),
   from: "phone-out",
   started: "2026-11-03T08:00:00.000Z",
-  turns: [{ who: "voice", at: 0, text: "Hey, it is hex" }],
+  turns: [{ who: "voice", at: 0, text: "Hey, it is chex" }],
   tasks: [],
   ...change,
 });
@@ -88,7 +88,7 @@ test("connecting here locks the voice, thinks, and offers to cancel", () => {
   });
 });
 
-test("a live call here listens, speaks while hex talks, and goes quiet when muted", () => {
+test("a live call here listens, speaks while chex talks, and goes quiet when muted", () => {
   assert.equal(personaOf(live(), false), "listening");
   assert.equal(personaOf(live(), true), "speaking");
   assert.equal(personaOf(live({ muted: true }), false), "idle");
@@ -117,7 +117,7 @@ test("iOS taking the audio shows the microphone off and says the call is paused"
   });
 });
 
-test("telling hex to mute itself shows it muted, apart from the microphone, until you unmute it", () => {
+test("telling chex to mute itself shows it muted, apart from the microphone, until you unmute it", () => {
   const said = (...kinds: ("muted" | "unmuted")[]) =>
     callOf(session({ status: "connected", callId: sess, transcript: words }), nobody, {
       moments: kinds.map((kind, at) => ({ at, kind, text: "" })),
@@ -126,19 +126,19 @@ test("telling hex to mute itself shows it muted, apart from the microphone, unti
   const hushed = said("muted");
 
   assert.equal(personaOf(hushed, false), "idle");
-  assert.equal(statusOf(hushed), "hex muted");
-  assert.deepEqual(footerOf(hushed, false), { kind: "hushed", text: "hex muted · say “unmute”" });
-  assert.deepEqual(buttonsOf(hushed).mute, { muted: "hex", enabled: true });
+  assert.equal(statusOf(hushed), "chex muted");
+  assert.deepEqual(footerOf(hushed, false), { kind: "hushed", text: "chex muted · say “unmute”" });
+  assert.deepEqual(buttonsOf(hushed).mute, { muted: "chex", enabled: true });
   assert.equal(footerOf(said("muted", "unmuted"), false), undefined);
   assert.equal(personaOf(said("muted", "unmuted"), false), "listening");
 
   const away = callOf(session(), {
-    record: record({ moments: [{ at: 0, kind: "muted", text: "You muted hex" }] }),
+    record: record({ moments: [{ at: 0, kind: "muted", text: "You muted chex" }] }),
     leaving: false,
   });
 
   assert.equal(footerOf(away, false)?.kind, "hushed");
-  assert.deepEqual(buttonsOf(away).mute, { muted: "hex", enabled: false });
+  assert.deepEqual(buttonsOf(away).mute, { muted: "chex", enabled: false });
 
   const both = callOf(
     session({ status: "connected", callId: sess, muted: true, transcript: words }),
@@ -146,8 +146,8 @@ test("telling hex to mute itself shows it muted, apart from the microphone, unti
     { moments: [{ at: 0, kind: "muted", text: "" }] },
   );
 
-  assert.equal(statusOf(both), "Microphone and hex muted");
-  assert.deepEqual(footerOf(both, false), { kind: "hushed", text: "hex muted" });
+  assert.equal(statusOf(both), "Microphone and chex muted");
+  assert.deepEqual(footerOf(both, false), { kind: "hushed", text: "chex muted" });
   assert.deepEqual(buttonsOf(both).mute, { muted: "app", enabled: true });
   assert.equal(personaOf(away, false), "idle");
 });
@@ -191,7 +191,7 @@ test("a call that ended here says how and how long, and its words stay", () => {
 
 test("a call that never connected says so in red, with why, and offers to retry", () => {
   const failed = callOf(
-    session({ status: "error", ending: "no-connect", error: "Cannot reach hex." }),
+    session({ status: "error", ending: "no-connect", error: "Cannot reach chex." }),
     nobody,
   );
 
@@ -201,7 +201,7 @@ test("a call that never connected says so in red, with why, and offers to retry"
     text: "Couldn’t connect",
     bad: true,
   });
-  assert.equal(errorOf(failed), "Cannot reach hex.");
+  assert.equal(errorOf(failed), "Cannot reach chex.");
   assert.equal(buttonsOf(failed).call, "retry");
   assert.equal(showsWords(failed, { viewing: false, cards: 0 }), false);
 });
@@ -233,25 +233,25 @@ test("a past call on screen opens the words and hides how the last call ended", 
   assert.equal(showsWords(ended, { viewing: true, cards: 0 }), true);
 });
 
-test("a call hex holds elsewhere shows as the call, with its words and where it is", () => {
+test("a call chex holds elsewhere shows as the call, with its words and where it is", () => {
   const away = callOf(session(), { record: record(), leaving: false });
   assert.deepEqual(seen(away), {
     persona: "listening",
     wake: 1,
-    status: "hex called you, on your phone",
+    status: "chex called you, on your phone",
     buttons: { call: "end", mute: { muted: "none", enabled: false }, add: true },
     words: true,
-    footer: { kind: "elsewhere", text: "On your phone · hex called you" },
+    footer: { kind: "elsewhere", text: "On your phone · chex called you" },
     error: undefined,
     voiceLocked: false,
   });
   assert.deepEqual(
     wordsOf(away).map(({ role, text }) => [role, text]),
-    [["assistant", "Hey, it is hex"]],
+    [["assistant", "Hey, it is chex"]],
   );
 });
 
-test("hanging up a call elsewhere shows it ending until hex confirms", () => {
+test("hanging up a call elsewhere shows it ending until chex confirms", () => {
   const leaving = callOf(session(), { record: record({ from: "web" }), leaving: true });
   assert.equal(personaOf(leaving, false), "thinking");
   assert.equal(statusOf(leaving), "Ending conversation");
@@ -272,7 +272,7 @@ test("a call elsewhere that ended stays on screen with how it ended and its word
   assert.deepEqual(footerOf(ended, false), {
     kind: "ended",
     id: "phone_1",
-    text: "hex hung up · 3 min",
+    text: "chex hung up · 3 min",
     bad: false,
   });
   assert.equal(showsWords(ended, { viewing: false, cards: 0 }), true);
@@ -291,18 +291,18 @@ test("with nothing said and no call, the words never open beside the orb", () =>
   assert.equal(showsWords(cancelled, { viewing: false, cards: 0 }), false);
 });
 
-test("an ask hex put on the call opens the words before anything is said", () => {
+test("an ask chex put on the call opens the words before anything is said", () => {
   assert.equal(showsWords(callOf(session(), nobody), { viewing: false, cards: 1 }), true);
 });
 
-test("the call going on now is named by hex once it answers, wherever it is", () => {
+test("the call going on now is named by chex once it answers, wherever it is", () => {
   assert.equal(callIdOf(callOf(session({ status: "connecting" }), nobody)), undefined);
   assert.equal(callIdOf(live()), "sess_1");
   assert.equal(callIdOf(callOf(session(), { record: record(), leaving: false })), "phone_1");
   assert.equal(callIdOf(callOf(session({ callId: sess, ending: "you" }), nobody)), undefined);
 });
 
-test("a call here wins over the one hex says it holds", () => {
+test("a call here wins over the one chex says it holds", () => {
   const both = callOf(session({ status: "connected", callId: sess }), {
     record: record(),
     leaving: false,
@@ -358,7 +358,7 @@ test("what you sent a call shows among its words, going then sent, until the rec
   assert.equal(withSent(callOf(session(), nobody), [sent(sess, 1)]).kind, "none");
 });
 
-test("on a call from this phone, a link hex sent shows in the words, under the answer", () => {
+test("on a call from this phone, a link chex sent shows in the words, under the answer", () => {
   const answered: TranscriptEntry[] = [
     ...words,
     { id: "assistant-1", role: "assistant", text: "Pushed it.", startMs: 4000 },
@@ -374,6 +374,6 @@ test("on a call from this phone, a link hex sent shows in the words, under the a
 
   assert.deepEqual(
     wordsOf(call).map((entry) => entry.item ?? entry.text),
-    ["Hi hex", "Pushed it.", item],
+    ["Hi chex", "Pushed it.", item],
   );
 });

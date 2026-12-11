@@ -1,19 +1,19 @@
-# On chex, a task is one thread: its messages, hex's open question with its answers as buttons, the
+# On chex, a task is one thread: its messages, chex's open question with its answers as buttons, the
 # work line while it works, and a field that writes into it, over the checks' own channels:
-# ANSWERS=scripts/duo-sessions.json HEX=kept scripts/duo tap <ref> scripts/duo-session-chat-taps
-launch hexvoice:///tasks?task=hs_lamp
+# ANSWERS=scripts/duo-sessions.json CHEX=kept scripts/duo tap <ref> scripts/duo-session-chat-taps
+launch chexapp:///tasks?task=hs_lamp
 wait 3
 shoot asked
 tap answer-Warm
 wait 1
 shoot answered
-launch hexvoice:///tasks?task=hs_garden
+launch chexapp:///tasks?task=hs_garden
 wait 3
 shoot working
 tap Stop
 wait 1
 shoot stopped
-launch hexvoice:///tasks?task=hs_trip
+launch chexapp:///tasks?task=hs_trip
 wait 3
 type thread-input typed
 above-keyboard thread-input

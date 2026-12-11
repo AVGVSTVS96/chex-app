@@ -1,10 +1,10 @@
-# Answering a question in your own words, and putting one away: ANSWERS=scripts/duo-markdown.json HEX=kept scripts/duo tap <ref> scripts/duo-ask-taps
+# Answering a question in your own words, and putting one away: ANSWERS=scripts/duo-markdown.json CHEX=kept scripts/duo tap <ref> scripts/duo-ask-taps
 # "Answer in your own words" on its card docks one box above the keyboard, replying to that
 # question, with Send as note and Answer under it, dimmed until there are words; let go of empty,
 # the page's message box comes back, as it does on its x.
 # Words typed and not sent stay: the page closes, and the app starts again, and the card's row
 # shows them, the keyboard down.
-launch hexvoice:///?tasks=md
+launch chexapp:///?tasks=md
 wait 3
 tap ask-card
 wait 1
@@ -24,10 +24,10 @@ shoot ask-writing
 tap back
 wait 1
 no-keyboard leaving the page
-open hexvoice:///?tasks=md
+open chexapp:///?tasks=md
 wait 2
 shoot ask-held
-launch hexvoice:///?tasks=md
+launch chexapp:///?tasks=md
 wait 3
 no-keyboard opening on held words
 shoot ask-held-relaunch
@@ -42,7 +42,7 @@ tap Undo
 wait 1
 shoot ask-back
 # The same swipe on its row in the Tasks list.
-launch hexvoice:///?tasks
+launch chexapp:///?tasks
 wait 3
 tap tasks-search
 type tasks-search-field iPad
@@ -54,7 +54,7 @@ wait 1
 shoot row-put-away
 # A note says the question is still open; a long answer stays in sight as it grows; an answer
 # folds the card to what was said and clears the words, so the next run starts on none.
-launch hexvoice:///?tasks=md
+launch chexapp:///?tasks=md
 wait 3
 tap ask-own
 type ask-input  and the other

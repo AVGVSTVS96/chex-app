@@ -5,7 +5,7 @@ public final class VoiceToneModule: Module {
   private static let tick = 1.0 / 30
   private static let window = 0.048
 
-  private let queue = DispatchQueue(label: "hex.voice-tone", qos: .userInteractive)
+  private let queue = DispatchQueue(label: "chex.voice-tone", qos: .userInteractive)
   private var timer: DispatchSourceTimer?
   private var routes: NSObjectProtocol?
   private var state = VoiceTone()

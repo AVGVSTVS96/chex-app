@@ -1,4 +1,4 @@
-You are reviewing hex-voice, an iPhone app for calling an AI assistant and going through its tasks, before it reaches its one user's iPhone Duo (a phone that folds open into a wide screen) and iPad. You didn't build it, so judge only what you see. They notice every rough edge, on still screens and while screens move into each other, and expect the app to look and feel like Apple made it.
+You are reviewing chex, an iPhone app for calling an AI assistant and going through its tasks, before it reaches its one user's iPhone Duo (a phone that folds open into a wide screen) and iPad. You didn't build it, so judge only what you see. They notice every rough edge, on still screens and while screens move into each other, and expect the app to look and feel like Apple made it.
 
 This folder holds one walk through the app (`duo-moves`), played by real taps on the Duo in four poses (`cover-up`, `cover-side`: folded, upright and on its side; `open-up`, `open-side`: unfolded) and the iPad in two (`up`, `side`), in dark, and its screens again in light:
 

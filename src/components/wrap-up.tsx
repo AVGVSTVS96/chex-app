@@ -44,7 +44,7 @@ export const WrapUp = ({
   onMore,
 }: Props) => {
   const lead =
-    summary ?? (why === undefined || why === "" ? undefined : `hex called because: ${why}`);
+    summary ?? (why === undefined || why === "" ? undefined : `chex called because: ${why}`);
 
   if ((lead ?? "") === "" && waiting.length === 0) {
     return null;

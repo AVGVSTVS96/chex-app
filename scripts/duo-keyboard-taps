@@ -1,6 +1,6 @@
 # A short drag of Tasks' content lets the keyboard go, wherever you type in Tasks:
-# ANSWERS=scripts/duo-markdown.json HEX=kept scripts/duo tap <ref> scripts/duo-keyboard-taps
-launch hexvoice:///?tasks=md
+# ANSWERS=scripts/duo-markdown.json CHEX=kept scripts/duo tap <ref> scripts/duo-keyboard-taps
+launch chexapp:///?tasks=md
 wait 3
 tap ask-card
 wait 1
@@ -11,7 +11,7 @@ scroll ask-card
 wait 1
 no-keyboard after a drag of the page
 shoot page-dragged
-launch hexvoice:///?tasks
+launch chexapp:///?tasks
 wait 3
 tap tasks-search
 type tasks-search-field voice

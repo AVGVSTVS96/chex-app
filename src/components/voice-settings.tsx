@@ -593,13 +593,13 @@ const ServerRow = ({
             switchServer(next).catch(() => {
               Alert.alert(
                 "Couldn't switch",
-                "The app couldn't save which hex to call, so it stays on this one.",
+                "The app couldn't save which server to call, so it stays on this one.",
               );
             });
           }
         }}
         enabled={enabled}
-        label="Which hex this app calls. The app restarts to switch"
+        label="Which server this app calls. The app restarts to switch"
         testID="server-picker"
       />
     </>
@@ -689,7 +689,7 @@ const VoicePage = ({
                 change({ personality: next });
               }}
               enabled={!!talk}
-              label="How hex comes across on calls"
+              label="How chex comes across on calls"
               testID="personality-picker"
             />
             <Separator />
@@ -704,7 +704,7 @@ const VoicePage = ({
                 change({ pace: next });
               }}
               enabled={!!talk}
-              label="How fast hex talks on calls"
+              label="How fast chex talks on calls"
               testID="pace-picker"
             />
             <Separator />
@@ -782,7 +782,9 @@ const Words = ({
         icon="text.quote"
         title="Your words"
         width={width}
-        label={words === undefined ? "Tell hex how to talk, in your words" : `Your words: ${words}`}
+        label={
+          words === undefined ? "Tell chex how to talk, in your words" : `Your words: ${words}`
+        }
         onPress={() => {
           if (enabled) {
             draft.current = words ?? "";
@@ -854,7 +856,7 @@ const Words = ({
                 padding({ all: metrics.rowInset }),
                 background(theme.card, { shape: "roundedRectangle", cornerRadius: radius.inner }),
                 tint(theme.accent),
-                accessibilityLabel("How hex should talk, in your words"),
+                accessibilityLabel("How chex should talk, in your words"),
               ]}
             />
           </Column>

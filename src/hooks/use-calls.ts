@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useState } from "react";
 import * as z from "zod/mini";
 
-import { hex } from "@/hex";
+import { chex } from "@/chex";
 import { useFailures } from "@/hooks/use-failures";
 import { forget, restore, store } from "@/hooks/use-kept";
 import { useWatch } from "@/hooks/use-watch";
@@ -33,7 +33,7 @@ export const useCalls = () => {
     }
   }, [listed]);
 
-  const watching = useWatch("calls", hex.calls.list, (list) => {
+  const watching = useWatch("calls", chex.calls.list, (list) => {
     setListed(list.calls);
     setJustEnded([]);
     setLive(list.live);
@@ -45,21 +45,21 @@ export const useCalls = () => {
 
   const remove = (id: CallId) => {
     const others = (calls: CallSummary[]) => calls.filter((call) => call.id !== id);
-    const fromHex = listed?.find((call) => call.id === id);
+    const fromChex = listed?.find((call) => call.id === id);
     const fromHere = justEnded.find((call) => call.id === id);
     setListed((current) => current && others(current));
     setJustEnded(others);
     void (async () => {
       const deleted = await tries.attempt(id, "Not deleted", async () => {
-        await hex.calls.remove(id);
+        await chex.calls.remove(id);
       });
 
       if (deleted) {
         forget(saved(id));
       }
 
-      if (!deleted && fromHex) {
-        setListed((current) => putBack(current ?? [], fromHex));
+      if (!deleted && fromChex) {
+        setListed((current) => putBack(current ?? [], fromChex));
       }
 
       if (!deleted && fromHere) {
@@ -112,7 +112,7 @@ export const usePastCall = (id: CallId | undefined) => {
 
   const watching = useWatch(
     id ?? null,
-    async (after, signal, watched) => await hex.calls.get(watched, after, signal),
+    async (after, signal, watched) => await chex.calls.get(watched, after, signal),
     (fresh) => {
       setCall(fresh);
 

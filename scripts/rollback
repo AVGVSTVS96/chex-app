@@ -18,7 +18,7 @@ flock 9
 
 case $kind in
   js)
-    HEX_UPDATES_DIR=$updates node "$(dirname "$0")/../updates/store.mts" rollback ios "$runtime"
+    CHEX_UPDATES_DIR=$updates node "$(dirname "$0")/../updates/store.mts" rollback ios "$runtime"
     echo "the app takes the JS before the latest the next time it comes to the front with no call live;" \
       "scripts/rollback js goes forward again"
     ;;
@@ -30,7 +30,7 @@ case $kind in
       mv "$link/$file.swap" "$link/previous/$file"
     done
     "$HOME/Developer/hangar/bin/hangar" rollback "$(jq -r .expo.ios.bundleIdentifier "$(dirname "$0")/../app.json")"
-    echo "hex $(jq -r .version "$link/latest.json") is back on the install link and in hangar;" \
+    echo "chex $(jq -r .version "$link/latest.json") is back on the install link and in hangar;" \
       "scripts/rollback native goes forward again"
     ;;
   *) die "usage: scripts/rollback [js|native]" ;;

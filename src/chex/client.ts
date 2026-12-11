@@ -62,7 +62,7 @@ export const createClient = ({
     go: (href: string, signal: AbortSignal) => Promise<{ status: number; text: string }>,
   ): Promise<string> => {
     if (origin === undefined || origin === "") {
-      throw new Error("Set EXPO_PUBLIC_HEX_URL to your hex voice address, then rebuild the app.");
+      throw new Error("Set EXPO_PUBLIC_CHEX_URL to your chex address, then rebuild the app.");
     }
 
     const controller = new AbortController();
@@ -92,7 +92,7 @@ export const createClient = ({
         (error instanceof Error &&
           (["AbortError", "NetworkError"].includes(error.name) || UNREACHABLE.has(error.message)))
       ) {
-        throw new Error(`Cannot reach hex. ${check}, then try again.`, {
+        throw new Error(`Cannot reach chex. ${check}, then try again.`, {
           cause: error,
         });
       }
@@ -186,7 +186,7 @@ const read = <S extends z.ZodMiniType>(path: string, schema: S, text: string): z
   }
 
   const where = parsed.error.issues[0]?.path.join(".") ?? "";
-  throw new Error(`hex sent ${path} in a shape this app can’t read${where ? ` (${where})` : ""}.`);
+  throw new Error(`chex sent ${path} in a shape this app can’t read${where ? ` (${where})` : ""}.`);
 };
 
 const Said = z.object({ error: z.object({ message: z.string() }) });
@@ -200,7 +200,7 @@ const wordsIn = (text: string) => {
 };
 
 const refusal = (status: number, text: string) => {
-  const said = wordsIn(text).slice(0, 300) || `hex answered HTTP ${status}.`;
+  const said = wordsIn(text).slice(0, 300) || `chex answered HTTP ${status}.`;
   const message = said.slice(0, 1).toUpperCase() + said.slice(1);
 
   return status < 500 ? new RefusedError(message, status) : new Error(message);

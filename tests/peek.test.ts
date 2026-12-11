@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import test from "node:test";
 
-import { createPendingTracker, hrefOf, isStandIn } from "../src/hex/peek";
+import { createPendingTracker, hrefOf, isStandIn } from "../src/chex/peek";
 
 const tick = async () => {
   // oxlint-disable-next-line promise/avoid-new -- simulates an animation frame in Node tests
@@ -14,14 +14,14 @@ test("isStandIn matches only the loopback stand-in paired with the check token",
   assert.equal(isStandIn("https://127.0.0.1:8799", "check"), true);
   assert.equal(isStandIn("https://127.0.0.1:8800/", "check"), true);
   assert.equal(isStandIn("https://127.0.0.1:8799", "real-token"), false);
-  assert.equal(isStandIn("https://hex.example.com", "check"), false);
+  assert.equal(isStandIn("https://chex.example.com", "check"), false);
   assert.equal(isStandIn(undefined, "check"), false);
 });
 
 test("hrefOf extracts path and query for deep links and keeps relative paths", () => {
-  assert.equal(hrefOf("hexvoice:///"), "/");
-  assert.equal(hrefOf("hexvoice:///tasks?task=hs_trip"), "/tasks?task=hs_trip");
-  assert.equal(hrefOf("hexvoice:///?open=settings"), "/?open=settings");
+  assert.equal(hrefOf("chexapp:///"), "/");
+  assert.equal(hrefOf("chexapp:///tasks?task=hs_trip"), "/tasks?task=hs_trip");
+  assert.equal(hrefOf("chexapp:///?open=settings"), "/?open=settings");
   assert.equal(hrefOf("/chat"), "/chat");
 });
 

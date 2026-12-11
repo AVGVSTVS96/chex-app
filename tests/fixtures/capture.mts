@@ -16,13 +16,13 @@ const Items = z.array(Item);
 const List = z.array(Json);
 const Scalar = z.union([z.string(), z.number(), z.boolean(), z.null()]).optional();
 
-const hex = z.string().default("http://127.0.0.1:8790").parse(process.env.HEX_URL);
+const chex = z.string().default("http://127.0.0.1:8790").parse(process.env.CHEX_URL);
 const token = z.string().optional().parse(process.env.EXPO_PUBLIC_HEX_TOKEN);
 const records = path.join(homedir(), ".claude/channels/voice/calls");
 const out = import.meta.dirname;
 
 const readWithoutStartingACheck = async (route: string) => {
-  const response = await fetch(`${hex}${route}${route.includes("?") ? "&" : "?"}after=1`, {
+  const response = await fetch(`${chex}${route}${route.includes("?") ? "&" : "?"}after=1`, {
     headers: { Authorization: `Bearer ${String(token)}` },
     signal: AbortSignal.timeout(900_000),
   });

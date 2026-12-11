@@ -3,7 +3,7 @@ Pod::Spec.new do |s|
   s.version        = '1.0.0'
   s.summary        = "Tasks' pages, one or two side by side, laid out by SwiftUI from the width it's given"
   s.author         = ''
-  s.homepage       = 'https://github.com/AVGVSTVS96/hex-voice'
+  s.homepage       = 'https://github.com/AVGVSTVS96/chex-app'
   s.license        = 'MIT'
   s.platforms      = { :ios => '18.0' }
   s.source         = { git: '' }

@@ -1,7 +1,7 @@
 import { useState } from "react";
 import * as z from "zod/mini";
 
-import { hex } from "@/hex";
+import { chex } from "@/chex";
 import { useKept } from "@/hooks/use-kept";
 import { useAnswer, useWatch } from "@/hooks/use-watch";
 import { Finished, TaskCounts, TaskRow } from "@/live/tasks";
@@ -14,7 +14,7 @@ export interface Counts {
 
 export const useTaskCounts = (listed: Counts | undefined): Counts => {
   const [counts, keep] = useKept("task-counts", TaskCounts);
-  useWatch("counts", hex.tasks.counts, keep);
+  useWatch("counts", chex.tasks.counts, keep);
 
   if (listed) {
     return listed;
@@ -26,7 +26,7 @@ export const useTaskCounts = (listed: Counts | undefined): Counts => {
 };
 
 export const raiseTask = async (id: TaskId) => {
-  await hex.tasks.talk(id);
+  await chex.tasks.talk(id);
 };
 
 const NONE: Finished[] = [];
@@ -36,7 +36,7 @@ export const useTasks = (open: boolean) => {
   const [finished, keepFinished] = useKept("finished", z.array(Finished));
   const [version, setVersion] = useState<number>();
 
-  const watching = useWatch(open ? "tasks" : null, hex.tasks.list, (list) => {
+  const watching = useWatch(open ? "tasks" : null, chex.tasks.list, (list) => {
     keep(list.tasks);
     keepFinished(list.finished);
     setVersion(list.version);
@@ -53,7 +53,7 @@ export const useTasks = (open: boolean) => {
 };
 
 export const useTaskOrPage = (id: TaskId | null, version: number | undefined) =>
-  useAnswer(id, version, hex.tasks.get);
+  useAnswer(id, version, chex.tasks.get);
 
 export const useTask = (id: TaskId | null, version: number | undefined) => {
   const { answer, ...answered } = useTaskOrPage(id, version);

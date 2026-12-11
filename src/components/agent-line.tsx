@@ -41,7 +41,7 @@ export const AgentLine = ({ line }: { line: Line | null }) => {
     return null;
   }
 
-  const label = `hex is ${line.state === "running" ? "working" : line.state}: ${line.text}${line.where ? `, ${line.where}` : ""}`;
+  const label = `chex is ${line.state === "running" ? "working" : line.state}: ${line.text}${line.where ? `, ${line.where}` : ""}`;
 
   return (
     <Animated.View

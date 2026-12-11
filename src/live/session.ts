@@ -168,10 +168,10 @@ export class LiveSession {
             if (this.generation === generation + 1) {
               this.update({ status: "error", error: message });
             } else {
-              console.warn("[hex] A cancelled session could not be confirmed closed.");
+              console.warn("[chex] A cancelled session could not be confirmed closed.");
             }
           } else {
-            console.warn("[hex] A cancelled session could not be confirmed closed.");
+            console.warn("[chex] A cancelled session could not be confirmed closed.");
           }
         }
 
@@ -228,7 +228,7 @@ export class LiveSession {
 
   // oxlint-disable-next-line no-comments/no-comments -- a fact the code can't show
   /* Only a hang-up ends a call. A connection that fails, or a session OpenAI ends on its own, has
-     the call carry on in a new session hex opens for the same call, with the call so far. */
+     the call carry on in a new session chex opens for the same call, with the call so far. */
   private lose(failure: string, reason?: string) {
     const { status } = this.snapshot;
 
@@ -317,7 +317,7 @@ export class LiveSession {
 
     if (Date.now() - this.lostAt > GIVE_UP) {
       this.serverClosed = true;
-      void this.stop("The connection to hex was lost.");
+      void this.stop("The connection to chex was lost.");
 
       return;
     }
@@ -408,7 +408,7 @@ export class LiveSession {
       }
 
       case "error": {
-        console.warn("[hex] The voice service refused a command; the call goes on.", event.error);
+        console.warn("[chex] The voice service refused a command; the call goes on.", event.error);
         break;
       }
     }
@@ -548,7 +548,7 @@ export class LiveSession {
       stats.sentPackets > this.lastSentPackets
     ) {
       console.info(
-        "[hex] Duplex transport verified: microphone RTP continues during assistant audio.",
+        "[chex] Duplex transport verified: microphone RTP continues during assistant audio.",
         { sentPackets: stats.sentPackets, receivedPackets: stats.receivedPackets },
       );
       this.reportedDuplex = true;
@@ -668,7 +668,7 @@ export class LiveSession {
       let confirmed = this.serverClosed;
 
       if (transport && !confirmed) {
-        // oxlint-disable-next-line promise/avoid-new -- hex's closed event confirms by callback, raced against a timeout
+        // oxlint-disable-next-line promise/avoid-new -- chex's closed event confirms by callback, raced against a timeout
         confirmed = await new Promise<boolean>((resolve) => {
           const timeout = setTimeout(() => {
             this.confirmClosed = undefined;

@@ -12,13 +12,13 @@ const call = CallId.parse("live_1");
 const photo: Picked = { uri: "file:///router.jpg", kind: "photo", type: "image/jpeg" };
 const clip: Picked = { uri: "file:///cable.mov", kind: "video", type: "video/quicktime" };
 
-interface HexThat {
+interface ChexThat {
   first?: number;
   refuse?: string[];
   callFails?: Error;
 }
 
-const hexThat = ({ first = 1, refuse = [], callFails }: HexThat = {}) => {
+const chexThat = ({ first = 1, refuse = [], callFails }: ChexThat = {}) => {
   const asked: string[] = [];
   let kept = first - 1;
 
@@ -27,7 +27,7 @@ const hexThat = ({ first = 1, refuse = [], callFails }: HexThat = {}) => {
       asked.push(`upload ${uri}`);
 
       if (refuse.includes(uri)) {
-        throw new Error("Cannot reach hex");
+        throw new Error("Cannot reach chex");
       }
 
       kept += 1;
@@ -46,9 +46,9 @@ const hexThat = ({ first = 1, refuse = [], callFails }: HexThat = {}) => {
   return { api, asked };
 };
 
-test("a batch goes up item by item, then to the call in one request, and a clip shows hex’s still", async () => {
+test("a batch goes up item by item, then to the call in one request, and a clip shows chex’s still", async () => {
   const batch = batchOf(call, 4000, [photo, clip], "k");
-  const { api, asked } = hexThat();
+  const { api, asked } = chexThat();
   const outcome = await deliver(call, batch, api);
   assert.deepEqual(asked, [
     "upload file:///router.jpg",
@@ -67,14 +67,14 @@ test("a batch goes up item by item, then to the call in one request, and a clip 
 
 test("when one item doesn’t go up, the batch never reaches the call, and trying again sends only that item before the batch", async () => {
   const batch = batchOf(call, 4000, [photo, clip], "k");
-  const first = hexThat({ refuse: ["file:///cable.mov"] });
+  const first = chexThat({ refuse: ["file:///cable.mov"] });
   const sent = settle(batch, batch, await deliver(call, batch, first.api));
   assert.deepEqual(first.asked, ["upload file:///router.jpg", "upload file:///cable.mov"]);
   assert.deepEqual(
     sent.map(({ id, entry }) => [id, entry.failed]),
     [
-      ["m1", "Cannot reach hex"],
-      [undefined, "Cannot reach hex"],
+      ["m1", "Cannot reach chex"],
+      [undefined, "Cannot reach chex"],
     ],
   );
 
@@ -86,7 +86,7 @@ test("when one item doesn’t go up, the batch never reaches the call, and tryin
       [true, undefined],
     ],
   );
-  const second = hexThat({ first: 2 });
+  const second = chexThat({ first: 2 });
   await deliver(call, again, second.api);
   assert.deepEqual(second.asked, ["upload file:///cable.mov", "call live_1 m1,m2"]);
 });
@@ -94,7 +94,7 @@ test("when one item doesn’t go up, the batch never reaches the call, and tryin
 test("a call that ended turns the batch down, and each item says why", async () => {
   const batch = batchOf(call, 4000, [photo], "k");
   const ended = Object.assign(new Error("That call isn’t live"), { status: 409 });
-  const outcome = await deliver(call, batch, hexThat({ callFails: ended }).api);
+  const outcome = await deliver(call, batch, chexThat({ callFails: ended }).api);
   assert.equal(outcome.error, ended);
   assert.deepEqual(
     settle(batch, batch, outcome).map(({ id, entry }) => [id, entry.failed]),
@@ -109,7 +109,7 @@ test("trying again takes only what didn’t go, from that batch alone", () => {
 
   const lost = batchOf(call, 2000, [photo, clip], "b").map((one) => ({
     ...one,
-    entry: { ...one.entry, sending: false, failed: "Cannot reach hex" },
+    entry: { ...one.entry, sending: false, failed: "Cannot reach chex" },
   }));
 
   const all = [...done, ...lost];

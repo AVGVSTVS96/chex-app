@@ -56,7 +56,7 @@ export const CallsSidebar = ({
       ) : (
         <ScrollView showsVerticalScrollIndicator={false} contentContainerStyle={styles.list}>
           {offline && (
-            <Text style={styles.offline}>Can’t reach hex. These are kept on this device.</Text>
+            <Text style={styles.offline}>Can’t reach chex. These are kept on this device.</Text>
           )}
           {days.map((day) => (
             <View key={day.label}>
@@ -239,10 +239,10 @@ const Empty = ({ offline }: { offline: boolean }) => (
         color={theme.secondary}
       />
     </View>
-    <Text style={styles.emptyTitle}>{offline ? "Can’t reach hex" : "No calls yet"}</Text>
+    <Text style={styles.emptyTitle}>{offline ? "Can’t reach chex" : "No calls yet"}</Text>
     <Text style={styles.emptyText}>
       {offline
-        ? `${server.reach}. Calls catches up on its own once hex answers.`
+        ? `${server.reach}. Calls catches up on its own once chex answers.`
         : "When a call ends, it lands here, whether you called from this app, the web page or your phone."}
     </Text>
   </View>

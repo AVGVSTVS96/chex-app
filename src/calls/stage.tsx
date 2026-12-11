@@ -53,7 +53,7 @@ interface Props {
   onEnded: (call: string) => void;
 }
 
-// WHY: Calls is hex and the one thing to do with it: History and Settings in the top corners, the orb in what's left, and at the foot Call hex, or on a call its controls.
+// WHY: Calls is chex and the one thing to do with it: History and Settings in the top corners, the orb in what's left, and at the foot Call chex, or on a call its controls.
 export const CallStage = ({
   arrangement,
   call,
@@ -116,7 +116,7 @@ export const CallStage = ({
         {agent && (
           <Pressable
             accessibilityRole="button"
-            accessibilityHint="Opens what hex is working on"
+            accessibilityHint="Opens what chex is working on"
             hitSlop={calls.notes.gap}
             onPress={onAgent}
             style={styles.agent}
@@ -182,7 +182,7 @@ export const CallStage = ({
 };
 
 const Words = ({
-  caption: { turn, you, hex },
+  caption: { turn, you, chex },
   under,
   style,
 }: {
@@ -198,7 +198,7 @@ const Words = ({
       accessibilityLiveRegion="polite"
       accessibilityLabel={[
         you === undefined ? "" : `You: ${you}`,
-        hex === undefined ? "" : `hex: ${hex}`,
+        chex === undefined ? "" : `chex: ${chex}`,
       ]
         .filter(Boolean)
         .join(". ")}
@@ -209,10 +209,10 @@ const Words = ({
           {you}
         </Text>
       )}
-      {hex !== undefined && (
+      {chex !== undefined && (
         <View style={styles.clip}>
-          <View key={turn} style={[styles.hex, under && styles.hexCentered]}>
-            {hex.split(/\s+/u).map((said, at) => (
+          <View key={turn} style={[styles.chex, under && styles.chexCentered]}>
+            {chex.split(/\s+/u).map((said, at) => (
               <Animated.Text key={at} {...(!still && { entering: arrive })} style={styles.said}>
                 {`${said} `}
               </Animated.Text>
@@ -246,7 +246,7 @@ const styles = StyleSheet.create({
   centered: { textAlign: "center" },
   you: { ...textOf("detail"), color: theme.tertiary },
   clip: { flexShrink: 1, overflow: "hidden", justifyContent: "flex-end" },
-  hex: { flexDirection: "row", flexWrap: "wrap" },
-  hexCentered: { justifyContent: "center" },
+  chex: { flexDirection: "row", flexWrap: "wrap" },
+  chexCentered: { justifyContent: "center" },
   said: { ...textOf("saying"), color: theme.text },
 });

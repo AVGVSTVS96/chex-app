@@ -1,7 +1,7 @@
 import { useState } from "react";
 
-import { hex } from "@/hex";
-import { RefusedError } from "@/hex/client";
+import { chex } from "@/chex";
+import { RefusedError } from "@/chex/client";
 import { useChannels } from "@/hooks/use-channels";
 import { failure } from "@/hooks/use-failures";
 import { useKept } from "@/hooks/use-kept";
@@ -20,7 +20,7 @@ export const useGeneral = (open: boolean) => {
   const [sending, setSending] = useState<Posted[]>([]);
   useWatch(
     open ? id : null,
-    async (after, signal, channel) => await hex.channels.chat(channel, after, signal),
+    async (after, signal, channel) => await chex.channels.chat(channel, after, signal),
     keep,
   );
 
@@ -33,7 +33,7 @@ export const useGeneral = (open: boolean) => {
     setSending((now) => [...now.filter(({ key }) => key !== sent.key), again]);
     void (async () => {
       try {
-        await hex.channels.send(id, sent.text, sent.key, sent.media);
+        await chex.channels.send(id, sent.text, sent.key, sent.media);
       } catch (error) {
         const failed = { why: failure("Not sent", error), again: !(error instanceof RefusedError) };
         setSending((now) =>

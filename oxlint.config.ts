@@ -17,18 +17,18 @@ const restricted = (
   patterns: NonNullable<ImportOptions["patterns"]> = [],
 ): ImportRule => ["error", { paths, patterns }];
 
-const onlyHexFetches =
-  "Only src/hex talks to hex: add the request to src/hex/api.ts and call it through `hex`.";
+const onlyChexFetches =
+  "Only src/chex talks to chex: add the request to src/chex/api.ts and call it through `chex`.";
 
-const componentsNeverCallHex =
-  "Components never call hex: read through a hook in src/hooks and write through its actions, like answerAsk or raiseTask.";
+const componentsNeverCallChex =
+  "Components never call chex: read through a hook in src/hooks and write through its actions, like answerAsk or raiseTask.";
 
 const hostMessage =
   "Import Host from '@/ui/host': its SwiftUI keeps clear of the keyboard only where it holds a field, so the keyboard can't push a view it covers up and half off its top.";
 
-const fetch = { message: onlyHexFetches, name: "expo/fetch" };
-const hex = { message: componentsNeverCallHex, name: "@/hex" };
-const hexInside = { group: ["@/hex/*"], message: componentsNeverCallHex };
+const fetch = { message: onlyChexFetches, name: "expo/fetch" };
+const chex = { message: componentsNeverCallChex, name: "@/chex" };
+const chexInside = { group: ["@/chex/*"], message: componentsNeverCallChex };
 
 const windowSize = {
   importNames: ["useWindowDimensions", "Dimensions"],
@@ -73,12 +73,12 @@ export default defineConfig({
     {
       files: ["src/**"],
       rules: {
-        "no-restricted-globals": ["error", { message: onlyHexFetches, name: "fetch" }],
+        "no-restricted-globals": ["error", { message: onlyChexFetches, name: "fetch" }],
         "no-restricted-imports": restricted([fetch, windowSize, ...ui]),
       },
     },
     {
-      files: ["src/hex/**"],
+      files: ["src/chex/**"],
       rules: {
         "no-restricted-globals": "off",
         "no-restricted-imports": restricted([windowSize, ...ui]),
@@ -87,13 +87,16 @@ export default defineConfig({
     {
       files: ["src/app/**", "src/archive/**", "src/call/**", "src/components/**", "src/screens/**"],
       rules: {
-        "no-restricted-imports": restricted([fetch, hex, windowSize, ...ui], [hexInside]),
+        "no-restricted-imports": restricted([fetch, chex, windowSize, ...ui], [chexInside]),
       },
     },
     {
       files: ["src/archive/**", "src/components/**"],
       rules: {
-        "no-restricted-imports": restricted([fetch, hex, windowSize, viewport, ...ui], [hexInside]),
+        "no-restricted-imports": restricted(
+          [fetch, chex, windowSize, viewport, ...ui],
+          [chexInside],
+        ),
       },
     },
     {
@@ -102,7 +105,7 @@ export default defineConfig({
     },
     {
       files: ["src/call/pose-report.tsx"],
-      rules: { "no-restricted-imports": restricted([fetch, hex, ...ui], [hexInside]) },
+      rules: { "no-restricted-imports": restricted([fetch, chex, ...ui], [chexInside]) },
     },
     {
       files: ["src/ui/host.tsx"],

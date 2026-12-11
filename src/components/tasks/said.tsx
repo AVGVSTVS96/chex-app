@@ -97,7 +97,7 @@ export const SaidLine = ({
   lines: number;
 }) => {
   const one = said(turn);
-  const who = one.kind === "hex" ? "hex" : "You";
+  const who = one.kind === "hex" ? "chex" : "You";
 
   const media = turn.media ?? [];
   const text = lineOf(one);

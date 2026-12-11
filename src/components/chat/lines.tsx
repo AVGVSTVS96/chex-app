@@ -59,7 +59,7 @@ export const Lines = ({
       }
 
       return line.kind === "hex" ? (
-        <Hex key={line.key} line={line} width={width} beside={beside} onOpen={onOpen} />
+        <Chex key={line.key} line={line} width={width} beside={beside} onOpen={onOpen} />
       ) : (
         <Mine key={line.key} line={line} width={width} onRetry={onRetry} />
       );
@@ -67,7 +67,7 @@ export const Lines = ({
   </>
 );
 
-const Hex = ({
+const Chex = ({
   line: { text, linked },
   width,
   beside,
@@ -79,7 +79,7 @@ const Hex = ({
   onOpen: (channel: Channel) => void;
 }) => {
   const [one] = linked;
-  const most = Math.min(width - metrics.chat.gutter - bubble.hex.free, bubble.hex.most);
+  const most = Math.min(width - metrics.chat.gutter - bubble.chex.free, bubble.chex.most);
 
   return (
     <Column

@@ -211,7 +211,7 @@ export const StageOrb = ({
       />
       <Animated.View
         accessible
-        accessibilityLabel={idle ? "hex" : "hex, on a call"}
+        accessibilityLabel={idle ? "chex" : "chex, on a call"}
         style={[around(size), body]}
       >
         <Orb

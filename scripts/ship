@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# What a push to main runs, from hex's pipeline (projects/pipeline in hex): main's JS over the air,
+# What a push to main runs, from the pipeline (projects/pipeline in ~/hex): main's JS over the air,
 # and when main's native code has no build yet, that build first, then its JS. A JS change never
 # waits behind a native build of the same runtime it doesn't need.
 #   scripts/ship <commit>

@@ -21,10 +21,10 @@ interface Props {
   onPrimary: () => void;
 }
 
-const MUTE: Record<Muted, { icon: "mic" | "mic-off" | "hex-off"; label: string }> = {
+const MUTE: Record<Muted, { icon: "mic" | "mic-off" | "chex-off"; label: string }> = {
   none: { icon: "mic", label: "Mute microphone" },
   app: { icon: "mic-off", label: "Unmute microphone" },
-  hex: { icon: "hex-off", label: "hex muted, mute microphone" },
+  chex: { icon: "chex-off", label: "chex muted, mute microphone" },
 };
 
 const PRIMARY: Record<

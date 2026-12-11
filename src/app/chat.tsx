@@ -54,7 +54,7 @@ const Pages = ({ width }: { width: number }) => {
   const { left, right } = useSafeAreaInsets();
   const { channels, general, chat, offline, pending, send, retry } = useGeneral(open);
   const foot = useDockFoot();
-  const callHex = useCallHex();
+  const callChex = useCallChex();
 
   if (from !== linked) {
     setFrom(linked);
@@ -110,7 +110,7 @@ const Pages = ({ width }: { width: number }) => {
               width={beside ? width / 2 + meet : width}
               foot={foot}
               beside={beside ? thread.id : null}
-              call={{ label: "Call hex", testID: "chat-call", onPress: callHex }}
+              call={{ label: "Call chex", testID: "chat-call", onPress: callChex }}
               onOpen={({ id }: { id: ChannelId }) => {
                 setOpened(id);
               }}
@@ -148,7 +148,7 @@ const whyNot = (listed: boolean, offline: boolean) => {
 const Unready = ({ text }: { text: string | undefined }) =>
   text === undefined ? <Loading /> : <Empty text={text} />;
 
-const useCallHex = () => {
+const useCallChex = () => {
   const router = useRouter();
   const onCall = useMicHeld();
   const { start } = useCall(null);

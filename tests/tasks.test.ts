@@ -62,13 +62,13 @@ const stepAt = (minute: number, secs: number, kind: TaskStep["kind"] = "run"): T
   text: "step",
 });
 
-test("out of reach, the list says since when hex hasn't answered, going by the older of its two lists", () => {
-  assert.match(silentSince([at(4, 8), at(9, 30)], now), /^No answer from hex since 4:08\sAM$/u);
+test("out of reach, the list says since when chex hasn't answered, going by the older of its two lists", () => {
+  assert.match(silentSince([at(4, 8), at(9, 30)], now), /^No answer from chex since 4:08\sAM$/u);
   assert.match(
     silentSince([undefined, at(9, 0, 11)], now),
-    /^No answer from hex since (?:Oct 11|11 Oct)$/u,
+    /^No answer from chex since (?:Oct 11|11 Oct)$/u,
   );
-  assert.equal(silentSince([undefined, undefined], now), "No answer from hex lately");
+  assert.equal(silentSince([undefined, undefined], now), "No answer from chex lately");
 });
 
 test("a step without an end lasts until the next began, and a reply says when it was said", () => {

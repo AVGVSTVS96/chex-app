@@ -25,7 +25,7 @@ const enc = encodeURIComponent;
 
 type Making = { name: string } | { prompt: string; key: string; name?: string };
 
-export const createHex = ({ request, send, source, upload }: Client) => {
+export const createChex = ({ request, send, source, upload }: Client) => {
   const media = {
     upload: async (picked: Picked) => await upload("/media", Shared, picked),
     image: (id: MediaId) => source(`/media/${enc(id)}`),

@@ -1,7 +1,7 @@
 import XCTest
 
 // Plays a tap script (scripts/duo-taps by default, or the file scripts/duo tap is given) on the
-// installed hex app, one command a line:
+// installed chex app, one command a line:
 //   launch <url>          starts the app afresh from a link, and waits until it has drawn and loaded
 //   open <url>            opens a link in the running app
 //   tap <query>           taps the element whose id is the query, or whose label holds it; with the
@@ -32,12 +32,12 @@ import XCTest
 //   no-keyboard [name]    checks the keyboard has gone, naming the step in its failure
 //   tree <name>           keeps the accessibility tree as it is now, as <name>
 //   absent <id>           checks no element has that id
-//   hex down|up           has the stand-in drop every read from now on, as when hex can't be reached, or answer again
+//   chex down|up           has the stand-in drop every read from now on, as when chex can't be reached, or answer again
 //   system <label>        taps that button on a system alert, like a permission's Allow, if one shows
 // A line whose element isn't there fails and is skipped, and the script goes on. The
 // accessibility tree at the end is kept beside the shots too.
 final class DuoTests: XCTestCase {
-    let app = XCUIApplication(bundleIdentifier: "com.shahidy.hexvoice")
+    let app = XCUIApplication(bundleIdentifier: "com.shahidy.chexapp")
     var marked: [String: CGRect] = [:]
     private var currentPose = ""
     private var currentAppearance = ""
@@ -215,8 +215,8 @@ final class DuoTests: XCTestCase {
                 waitForDuo()
                 settled = true
             case "snap": print("duo-snap \(argument)")
-            case "hex":
-                print("duo-hex \(argument)")
+            case "chex":
+                print("duo-chex \(argument)")
                 usleep(300_000)
             case "tree": keepTree(argument)
             case "system":

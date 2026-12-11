@@ -208,8 +208,8 @@ export const silentSince = (heard: (string | undefined)[], now = new Date()) => 
   const last = heard.filter((at) => at !== undefined).sort()[0];
 
   return last === undefined
-    ? "No answer from hex lately"
-    : `No answer from hex since ${clock(new Date(last), now)}`;
+    ? "No answer from chex lately"
+    : `No answer from chex since ${clock(new Date(last), now)}`;
 };
 
 export const clock = (at: Date, now = new Date()) => {

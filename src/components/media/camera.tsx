@@ -83,7 +83,7 @@ export const Camera = ({ keep, onShot }: { keep: string; onShot: (shot: Picked) 
   if (permission?.granted !== true) {
     return permission && !permission.canAskAgain ? (
       <View style={[styles.fill, styles.blocked, clear]}>
-        <Text style={styles.words}>Allow hex to use the camera in Settings.</Text>
+        <Text style={styles.words}>Allow chex to use the camera in Settings.</Text>
         <Pressable
           accessibilityRole="button"
           onPress={() => {

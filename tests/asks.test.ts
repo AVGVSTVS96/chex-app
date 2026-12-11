@@ -93,7 +93,7 @@ const list = (...ids: string[]): AskList => ({
 
 const ids = (state: Yours) => state.list?.asks.map((one) => one.id);
 
-test("an answered ask stays where it sat after hex drops it, folded, until the sheet closes", () => {
+test("an answered ask stays where it sat after chex drops it, folded, until the sheet closes", () => {
   let state = yours({ answered: {} }, { type: "list", list: list("a", "b", "c") });
   state = yours(state, { type: "answer", id: "b", label: "Done" });
   assert.deepEqual(
@@ -108,7 +108,7 @@ test("an answered ask stays where it sat after hex drops it, folded, until the s
   assert.deepEqual(state.answered, {});
 });
 
-test("undo opens the card in its place and holds it there until hex lists it again", () => {
+test("undo opens the card in its place and holds it there until chex lists it again", () => {
   let state = yours({ answered: {} }, { type: "list", list: list("a", "b") });
   state = yours(state, { type: "answer", id: "a", label: "Yes" });
   state = yours(state, { type: "list", list: list("b") });
@@ -124,7 +124,7 @@ test("undo opens the card in its place and holds it there until hex lists it aga
   assert.deepEqual(state.answered, {});
 });
 
-test("an answer hex could not take opens its card again", () => {
+test("an answer chex could not take opens its card again", () => {
   let state = yours({ answered: {} }, { type: "list", list: list("a") });
   state = yours(state, { type: "answer", id: "a", label: "Yes" });
   state = yours(state, { type: "failed", id: "a" });
@@ -210,11 +210,11 @@ test("what didn’t go through shows on the item it was about, and nowhere else"
 });
 
 test("an answer that missed a place says how many still ask it, on that ask alone", () => {
-  const shown = failedOn(list("a", "b"), { a: "Not sent again · Cannot reach hex" }, { a: 2 });
+  const shown = failedOn(list("a", "b"), { a: "Not sent again · Cannot reach chex" }, { a: 2 });
   assert.deepEqual(
     shown.asks.map((one) => [one.failed, one.missed]),
     [
-      ["Not sent again · Cannot reach hex", 2],
+      ["Not sent again · Cannot reach chex", 2],
       [undefined, undefined],
     ],
   );
@@ -235,7 +235,7 @@ test("an answer still missing a place stays folded through the sheet closing, an
   );
 });
 
-test("an ask hex's check took up keeps the ids it was listed under, so what was typed on them follows it", () => {
+test("an ask chex's check took up keeps the ids it was listed under, so what was typed on them follows it", () => {
   const taken = ask("check:twilio", "yesno", { was: ["telegram:-100:1:7", "telegram:-100:1:8"] });
   assert.deepEqual(taken.was, ["telegram:-100:1:7", "telegram:-100:1:8"]);
   assert.equal(ask("telegram:-100:1:7", "yesno").was, undefined);

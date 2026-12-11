@@ -1,6 +1,6 @@
 # DEVICE=ipad POSES=up scripts/duo tap <ref> scripts/ipad-sheet-taps: settings opens as a form sheet
 # over Tasks' pane and leaves the pane open beneath it, and closing it either way leaves Tasks open.
-launch hexvoice:///
+launch chexapp:///
 wait 3
 tap tasks-button
 shoot tasks

@@ -1,1 +1,1 @@
-export { server, servers, switchServer } from "@/hex";
+export { server, servers, switchServer } from "@/chex";

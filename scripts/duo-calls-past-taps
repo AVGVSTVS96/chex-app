@@ -1,7 +1,7 @@
 # Past calls over invented answers: history lists them by day, a picked call's transcript takes the
 # call's place on the cover (beside it open) and Back returns, and a call with nothing said offers
-# only Call again: ANSWERS=scripts/duo-calls.json HEX=kept scripts/duo tap <ref> scripts/duo-calls-past-taps
-launch hexvoice:///
+# only Call again: ANSWERS=scripts/duo-calls.json CHEX=kept scripts/duo tap <ref> scripts/duo-calls-past-taps
+launch chexapp:///
 wait 3
 shoot call
 tap calls-button
@@ -22,7 +22,7 @@ shoot quiet-call
 cover: tap call-again
 open: absent call-again
 # Voice is a page behind settings, and Your words a sheet at the foot that Done closes.
-launch hexvoice:///?open=settings
+launch chexapp:///?open=settings
 wait 2
 shoot settings
 tap voice-row

@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Checks a commit on the iPhone Duo simulator, the one hex-voice keeps on the Mac ("hexvoice Duo",
+# Checks a commit on the iPhone Duo simulator, the one chex keeps on the Mac ("chex Duo",
 # iOS 27.1), or with DEVICE=ipad on an iPad 11" simulator, and screenshots the real Duo.
 #
 #   scripts/duo peek [dir] [url...]   fast warm shot straight from a working tree (default: open-up,
@@ -17,7 +17,7 @@
 #                                     scripts/duo-moves filmed and judged by a fresh reviewer
 #   scripts/duo fold [ref] [states]   films the states moving through FOLDS and counts the frames
 #                                     each move takes to settle (scripts/fold_frames.py)
-#   scripts/duo phone [update]        the real Duo's screen while hex voice alone fills it, once it runs
+#   scripts/duo phone [update]        the real Duo's screen while chex alone fills it, once it runs
 #                                     that OTA update if given; OPEN=<url> opens it there first, only
 #                                     after IDLE seconds (60) without his touch
 #
@@ -26,46 +26,46 @@
 # $home/shots/<commit>/ (tap's in tap/<tap script>/), with one sheet per pose and notes.txt naming what
 # failed, like a state the app didn't draw (how a crash or a JS error shows in a release build) or
 # a pose the screen didn't turn to. ref defaults to main, and a run that waited behind another checks the
-# newest main, or nothing when that commit was already shot. DEVICE=ipad uses "hexvoice iPad", an
+# newest main, or nothing when that commit was already shot. DEVICE=ipad uses "chex iPad", an
 # iPad Pro 11" on iOS 27.3 run through Xcode 27.3 beta (27.1 and Xcode-beta are the Duo's), in place
-# of the Duo, shutting the Duo down so only one is booted; its poses are up and side, and its shots land in ipad/ beside the Duo's. HEX=kept answers the app's reads from the
-# last ones hex answered (kept on the Mac), so a before/after pair sees the same lists and runs
-# while hex is slow; its notes say when they were kept, and its shots land in kept/. With it,
+# of the Duo, shutting the Duo down so only one is booted; its poses are up and side, and its shots land in ipad/ beside the Duo's. CHEX=kept answers the app's reads from the
+# last ones chex answered (kept on the Mac), so a before/after pair sees the same lists and runs
+# while chex is slow; its notes say when they were kept, and its shots land in kept/. With it,
 # ANSWERS=<file of answers by path> answers those paths from the file, its shots in kept/<file>/. The JS is bundled here; the Mac builds the
 # app for the simulator only when the commit's native fingerprint has no build yet, keeping the
 # last three. A lane's simulator stays booted between checks, since each boot starts hundreds of
 # iOS services at once and loads the Mac for minutes; each check installs the app fresh instead.
 . "$(dirname "$0")/release.sh"
 
-mac=${HEX_VOICE_MAC:-mac}
+mac=${CHEX_APP_MAC:-mac}
 DEVICE=${DEVICE:-duo}
-HEX=${HEX:-kept}
+CHEX=${CHEX:-kept}
 PLACEHOLDER_PORT=8799
 case $DEVICE in
   duo | ipad) ;;
   *) echo "DEVICE is duo or ipad" >&2 && exit 1 ;;
 esac
-bundle=com.shahidy.hexvoice
+bundle=com.shahidy.chexapp
 
 # A lane is a Duo and an iPad simulator with its own Mac folder, stand-in port, lock and checkout
 # here, so lanes check side by side. Checks take whichever of lanes 1 ("") and 2 is free first, and
 # verify has a lane of its own, so it never waits behind them. Every lane installs the simulator
-# builds lane 1's folder makes. The app under check talks to scripts/duo-hex.mjs on the lane's port,
-# which never passes a write on to hex.
+# builds lane 1's folder makes. The app under check talks to scripts/duo-chex.mjs on the lane's port,
+# which never passes a write on to chex.
 use_lane() {
   LANE=$1
   lane=${1:+-$1}
-  folder=Developer/hex-voice-sim$lane
-  duo="${1:+$1 }hexvoice Duo"
-  ipad="${1:+$1 }hexvoice iPad"
+  folder=Developer/chex-app-sim$lane
+  duo="${1:+$1 }chex Duo"
+  ipad="${1:+$1 }chex iPad"
   case $DEVICE in
     duo) sim=$duo model=iPhone-Duo os=iOS-27-1 xcode=Xcode-beta ;;
     ipad) sim=$ipad model=iPad-Pro-11-inch-M5-12GB os=iOS-27-3 xcode=Xcode-27.3-beta ;;
   esac
   case $1 in
-    '') hexport=8799 metroport=8091 ;;
-    verify) hexport=8800 metroport=8090 ;;
-    *) hexport=$((8799 + $1)) metroport=$((8090 + $1)) ;;
+    '') chexport=8799 metroport=8091 ;;
+    verify) chexport=8800 metroport=8090 ;;
+    *) chexport=$((8799 + $1)) metroport=$((8090 + $1)) ;;
   esac
   verify=$home/verify$lane
   js=$home/js$lane
@@ -128,7 +128,7 @@ stop_tree() {
 
 mac_build_config() {
   local config=$1 dest=$2 keep=$3 filter=$4
-  (cd app && prepare_native && DEVELOPER_DIR=/Applications/Xcode-beta.app/Contents/Developer SKIP_BUNDLING=1 xcodebuild -workspace ios/hex.xcworkspace -scheme hex \
+  (cd app && prepare_native && DEVELOPER_DIR=/Applications/Xcode-beta.app/Contents/Developer SKIP_BUNDLING=1 xcodebuild -workspace ios/chex.xcworkspace -scheme chex \
     -configuration "$config" -sdk iphonesimulator -destination 'generic/platform=iOS Simulator' \
     -derivedDataPath build ARCHS=arm64 CODE_SIGNING_ALLOWED=NO build >build/xcodebuild.log 2>&1) || {
     grep -E 'error:' app/build/xcodebuild.log | sort -u >&2
@@ -136,12 +136,12 @@ mac_build_config() {
   }
   mkdir -p apps
   rm -rf "apps/$dest.app"
-  cp -cR "app/build/Build/Products/${config}-iphonesimulator/hex.app" "apps/$dest.app"
+  cp -cR "app/build/Build/Products/${config}-iphonesimulator/chex.app" "apps/$dest.app"
   touch "apps/$dest.app"
-  # Siri's Ask hex reads hex's address from Info.plist, so checks drop it, as they never reach hex.
+  # Siri's Ask chex reads chex's address from Info.plist, so checks drop it, as they never reach chex.
   local plist=apps/$dest.app/Info.plist
-  ! /usr/libexec/PlistBuddy -c 'Print :HexURL' "$plist" >/dev/null 2>&1 ||
-    /usr/libexec/PlistBuddy -c 'Delete :HexURL' -c 'Delete :HexToken' "$plist"
+  ! /usr/libexec/PlistBuddy -c 'Print :ChexURL' "$plist" >/dev/null 2>&1 ||
+    /usr/libexec/PlistBuddy -c 'Delete :ChexURL' -c 'Delete :ChexToken' "$plist"
   if [ "$filter" = dev ]; then
     ls -td apps/dev-*.app 2>/dev/null | tail -n +"$((keep + 1))" | xargs rm -rf
   else
@@ -164,7 +164,7 @@ peek_curl() {
 mac_wait_peek() {
   local tries=0 limit=${1:-250}
   while [ "$tries" -lt "$limit" ]; do
-    if peek_curl "https://127.0.0.1:$hexport/__peek/ping" 2>/dev/null | grep -q '"connected":true'; then
+    if peek_curl "https://127.0.0.1:$chexport/__peek/ping" 2>/dev/null | grep -q '"connected":true'; then
       return 0
     fi
     sleep 0.1
@@ -174,43 +174,43 @@ mac_wait_peek() {
 }
 
 mac_stop_standin() {
-  lsof -ti "tcp:$hexport" -sTCP:LISTEN 2>/dev/null | xargs kill 2>/dev/null || true
+  lsof -ti "tcp:$chexport" -sTCP:LISTEN 2>/dev/null | xargs kill 2>/dev/null || true
 }
 
 mac_standin() {
   mkdir -p build
   local sha also payload tries=0
-  sha=$({ echo "$HEX"; shasum harness/duo-hex.mjs; } | shasum | awk '{print $1}')
+  sha=$({ echo "$CHEX"; shasum harness/duo-chex.mjs; } | shasum | awk '{print $1}')
   also=$([ -f harness/also.json ] && echo "$PWD/harness/also.json" || true)
-  if [ "$(cat "build/standin.$hexport.sha" 2>/dev/null)" = "$sha" ] &&
-    peek_curl -m 2 "https://127.0.0.1:$hexport/__peek/ping" >/dev/null 2>&1; then
+  if [ "$(cat "build/standin.$chexport.sha" 2>/dev/null)" = "$sha" ] &&
+    peek_curl -m 2 "https://127.0.0.1:$chexport/__peek/ping" >/dev/null 2>&1; then
     payload=$(jq -nc --arg also "$also" '{also:$also}')
     peek_curl -m 5 -X POST -H 'content-type: application/json' -d "$payload" \
-      "https://127.0.0.1:$hexport/__peek/reset" >/dev/null 2>&1 && return 0
+      "https://127.0.0.1:$chexport/__peek/reset" >/dev/null 2>&1 && return 0
   fi
   mac_stop_standin
-  (set -a && . harness/.env.local && set +a && DUO_HEX_PORT=$hexport DUO_HEX_ANSWERS=$PWD/answers.json DUO_HEX_DOWN=$PWD/hex-down \
-    DUO_HEX_TLS=$PWD/tls \
-    DUO_HEX_REPLAY=$([ "$HEX" != kept ] || echo 1) DUO_HEX_ALSO=$also \
-    python3 -c 'import subprocess; f = open("build/standin.log", "wb"); subprocess.Popen(["node", "harness/duo-hex.mjs"], stdin=subprocess.DEVNULL, stdout=f, stderr=subprocess.STDOUT, start_new_session=True, close_fds=True)')
+  (set -a && . harness/.env.local && set +a && DUO_CHEX_PORT=$chexport DUO_CHEX_ANSWERS=$PWD/answers.json DUO_CHEX_DOWN=$PWD/chex-down \
+    DUO_CHEX_TLS=$PWD/tls \
+    DUO_CHEX_REPLAY=$([ "$CHEX" != kept ] || echo 1) DUO_CHEX_ALSO=$also \
+    python3 -c 'import subprocess; f = open("build/standin.log", "wb"); subprocess.Popen(["node", "harness/duo-chex.mjs"], stdin=subprocess.DEVNULL, stdout=f, stderr=subprocess.STDOUT, start_new_session=True, close_fds=True)')
   while [ "$tries" -lt 50 ]; do
-    peek_curl -m 1 "https://127.0.0.1:$hexport/__peek/ping" >/dev/null 2>&1 && {
-      echo "$sha" >"build/standin.$hexport.sha"
+    peek_curl -m 1 "https://127.0.0.1:$chexport/__peek/ping" >/dev/null 2>&1 && {
+      echo "$sha" >"build/standin.$chexport.sha"
       return 0
     }
     sleep 0.1
     tries=$((tries + 1))
   done
-  die "duo-hex stand-in didn't start on port $hexport"
+  die "duo-chex stand-in didn't start on port $chexport"
 }
 
 # The commit's bundle in its runtime's build, which never looks for an OTA update, talking to
-# the read-only stand-in for hex. Reuses the CA cert, Metal shader cache (in-place install when the
+# the read-only stand-in for chex. Reuses the CA cert, Metal shader cache (in-place install when the
 # runtime matches) and skips reinstalling when the exact stamp is already on the simulator.
 mac_install() {
   local app_name=$1 is_dev=0 ca_sha app_stamp prev_stamp prev_runtime container
   case $app_name in dev-*) is_dev=1 ;; esac
-  rm -f hex-down
+  rm -f chex-down
   mac_tls
   mac_standin
   if [ -n "${KEEP_WARM:-}" ]; then
@@ -221,17 +221,17 @@ mac_install() {
     trap 'stop_children; mac_stop_standin; xcrun simctl terminate "$id" "$bundle" 2>/dev/null
       [ ! -e ~/.config/turn/cold ] || xcrun simctl shutdown "$id"' EXIT
   fi
-  if [ "$HEX" = live ]; then
-    # When hex reads slowly the app shows empty lists or "Can't reach hex", which would pass for its look.
+  if [ "$CHEX" = live ]; then
+    # When chex reads slowly the app shows empty lists or "Can't reach chex", which would pass for its look.
     curl -sf -m 10 --retry 3 --retry-connrefused --retry-delay 1 --cacert tls/ca.pem -o /dev/null \
-      "https://127.0.0.1:$hexport/tasks/summary" ||
-      die "hex didn't answer a read in 10 s (default HEX=kept avoids waiting on live hex), so the screens would be empty: nothing was checked"
+      "https://127.0.0.1:$chexport/tasks/summary" ||
+      die "chex didn't answer a read in 10 s (default CHEX=kept avoids waiting on live chex), so the screens would be empty: nothing was checked"
   elif [ ! -f answers.json ] && [ ! -f harness/also.json ] && [ ! -f harness/duo-channels.json ]; then
-    die "no kept answers file on the Mac; pass ANSWERS=<file> or HEX=live"
+    die "no kept answers file on the Mac; pass ANSWERS=<file> or CHEX=live"
   fi
   rm -rf shots && mkdir -p shots
-  [ "$HEX" != kept ] || [ ! -f answers.json ] ||
-    echo "answered from hex's reads kept $(date -r answers.json '+%b %-d %H:%M')" >>shots/notes.txt
+  [ "$CHEX" != kept ] || [ ! -f answers.json ] ||
+    echo "answered from chex's reads kept $(date -r answers.json '+%b %-d %H:%M')" >>shots/notes.txt
   [ ! -f harness/also.json ] || echo "and $(jq -r 'keys | join(", ")' harness/also.json) from the run's own answers" >>shots/notes.txt
   touch "apps/$app_name.app"
   mac_simulator
@@ -255,20 +255,20 @@ mac_install() {
     warm_install=1
   else
     rm -rf stage && mkdir -p stage
-    cp -cR "apps/$app_name.app" stage/hex.app
+    cp -cR "apps/$app_name.app" stage/chex.app
     if [ "$is_dev" = 0 ]; then
-      rsync -a js/ stage/hex.app/
+      rsync -a js/ stage/chex.app/
     fi
-    [ ! -f stage/hex.app/Expo.plist ] || plutil -replace EXUpdatesEnabled -bool NO stage/hex.app/Expo.plist
-    printf '%s\n' "$app_stamp" >stage/hex.app/.duo-stamp
-    printf '%s\n' "$app_name" >stage/hex.app/.duo-runtime
-    codesign -f -s - stage/hex.app 2>/dev/null
+    [ ! -f stage/chex.app/Expo.plist ] || plutil -replace EXUpdatesEnabled -bool NO stage/chex.app/Expo.plist
+    printf '%s\n' "$app_stamp" >stage/chex.app/.duo-stamp
+    printf '%s\n' "$app_name" >stage/chex.app/.duo-runtime
+    codesign -f -s - stage/chex.app 2>/dev/null
     if [ -n "${CLEAN:-}" ] || [ "$prev_runtime" != "$app_name" ]; then
       xcrun simctl uninstall "$id" "$bundle" 2>/dev/null || true
     else
       warm_install=1
     fi
-    xcrun simctl install "$id" stage/hex.app
+    xcrun simctl install "$id" stage/chex.app
     just_installed=1
   fi
   if [ "${WIPE_DATA:-1}" = 1 ] && [ -n "$warm_install" ]; then
@@ -292,7 +292,7 @@ set_appearance() {
 mac_tls() {
   [ ! -f tls/cert.pem ] || return 0
   rm -rf tls && mkdir tls
-  openssl req -x509 -newkey rsa:2048 -nodes -days 3650 -subj /CN=hex-voice-standin -keyout tls/ca-key.pem \
+  openssl req -x509 -newkey rsa:2048 -nodes -days 3650 -subj /CN=chex-standin -keyout tls/ca-key.pem \
     -out tls/ca.pem -addext basicConstraints=critical,CA:TRUE -addext keyUsage=critical,keyCertSign 2>/dev/null
   openssl req -newkey rsa:2048 -nodes -subj /CN=127.0.0.1 -keyout tls/key.pem -out tls/cert.csr 2>/dev/null
   printf 'subjectAltName=IP:127.0.0.1\nextendedKeyUsage=serverAuth\nbasicConstraints=CA:FALSE\n' >tls/cert.ext
@@ -316,14 +316,14 @@ mac_simulator() {
     '.devices[][] | select((.name == $duo or .name == $ipad) and .udid != $id) | .udid' <<<"$booted_json"); do
     xcrun simctl shutdown "$other"
   done
-  # iOS asks "Open in hex?" for each link until the scheme is approved, and reads approvals at boot.
+  # iOS asks "Open in chex?" for each link until the scheme is approved, and reads approvals at boot.
   local approvals=~/Library/Developer/CoreSimulator/Devices/$id/data/Library/Preferences
   approvals=$approvals/com.apple.launchservices.schemeapproval.plist
-  /usr/libexec/PlistBuddy -c "Print :com.apple.CoreSimulator.CoreSimulatorBridge-->hexvoice" "$approvals" \
+  /usr/libexec/PlistBuddy -c "Print :com.apple.CoreSimulator.CoreSimulatorBridge-->chexapp" "$approvals" \
     >/dev/null 2>&1 || {
     xcrun simctl shutdown "$id" 2>/dev/null || true
     mkdir -p "$(dirname "$approvals")"
-    /usr/libexec/PlistBuddy -c "Add :com.apple.CoreSimulator.CoreSimulatorBridge-->hexvoice string $bundle" \
+    /usr/libexec/PlistBuddy -c "Add :com.apple.CoreSimulator.CoreSimulatorBridge-->chexapp string $bundle" \
       "$approvals" >/dev/null
   }
   local was_booted=0
@@ -383,14 +383,14 @@ ms() { perl -MTime::HiRes=time -e 'printf "%d", time * 1000'; }
 
 # Three shots as fast as the simulator gives them once the hinge has settled, to catch a frame
 # drawn for the wrong window, each named by its ms after and the clock's ms (the clock the app's
-# HexPoseLog stamps its changes with), then that log as it stands just after.
+# ChexPoseLog stamps its changes with), then that log as it stands just after.
 shoot_burst() {
   local start=$(ms) now i
   for i in 1 2 3; do
     now=$(ms)
     xcrun simctl io "$id" screenshot ${display:+--display=$display} "$burst-$((now - start))ms-at$now.png" >/dev/null 2>&1
   done
-  xcrun simctl spawn "$id" defaults read "$prefs" HexPoseLog 2>/dev/null </dev/null | jq . >"$burst-log.json" 2>/dev/null ||
+  xcrun simctl spawn "$id" defaults read "$prefs" ChexPoseLog 2>/dev/null </dev/null | jq . >"$burst-log.json" 2>/dev/null ||
     rm -f "$burst-log.json"
   burst=
 }
@@ -471,7 +471,7 @@ mac_peek_capture() {
         first=0
         payload=$(jq -nc --arg url "$url" --argjson settle "$settle_ms" '{action:"go",url:$url,remount:true,settleMs:$settle}')
         if ! peek_curl -m 25 -X POST -H 'content-type: application/json' -d "$payload" \
-          "https://127.0.0.1:$hexport/__peek/cmd" >/dev/null; then
+          "https://127.0.0.1:$chexport/__peek/cmd" >/dev/null; then
           echo "$pose $appearance: $name ($url) didn't settle via peek" | tee -a shots/notes.txt >&2
           status=1
           [ "${FAST_FAIL:-}" != 1 ] || return 1
@@ -516,14 +516,14 @@ mac_peek() {
   KEEP_WARM=1
   WIPE_DATA=${WIPE_DATA:-0}
   mac_install "$app_name"
-  peek_curl -m 2 "https://127.0.0.1:$hexport/__peek/ping" 2>/dev/null | grep -q '"connected":true' && connected=1
+  peek_curl -m 2 "https://127.0.0.1:$chexport/__peek/ping" 2>/dev/null | grep -q '"connected":true' && connected=1
   if [ "$mode" = metro ]; then
-    dev_url="hexvoice://expo-development-client/?url=http%3A%2F%2F127.0.0.1%3A$mport"
+    dev_url="chexapp://expo-development-client/?url=http%3A%2F%2F127.0.0.1%3A$mport"
     if [ "$connected" = 0 ] || [ -n "$just_installed" ]; then
       mac_launch_peek metro "$dev_url" || die "dev-client didn't connect from Metro on port $mport within 25 s"
     elif [ "$reload" = 1 ]; then
       if ! peek_curl -m 35 -X POST -H 'content-type: application/json' \
-        -d '{"action":"reload","timeoutMs":30000}' "https://127.0.0.1:$hexport/__peek/cmd" >/dev/null; then
+        -d '{"action":"reload","timeoutMs":30000}' "https://127.0.0.1:$chexport/__peek/cmd" >/dev/null; then
         mac_launch_peek metro "$dev_url" || die "dev-client didn't reconnect after Metro reload"
       fi
     fi
@@ -627,9 +627,9 @@ mac_tap() {
             "shots/$pose-$step-$appearance.png" >/dev/null 2>&1
           touch "build/sync/$((answered += 1))"
           [ -z "$report_pose" ] || {
-            xcrun simctl spawn "$id" defaults read "$prefs" HexPose 2>/dev/null </dev/null |
+            xcrun simctl spawn "$id" defaults read "$prefs" ChexPose 2>/dev/null </dev/null |
               jq . >"shots/$pose-$step-$appearance.json" 2>/dev/null || rm -f "shots/$pose-$step-$appearance.json"
-            xcrun simctl spawn "$id" defaults read "$prefs" HexPoseLog 2>/dev/null </dev/null |
+            xcrun simctl spawn "$id" defaults read "$prefs" ChexPoseLog 2>/dev/null </dev/null |
               jq . >"shots/$pose-$step-$appearance-log.json" 2>/dev/null || rm -f "shots/$pose-$step-$appearance-log.json"
           } &
           ;;
@@ -653,8 +653,8 @@ mac_tap() {
           settle
           touch "build/sync/$((answered += 1))"
           ;;
-        *"duo-hex down"*) touch hex-down ;;
-        *"duo-hex up"*) rm -f hex-down ;;
+        *"duo-chex down"*) touch chex-down ;;
+        *"duo-chex up"*) rm -f chex-down ;;
         *error:* | *XCTAssert* | *failed* | *duo-frame*) echo "$pose $appearance: $line" >>shots/notes.txt ;;
       esac
     done
@@ -757,13 +757,13 @@ resolve() {
 sync_harness() {
   local target_lane=$1 target_folder=$2
   if [ -n "$target_lane" ] && [ ! -f "$home/lane-linked$target_lane" ]; then
-    ssh "$mac" "mkdir -p $target_folder && ln -sfn ../hex-voice-sim/apps $target_folder/apps"
+    ssh "$mac" "mkdir -p $target_folder && ln -sfn ../chex-sim/apps $target_folder/apps"
     touch "$home/lane-linked$target_lane"
   fi
   local stage_h=$home/harness-stage-$$
   mkdir -p "$stage_h"
   cp -a "$repo/scripts/duo" "$repo/scripts/release.sh" "$repo/scripts/devicehub.c" \
-    "$repo/scripts/duo-hex.mjs" "$repo/scripts/duo-channels.json" "$repo/scripts/duo-media.jpg" "$repo/uitests" "$stage_h/"
+    "$repo/scripts/duo-chex.mjs" "$repo/scripts/duo-channels.json" "$repo/scripts/duo-media.jpg" "$repo/uitests" "$stage_h/"
   rm -rf "$stage_h/uitests/DuoTests.xcodeproj"
   install -m 600 "$release/.env.local" "$stage_h/.env.local"
   [ -z "${ANSWERS:-}" ] || cp -a "$ANSWERS" "$stage_h/also.json"
@@ -788,7 +788,7 @@ stage_bundle() {
   local srcdir=$1 out_js=$2 minify=$3 log=$4 label=$5
   rm -rf "$out_js" && mkdir -p "$out_js"
   (cd "$srcdir" && EXPO_PUBLIC_HEX_URL=https://127.0.0.1:$PLACEHOLDER_PORT EXPO_PUBLIC_HEX_TOKEN=check \
-    EXPO_PUBLIC_HEX_FRESH_URL=https://127.0.0.1:$PLACEHOLDER_PORT EXPO_PUBLIC_HEX_FRESH_TOKEN=check \
+    EXPO_PUBLIC_CHEX_URL=https://127.0.0.1:$PLACEHOLDER_PORT EXPO_PUBLIC_CHEX_TOKEN=check \
     npx expo export:embed --platform ios --dev false --minify "$minify" \
     --entry-file node_modules/expo-router/entry.js --bundle-output "$out_js/main.jsbundle" \
     --assets-dest "$out_js") >"$log" 2>&1 || {
@@ -797,9 +797,9 @@ stage_bundle() {
   }
   (set -a && . "$release/.env.local" &&
     ! grep -qF -e "$EXPO_PUBLIC_HEX_TOKEN" -e "$EXPO_PUBLIC_HEX_URL" \
-      ${EXPO_PUBLIC_HEX_FRESH_TOKEN:+-e "$EXPO_PUBLIC_HEX_FRESH_TOKEN"} \
-      ${EXPO_PUBLIC_HEX_FRESH_URL:+-e "$EXPO_PUBLIC_HEX_FRESH_URL"} "$out_js/main.jsbundle") ||
-    die "$label's bundle can reach hex itself, so it isn't checked"
+      ${EXPO_PUBLIC_CHEX_TOKEN:+-e "$EXPO_PUBLIC_CHEX_TOKEN"} \
+      ${EXPO_PUBLIC_CHEX_URL:+-e "$EXPO_PUBLIC_CHEX_URL"} "$out_js/main.jsbundle") ||
+    die "$label's bundle can reach chex itself, so it isn't checked"
 }
 
 ensure_native_build() {
@@ -809,17 +809,17 @@ ensure_native_build() {
   else
     app_name=$target_runtime subcmd=build
   fi
-  ssh "$mac" "test -d Developer/hex-voice-sim/apps/$app_name.app" && return 0
+  ssh "$mac" "test -d Developer/chex-app-sim/apps/$app_name.app" && return 0
   exec 6>"$home/build.lock"
   flock 6
-  if ! ssh "$mac" "test -d Developer/hex-voice-sim/apps/$app_name.app"; then
+  if ! ssh "$mac" "test -d Developer/chex-app-sim/apps/$app_name.app"; then
     echo "building $label's native code ($kind) for the simulator"
-    rsync -a --delete --exclude=DuoTests.xcodeproj "$repo/scripts/duo" "$repo/scripts/release.sh" "$mac:Developer/hex-voice-sim/build-harness/"
-    rsync -a --delete --exclude={/node_modules,/ios,/build,/dist,/.expo,/.git} "$srcdir/" "$mac:Developer/hex-voice-sim/app/"
+    rsync -a --delete --exclude=DuoTests.xcodeproj "$repo/scripts/duo" "$repo/scripts/release.sh" "$mac:Developer/chex-app-sim/build-harness/"
+    rsync -a --delete --exclude={/node_modules,/ios,/build,/dist,/.expo,/.git} "$srcdir/" "$mac:Developer/chex-app-sim/app/"
     if [ ! -f "$srcdir/.env.local" ]; then
-      rsync -a --chmod=600 "$release/.env.local" "$mac:Developer/hex-voice-sim/app/.env.local"
+      rsync -a --chmod=600 "$release/.env.local" "$mac:Developer/chex-app-sim/app/.env.local"
     fi
-    ssh "$mac" "LANE= Developer/hex-voice-sim/build-harness/duo mac $subcmd $target_runtime" </dev/null
+    ssh "$mac" "LANE= Developer/chex-app-sim/build-harness/duo mac $subcmd $target_runtime" </dev/null
   fi
   flock -u 6
 }
@@ -833,7 +833,7 @@ prepare_ref() {
   stage_js=$home/js-stage-$$
   trap 'rm -rf "$stage_js"' EXIT
   has_peek=
-  ! git -C "$repo" cat-file -e "$commit:src/hex/peek.ts" 2>/dev/null || has_peek=1
+  ! git -C "$repo" cat-file -e "$commit:src/chex/peek.ts" 2>/dev/null || has_peek=1
   exec 5>"$home/prepare.lock"
   flock 5
   if [ ! -d "$prep_wt" ]; then
@@ -848,7 +848,7 @@ prepare_ref() {
   runtime=$(runtime_version "$prep_wt")
   stage_bundle "$prep_wt" "$stage_js" "$minify" "$home/js.log" "$title"
   local needs_build=0
-  ssh "$mac" "test -d Developer/hex-voice-sim/apps/$runtime.app" || needs_build=1
+  ssh "$mac" "test -d Developer/chex-app-sim/apps/$runtime.app" || needs_build=1
   if [ "$needs_build" = 1 ]; then
     local build_src=$home/build-src
     rsync -a --delete --exclude={/node_modules,/ios,/build,/dist,/.expo,/.git} "$prep_wt/" "$build_src/"
@@ -861,7 +861,7 @@ prepare_ref() {
 
 prepare() {
   prepare_ref "${1:-}"
-  place_lane_bundle "$stage_js" "$js" "$hexport"
+  place_lane_bundle "$stage_js" "$js" "$chexport"
   sync_lane "$lane" "$folder" "$js"
 }
 
@@ -905,12 +905,12 @@ run_duo() {
   local poses=($POSES) poses_a poses_b pid_a pid_b env_str runner="turn "
   [ "$subcmd" != shoot ] || runner=""
   script=$(cat)
-  env_str="DEVICE=$DEVICE HEX=$HEX VIDEO=${VIDEO:-} FAST_FAIL=${FAST_FAIL:-} CLEAN=${CLEAN:-} DUO_KEEP_TREES=${DUO_KEEP_TREES:-} PEEK_SETTLE_MS=${PEEK_SETTLE_MS:-} PEEK_FIRST_SETTLE_MS=${PEEK_FIRST_SETTLE_MS:-} APPEARANCES='$APPEARANCES' SIM_REPRO=${SIM_REPRO:-} TURN_POOL=sims TURN_FIRST=${FIRST:-}"
+  env_str="DEVICE=$DEVICE CHEX=$CHEX VIDEO=${VIDEO:-} FAST_FAIL=${FAST_FAIL:-} CLEAN=${CLEAN:-} DUO_KEEP_TREES=${DUO_KEEP_TREES:-} PEEK_SETTLE_MS=${PEEK_SETTLE_MS:-} PEEK_FIRST_SETTLE_MS=${PEEK_FIRST_SETTLE_MS:-} APPEARANCES='$APPEARANCES' SIM_REPRO=${SIM_REPRO:-} TURN_POOL=sims TURN_FIRST=${FIRST:-}"
   if [ "$DEVICE" = duo ] && [ "$LANE" != verify ] && [ -z "$PINNED_LANE" ] &&
     [ "${#poses[@]}" -ge 2 ] && [ -z "$(ls -A "$home/queue-checks" 2>/dev/null)" ]; then
     other=$([ -z "$LANE" ] && echo 2 || echo "")
     other_lane=${other:+-$other}
-    other_folder=Developer/hex-voice-sim$other_lane
+    other_folder=Developer/chex-app-sim$other_lane
     other_port=$([ -z "$other" ] && echo 8799 || echo $((8799 + other)))
     other_js=$home/js$other_lane
     exec 8>"$home/duo$other_lane.lock"
@@ -1066,7 +1066,7 @@ ensure_metro() {
     (
       cd "$dir"
       export EXPO_PUBLIC_HEX_URL="https://127.0.0.1:$hport" EXPO_PUBLIC_HEX_TOKEN=check
-      export EXPO_PUBLIC_HEX_FRESH_URL="https://127.0.0.1:$hport" EXPO_PUBLIC_HEX_FRESH_TOKEN=check
+      export EXPO_PUBLIC_CHEX_URL="https://127.0.0.1:$hport" EXPO_PUBLIC_CHEX_TOKEN=check
       python3 -c 'import subprocess, sys; f = open(sys.argv[1], "wb"); p = subprocess.Popen(["npx", "expo", "start", "--dev-client", "--port", sys.argv[2], "--host", "localhost"], stdin=subprocess.DEVNULL, stdout=f, stderr=subprocess.STDOUT, start_new_session=True, close_fds=True); print(p.pid)' "$home/metro-$mport.log" "$mport" >"$pidfile"
     )
     while [ "$tries" -lt 100 ]; do
@@ -1098,9 +1098,9 @@ peek() {
     dir=$(cd "$1" && pwd)
     shift
   fi
-  [ -f "$dir/src/hex/peek.ts" ] || die "$dir doesn't include src/hex/peek.ts yet"
+  [ -f "$dir/src/chex/peek.ts" ] || die "$dir doesn't include src/chex/peek.ts yet"
   if [ "$#" = 0 ]; then
-    targets=("home=hexvoice:///")
+    targets=("home=chexapp:///")
   else
     targets=("$@")
   fi
@@ -1118,7 +1118,7 @@ peek() {
     1) ensure_native_build dev "$dir" "$runtime" "$(basename "$dir")"; mode=metro ;;
     0) ensure_native_build release "$dir" "$runtime" "$(basename "$dir")"; mode=bundle ;;
     auto)
-      avail=$(ssh "$mac" "if [ -d Developer/hex-voice-sim/apps/dev-$runtime.app ]; then echo dev; elif [ -d Developer/hex-voice-sim/apps/$runtime.app ]; then echo release; else echo none; fi")
+      avail=$(ssh "$mac" "if [ -d Developer/chex-app-sim/apps/dev-$runtime.app ]; then echo dev; elif [ -d Developer/chex-app-sim/apps/$runtime.app ]; then echo release; else echo none; fi")
       case $avail in
         dev) mode=metro ;;
         release) mode=bundle ;;
@@ -1154,9 +1154,9 @@ peek() {
   fi
   local status=0 peek_env other other_lane other_folder other_port other_js half pid_a pid_b
   local poses=($POSES) poses_a poses_b collect_dirs=("$folder")
-  peek_env="DEVICE=$DEVICE HEX=$HEX FAST_FAIL=${FAST_FAIL:-1} CLEAN=${CLEAN:-} WIPE_DATA=${WIPE_DATA:-0} FORCE_POSE=${FORCE_POSE:-} PEEK_SETTLE_MS=${PEEK_SETTLE_MS:-} PEEK_FIRST_SETTLE_MS=${PEEK_FIRST_SETTLE_MS:-} APPEARANCES='$APPEARANCES'"
+  peek_env="DEVICE=$DEVICE CHEX=$CHEX FAST_FAIL=${FAST_FAIL:-1} CLEAN=${CLEAN:-} WIPE_DATA=${WIPE_DATA:-0} FORCE_POSE=${FORCE_POSE:-} PEEK_SETTLE_MS=${PEEK_SETTLE_MS:-} PEEK_FIRST_SETTLE_MS=${PEEK_FIRST_SETTLE_MS:-} APPEARANCES='$APPEARANCES'"
   if [ "$mode" = metro ]; then
-    ensure_metro "$dir" "$metroport" "$hexport"
+    ensure_metro "$dir" "$metroport" "$chexport"
     case ${RELOAD:-auto} in
       1) reload=1 ;;
       0) reload=0 ;;
@@ -1166,13 +1166,13 @@ peek() {
     ssh "$mac" "LANE=$LANE POSES='$POSES' $peek_env lockf $folder.lock $folder/harness/duo mac peek $app_name $mode $metroport $reload" <<<"$lines" &
     wait $! || status=$?
   else
-    place_lane_bundle "$stage_js" "$js" "$hexport"
+    place_lane_bundle "$stage_js" "$js" "$chexport"
     sync_lane "$lane" "$folder" "$js"
     if [ "$DEVICE" = duo ] && [ "$LANE" != verify ] && [ -z "$PINNED_LANE" ] &&
       [ "${#poses[@]}" -ge 2 ] && [ -z "$(ls -A "$home/queue-checks" 2>/dev/null)" ]; then
       other=$([ -z "$LANE" ] && echo 2 || echo "")
       other_lane=${other:+-$other}
-      other_folder=Developer/hex-voice-sim$other_lane
+      other_folder=Developer/chex-app-sim$other_lane
       other_port=$([ -z "$other" ] && echo 8799 || echo $((8799 + other)))
       other_js=$home/js$other_lane
       exec 8>"$home/duo$other_lane.lock"
@@ -1270,7 +1270,7 @@ fold() {
     git -C "$repo" show "$commit:scripts/duo-states" 2>/dev/null | grep -E '^tasks(-call)? '
   fi
     [ -z "${FOLD_PROBE:-}" ] || echo "probe launch:com.shahidy.foldprobe"; } |
-    ssh "$mac" "LANE=$LANE DEVICE=duo HEX=$HEX FOLDS='$FOLDS' FOLD_PROBE='${FOLD_PROBE:-}' SIM_REPRO=${SIM_REPRO:-} TURN_POOL=sims TURN_FIRST=${FIRST:-} lockf $folder.lock turn $folder/harness/duo mac fold $runtime" &
+    ssh "$mac" "LANE=$LANE DEVICE=duo CHEX=$CHEX FOLDS='$FOLDS' FOLD_PROBE='${FOLD_PROBE:-}' SIM_REPRO=${SIM_REPRO:-} TURN_POOL=sims TURN_FIRST=${FIRST:-} lockf $folder.lock turn $folder/harness/duo mac fold $runtime" &
   local status=0
   wait $! || status=$?
   mkdir -p "$dir"
@@ -1348,14 +1348,14 @@ verify() {
 }
 
 # The Duo's lit screen. Given an OTA update id, it first waits until a device asks for updates
-# while running it. That proves the update is on a device, not that hex is in front: the iPad
-# asks too, and so does hex in the background, so the shot is often another app.
+# while running it. That proves the update is on a device, not that chex is in front: the iPad
+# asks too, and so does chex in the background, so the shot is often another app.
 phone() {
   set -a && . "$release/.env.local" && set +a
   local since file
   since=$(date '+%F %T')
   [ -z "${1:-}" ] || {
-    until journalctl --user -u hex-voice-updates --since "$since" | grep -q "runs $1"; do
+    until journalctl --user -u chex-app-updates --since "$since" | grep -q "runs $1"; do
       sleep 5
     done
     sleep 8
@@ -1367,22 +1367,22 @@ set -uo pipefail
 duo=$1 bundle=$2 open=$3 idle=$4 tmp=$(mktemp -d)
 trap 'rm -rf "$tmp"' EXIT
 export PATH=/opt/homebrew/bin:$PATH
-# The app's Documents/HexFront (src/hooks/use-front.ts): when it came to the front, full or part, his last touch.
+# The app's Documents/ChexFront (src/hooks/use-front.ts): when it came to the front, full or part, his last touch.
 front() {
   rm -f "$tmp/front"
   xcrun devicectl device copy from --device "$duo" --domain-type appDataContainer --domain-identifier "$bundle" \
-    --source Documents/HexFront --destination "$tmp/front" >/dev/null 2>&1 && cat "$tmp/front"
+    --source Documents/ChexFront --destination "$tmp/front" >/dev/null 2>&1 && cat "$tmp/front"
 }
 before=$(front) || true
 case $before in
   *" full "*) ;;
-  *" part "*) echo "hex voice shares the Duo's screen with another app, so no picture" >&2; exit 1 ;;
-  *) echo "hex voice isn't in front on the Duo (or it's locked, or runs an update from before Nov 17), so no picture" >&2; exit 1 ;;
+  *" part "*) echo "chex shares the Duo's screen with another app, so no picture" >&2; exit 1 ;;
+  *) echo "chex isn't in front on the Duo (or it's locked, or runs an update from before Nov 17), so no picture" >&2; exit 1 ;;
 esac
 if [ -n "$open" ]; then
   touched=${before##* }
   [ $(($(date +%s) - touched / 1000)) -ge "$idle" ] ||
-    { echo "he touched hex voice in the last ${idle}s, so it opens nothing" >&2; exit 1; }
+    { echo "he touched chex in the last ${idle}s, so it opens nothing" >&2; exit 1; }
   xcrun devicectl device process launch --device "$duo" --payload-url "$open" "$bundle" >/dev/null 2>&1 ||
     { echo "couldn't open $open on the Duo" >&2; exit 1; }
   sleep "${SETTLE:-4}"
@@ -1392,7 +1392,7 @@ xcrun devicectl device info displays --device "$duo" --json-output "$tmp/display
   xcrun devicectl device capture screenshot --device "$duo" --destination "$tmp/phone.png" \
     --display-unique-id "$(jq -r '.result.displays[] | select(.active) | .uniqueId' "$tmp/displays.json")" >/dev/null ||
   { echo "couldn't screenshot the Duo; is it near the Mac?" >&2; exit 1; }
-[ "$(front)" = "$before" ] || { echo "hex voice left the front or was touched while the picture was taken, so it's deleted" >&2; exit 1; }
+[ "$(front)" = "$before" ] || { echo "chex left the front or was touched while the picture was taken, so it's deleted" >&2; exit 1; }
 mv "$tmp/phone.png" /tmp/duo-phone.png
 MAC
   scp -q "$mac:/tmp/duo-phone.png" "$file" && ssh "$mac" rm /tmp/duo-phone.png
@@ -1416,7 +1416,7 @@ clear_lane_of() {
 }
 
 clear_lane() {
-  clear_lane_of "$folder" "$hexport"
+  clear_lane_of "$folder" "$chexport"
 }
 
 # Holds the lock of the first free lane of those given. Checks waiting for a lane take one in the
@@ -1446,7 +1446,7 @@ take_lane() {
           fi
         else
           # Holding the lane here, whatever of it still runs on the Mac is a stopped check's.
-          clear_lane_free "$folder" "$hexport" && {
+          clear_lane_free "$folder" "$chexport" && {
             rm -f "$ticket"
             # A check stopped here stops on the Mac too.
             trap 'rm -rf "${stage_js:-}"; clear_lane; exit 143' TERM INT HUP
@@ -1499,11 +1499,11 @@ case ${1:-} in
     else
       take_lane "" 2
     fi
-    place_lane_bundle "$stage_js" "$js" "$hexport"
+    place_lane_bundle "$stage_js" "$js" "$chexport"
     sync_lane "$lane" "$folder" "$js"
     out=$shots/$commit
     [ "$DEVICE" = duo ] || out=$out/$DEVICE
-    [ "$HEX" = live ] || out=$out/$HEX
+    [ "$CHEX" = live ] || out=$out/$CHEX
     [ -z "${ANSWERS:-}" ] || out=$out/$(basename "$ANSWERS" .json)
     case $1 in
       shoot) shoot "${3:-}" ;;

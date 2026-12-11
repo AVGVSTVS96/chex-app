@@ -1,7 +1,7 @@
 import { File, Paths } from "expo-file-system";
 import { useState, useSyncExternalStore } from "react";
 
-import { hex } from "@/hex";
+import { chex } from "@/chex";
 import { useWatch } from "@/hooks/use-watch";
 import type { ChannelDetail, ChannelId } from "@/live/channels";
 import type { ReplyFile } from "@/live/tasks";
@@ -40,7 +40,7 @@ export const useChannelDetail = (id: ChannelId) => {
 
   const watching = useWatch(
     id,
-    async (after, signal, channel) => await hex.channels.get(channel, after, signal),
+    async (after, signal, channel) => await chex.channels.get(channel, after, signal),
     (answer) => {
       setDetail(answer);
     },
@@ -52,7 +52,7 @@ export const useChannelDetail = (id: ChannelId) => {
   };
 };
 
-export const pictureOf = (file: ReplyFile) => hex.channels.upload(file.id);
+export const pictureOf = (file: ReplyFile) => chex.channels.upload(file.id);
 
 export const preview = async (file: ReplyFile) => {
   const { uri, headers } = pictureOf(file);

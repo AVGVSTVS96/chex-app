@@ -1,9 +1,9 @@
 import { useRouter } from "expo-router";
 import { useEffect, useState } from "react";
 
-import { connectPeek, nextPaint } from "@/hex";
+import { connectPeek, nextPaint } from "@/chex";
 
-export { isStandInServer } from "@/hex";
+export { isStandInServer } from "@/chex";
 
 export const usePeek = () => {
   const router = useRouter();

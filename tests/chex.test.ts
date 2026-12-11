@@ -3,10 +3,10 @@ import test from "node:test";
 
 import * as z from "zod";
 
-import { createHex } from "../src/hex/api";
-import { RefusedError, createClient } from "../src/hex/client";
-import { chosen, offered, savedIn, switchIn } from "../src/hex/server";
-import type { Kept, Server } from "../src/hex/server";
+import { createChex } from "../src/chex/api";
+import { RefusedError, createClient } from "../src/chex/client";
+import { chosen, offered, savedIn, switchIn } from "../src/chex/server";
+import type { Kept, Server } from "../src/chex/server";
 import { AgentActivity } from "../src/live/agents";
 import { AskId } from "../src/live/asks";
 import { CallId, CallList, CallRecord, timeline } from "../src/live/calls";
@@ -18,7 +18,7 @@ import { follow } from "../src/live/watch";
 import type { Following } from "../src/live/watch";
 import { nth } from "./nth";
 
-const hexUrl = "https://hex.example:8790";
+const chexUrl = "https://chex.example:8790";
 
 const Json = z.json();
 
@@ -26,13 +26,13 @@ type Json = z.infer<typeof Json>;
 
 type Fetch = typeof globalThis.fetch;
 
-const hexAt = (fetch: Fetch, token?: string, at = hexUrl) =>
-  createHex(createClient({ url: at, token, fetch }));
+const chexAt = (fetch: Fetch, token?: string, at = chexUrl) =>
+  createChex(createClient({ url: at, token, fetch }));
 
 const urlOf = (input: RequestInfo | URL) => (input instanceof Request ? input.url : String(input));
 
 const answering = (body: Json, seen?: { url: string; init: RequestInit | undefined }[]) =>
-  hexAt(async (input, init) => {
+  chexAt(async (input, init) => {
     seen?.push({ url: urlOf(input), init });
 
     return body === null ? new Response(null, { status: 204 }) : Response.json(body);
@@ -43,32 +43,32 @@ const sentJson = (init?: RequestInit) => Json.parse(JSON.parse(sentText(init)));
 const sentTextIfAny = (init?: RequestInit) => z.string().nullish().parse(init?.body) ?? "";
 
 const answerWith = async (response: Response) =>
-  await hexAt(async () => response).asks.answer(AskId.parse("a"), "Yes");
+  await chexAt(async () => response).asks.answer(AskId.parse("a"), "Yes");
 
 const live = CallId.parse("live_1");
 const thread = TaskId.parse("telegram:-100:908");
 const summary = { id: "live_1", started: "2026-10-14T06:00:00.000Z", from: "app" };
 
-test("a build without the hex address says how to set it and asks nothing", async () => {
+test("a build without the chex address says how to set it and asks nothing", async () => {
   await Promise.all(
     [undefined, "", "   "].map(async (missing) => {
-      const hex = createHex(
+      const chex = createChex(
         createClient({
           url: missing,
-          fetch: async () => assert.fail("a build without the hex address asks nothing"),
+          fetch: async () => assert.fail("a build without the chex address asks nothing"),
         }),
       );
 
-      await assert.rejects(hex.calls.list(), /EXPO_PUBLIC_HEX_URL/u);
-      await assert.rejects(hex.session.create("offer"), /EXPO_PUBLIC_HEX_URL/u);
+      await assert.rejects(chex.calls.list(), /EXPO_PUBLIC_CHEX_URL/u);
+      await assert.rejects(chex.session.create("offer"), /EXPO_PUBLIC_CHEX_URL/u);
     }),
   );
 });
 
-test("sends the offer and voice to hex and reads OpenAI’s session back", async () => {
+test("sends the offer and voice to chex and reads OpenAI’s session back", async () => {
   const seen: { url: string; init: RequestInit | undefined }[] = [];
 
-  const hex = hexAt(
+  const chex = chexAt(
     async (input, init) => {
       seen.push({ url: urlOf(input), init });
 
@@ -78,11 +78,11 @@ test("sends the offer and voice to hex and reads OpenAI’s session back", async
       );
     },
     undefined,
-    `${hexUrl}//`,
+    `${chexUrl}//`,
   );
 
-  assert.deepEqual(await hex.session.create("offer", "cedar"), { sdp: "answer", sessionId: live });
-  assert.equal(nth(seen, 0).url, `${hexUrl}/session`);
+  assert.deepEqual(await chex.session.create("offer", "cedar"), { sdp: "answer", sessionId: live });
+  assert.equal(nth(seen, 0).url, `${chexUrl}/session`);
   assert.equal(nth(seen, 0).init?.method, "POST");
   assert.deepEqual(sentJson(nth(seen, 0).init), {
     sdp: "offer",
@@ -91,11 +91,11 @@ test("sends the offer and voice to hex and reads OpenAI’s session back", async
   });
 });
 
-test("a call started from a task or for your asks tells hex which", async () => {
+test("a call started from a task or for your asks tells chex which", async () => {
   const seen: { url: string; init: RequestInit | undefined }[] = [];
-  const hex = answering({ session: { id: "live_1" }, transport: { sdp: "answer" } }, seen);
-  await hex.session.create("offer", "cedar", { task: thread });
-  await hex.session.create("offer", "cedar", "asks");
+  const chex = answering({ session: { id: "live_1" }, transport: { sdp: "answer" } }, seen);
+  await chex.session.create("offer", "cedar", { task: thread });
+  await chex.session.create("offer", "cedar", "asks");
   assert.deepEqual(
     seen.map(({ init }) => z.object({ about: z.string() }).parse(sentJson(init)).about),
     [thread, "asks"],
@@ -104,34 +104,34 @@ test("a call started from a task or for your asks tells hex which", async () => 
 
 test("ends a call, and marks when the phone takes its audio and gives it back", async () => {
   const seen: { url: string; init: RequestInit | undefined }[] = [];
-  const hex = answering(null, seen);
-  await hex.session.close(live);
-  await hex.session.mark?.(live, "paused");
+  const chex = answering(null, seen);
+  await chex.session.close(live);
+  await chex.session.mark?.(live, "paused");
   assert.deepEqual(
     seen.map(({ url, init }) => [init?.method, url, sentJson(init)]),
     [
-      ["DELETE", `${hexUrl}/session`, { sessionId: "live_1" }],
-      ["POST", `${hexUrl}/calls/live_1/moments`, { kind: "paused" }],
+      ["DELETE", `${chexUrl}/session`, { sessionId: "live_1" }],
+      ["POST", `${chexUrl}/calls/live_1/moments`, { kind: "paused" }],
     ],
   );
 });
 
 test("answers a question with one pick, or with several together", async () => {
   const seen: { url: string; init: RequestInit | undefined }[] = [];
-  const hex = answering({ thread: "t", topic: "General", settled: 1, missed: 0 }, seen);
-  await hex.asks.answer(AskId.parse("a"), "iikb");
-  await hex.asks.answer(AskId.parse("a"), ["iikb", "brim"]);
+  const chex = answering({ thread: "t", topic: "General", settled: 1, missed: 0 }, seen);
+  await chex.asks.answer(AskId.parse("a"), "iikb");
+  await chex.asks.answer(AskId.parse("a"), ["iikb", "brim"]);
   assert.deepEqual(
     seen.map(({ init }) => sentJson(init)),
     [{ label: "iikb" }, { labels: ["iikb", "brim"] }],
   );
 });
 
-test("shows hex’s and OpenAI’s errors as they are", async () => {
-  const plain = hexAt(async () => new Response("Set OPENAI_API_KEY", { status: 503 }));
+test("shows chex’s and OpenAI’s errors as they are", async () => {
+  const plain = chexAt(async () => new Response("Set OPENAI_API_KEY", { status: 503 }));
   await assert.rejects(plain.session.create("offer"), /Set OPENAI_API_KEY/u);
 
-  const openai = hexAt(async () =>
+  const openai = chexAt(async () =>
     Response.json({ error: { message: "Invalid voice" } }, { status: 400 }),
   );
 
@@ -141,12 +141,12 @@ test("shows hex’s and OpenAI’s errors as they are", async () => {
 test("an answer this app can’t read names where, instead of reaching the screen", async () => {
   await assert.rejects(
     answering({ session: {} }).session.create("offer"),
-    /hex sent \/session in a shape this app can’t read \(session\.id\)/u,
+    /chex sent \/session in a shape this app can’t read \(session\.id\)/u,
   );
   await assert.rejects(answering({ version: 1, calls: [{ id: 3 }] }).calls.list(), /calls\.0/u);
 });
 
-test("hex turning a request down is a refusal in its own words; its own failure is not", async () => {
+test("chex turning a request down is a refusal in its own words; its own failure is not", async () => {
   await assert.rejects(
     answerWith(new Response("that question is already answered or settled", { status: 409 })),
     (error) =>
@@ -161,27 +161,27 @@ test("hex turning a request down is a refusal in its own words; its own failure 
   );
 });
 
-test("a thread hex has no steps for is refused as not there, so it isn't asked for again", async () => {
-  const hex = hexAt(async () => new Response("no such task", { status: 404 }));
+test("a thread chex has no steps for is refused as not there, so it isn't asked for again", async () => {
+  const chex = chexAt(async () => new Response("no such task", { status: 404 }));
   await assert.rejects(
-    hex.tasks.get(thread),
+    chex.tasks.get(thread),
     (error) => error instanceof RefusedError && error.status === 404,
   );
 });
 
-test("an unreachable hex points at Tailscale", async () => {
-  const hex = hexAt(async () => {
+test("an unreachable chex points at Tailscale", async () => {
+  const chex = chexAt(async () => {
     throw new TypeError("Network request failed");
   });
 
-  await assert.rejects(hex.session.create("offer"), /Tailscale/u);
-  await assert.rejects(hex.activity.watch(undefined, new AbortController().signal), /Tailscale/u);
+  await assert.rejects(chex.session.create("offer"), /Tailscale/u);
+  await assert.rejects(chex.activity.watch(undefined, new AbortController().signal), /Tailscale/u);
 });
 
 test("an unreachable chex points at the connection, not Tailscale", async () => {
-  const hex = createHex(
+  const chex = createChex(
     createClient({
-      url: hexUrl,
+      url: chexUrl,
       reach: "Check your connection",
       fetch: async () => {
         throw new TypeError("Network request failed");
@@ -189,26 +189,26 @@ test("an unreachable chex points at the connection, not Tailscale", async () => 
     }),
   );
 
-  await assert.rejects(hex.calls.list(), /Cannot reach hex\. Check your connection, then/u);
+  await assert.rejects(chex.calls.list(), /Cannot reach chex\. Check your connection, then/u);
 });
 
 const old: Server = {
   id: "hex",
   label: "hex",
-  url: hexUrl,
+  url: "https://hex.example",
   token: "old",
   tasks: "hex",
-  kept: "",
+  kept: "hex:",
   reach: "Check that Tailscale is on",
 };
 
-const fresh: Server = {
-  id: "fresh",
+const main: Server = {
+  id: "chex",
   label: "chex",
-  url: "https://fresh.example",
-  token: "fresh",
+  url: chexUrl,
+  token: "chex",
   tasks: "sessions",
-  kept: "fresh:",
+  kept: "",
   reach: "Check your connection",
 };
 
@@ -225,17 +225,16 @@ const kept = (text?: string): Kept & { text: string | undefined } => ({
   },
 });
 
-test("the app calls chex until another is picked, and chex again once it's picked back", () => {
-  const servers = offered([old, fresh]);
-  assert.equal(chosen(servers, savedIn(kept())), fresh);
-  assert.equal(chosen(servers, savedIn(kept("hex-next\n"))), fresh);
-  assert.equal(chosen(servers, savedIn(kept("hex"))), old);
-  assert.equal(chosen(servers, savedIn(kept("fresh"))), fresh);
-  assert.equal(chosen(servers, savedIn(kept("gone"))), fresh);
+test("the app calls chex until old hex is picked, and chex again once it's picked back", () => {
+  const servers = offered([main, old]);
+  assert.equal(chosen(servers, savedIn(kept())), main);
+  assert.equal(chosen(servers, savedIn(kept("hex\n"))), old);
+  assert.equal(chosen(servers, savedIn(kept("chex"))), main);
+  assert.equal(chosen(servers, savedIn(kept("gone"))), main);
 });
 
 test("a pick is on the device before the app restarts, so the restart opens it", async () => {
-  const servers = offered([old, fresh]);
+  const servers = offered([main, old]);
   const file = kept();
   const opened: string[] = [];
 
@@ -243,9 +242,9 @@ test("a pick is on the device before the app restarts, so the restart opens it",
     opened.push(chosen(servers, savedIn(file)).id);
   };
 
-  await switchIn(file, "fresh", restart);
   await switchIn(file, "hex", restart);
-  assert.deepEqual(opened, ["fresh", "hex"]);
+  await switchIn(file, "chex", restart);
+  assert.deepEqual(opened, ["hex", "chex"]);
 });
 
 test("a pick that can't be read opens chex", () => {
@@ -257,19 +256,19 @@ test("a pick that can't be read opens chex", () => {
     writeSync: () => assert.fail("reading writes nothing"),
   };
 
-  assert.equal(chosen(offered([old, fresh]), savedIn(unreadable)), fresh);
+  assert.equal(chosen(offered([main, old]), savedIn(unreadable)), main);
 });
 
-test("a build without chex's address or its token offers only hex, whatever was picked", () => {
+test("a build without old hex's address or its token offers only chex, whatever was picked", () => {
   for (const missing of [undefined, "", "  "]) {
     for (const lacking of [
-      { ...fresh, url: missing },
-      { ...fresh, token: missing },
+      { ...old, url: missing },
+      { ...old, token: missing },
     ]) {
-      const servers = offered([old, lacking]);
-      assert.deepEqual(servers, [old]);
-      assert.equal(chosen(servers, "fresh"), old);
-      assert.equal(chosen(servers, ""), old);
+      const servers = offered([main, lacking]);
+      assert.deepEqual(servers, [main]);
+      assert.equal(chosen(servers, "hex"), main);
+      assert.equal(chosen(servers, ""), main);
     }
   }
 });
@@ -349,13 +348,13 @@ test("a call's long-poll asks again with each version and stops once chex sends 
 
   const asked: (number | undefined)[] = [];
   const heard: (string | undefined)[] = [];
-  const hex = hexAt(async () => Response.json(answers[asked.length - 1]));
+  const chex = chexAt(async () => Response.json(answers[asked.length - 1]));
 
   await follow(
     async (after, signal) => {
       asked.push(after);
 
-      return await hex.calls.get(CallId.parse(chexCall.id), after, signal);
+      return await chex.calls.get(CallId.parse(chexCall.id), after, signal);
     },
     (call) => {
       heard.push(call.ended);
@@ -380,7 +379,7 @@ test("an answer that can't be reached is asked for again from the start, until t
       asked.push(after);
 
       if (asked.length === 2) {
-        throw new Error("Cannot reach hex.");
+        throw new Error("Cannot reach chex.");
       }
 
       if (asked.length === 4) {
@@ -402,7 +401,7 @@ test("an answer that can't be reached is asked for again from the start, until t
   assert.deepEqual([heardAny, lost], [2, 1]);
 });
 
-test("every request carries the hex token when the app has one", async () => {
+test("every request carries the chex token when the app has one", async () => {
   const seen: (string | null)[] = [];
 
   const fetch: Fetch = async (_input, init) => {
@@ -412,9 +411,9 @@ test("every request carries the hex token when the app has one", async () => {
   };
 
   const { signal } = new AbortController();
-  await hexAt(fetch, "secret").session.close(live);
-  await hexAt(fetch, "secret").activity.watch(undefined, signal);
-  await hexAt(fetch).session.close(live);
+  await chexAt(fetch, "secret").session.close(live);
+  await chexAt(fetch, "secret").activity.watch(undefined, signal);
+  await chexAt(fetch).session.close(live);
   assert.deepEqual(seen, ["Bearer secret", "Bearer secret", null]);
 });
 
@@ -483,11 +482,11 @@ test("chex's channels are read where the App API keeps them, and General is the 
 
 test("writing into a channel, stopping it and answering its question go to the channel", async () => {
   const seen: { url: string; init: RequestInit | undefined }[] = [];
-  const hex = answering(null, seen);
+  const chex = answering(null, seen);
   const channel = ChannelId.parse("ch_2");
-  await hex.channels.send(channel, "Ship it", "app-1");
-  await hex.channels.stop(channel);
-  await hex.channels.answer(channel, "app-2", "ask_1", ["Warm"]);
+  await chex.channels.send(channel, "Ship it", "app-1");
+  await chex.channels.stop(channel);
+  await chex.channels.answer(channel, "app-2", "ask_1", ["Warm"]);
   assert.deepEqual(
     seen.map(({ url, init }) =>
       `${init?.method} ${url.slice(url.indexOf("/", 8))} ${sentTextIfAny(init)}`.trim(),
@@ -517,11 +516,11 @@ test("a channel is made, renamed, closed and reopened where chex keeps it, and c
     },
   };
 
-  const hex = answering(made, seen);
-  const { id } = await hex.channels.create({ prompt: "Fix the porch lamp", key: "app-3" });
+  const chex = answering(made, seen);
+  const { id } = await chex.channels.create({ prompt: "Fix the porch lamp", key: "app-3" });
   assert.equal(id, "ch_3");
-  await hex.channels.rename(channel, "Porch");
-  await hex.channels.reopen(channel);
+  await chex.channels.rename(channel, "Porch");
+  await chex.channels.reopen(channel);
   await answering(null, seen).channels.close(channel);
   await answering({ version: 2, channels: [] }, seen).channels.withArchived(2);
   assert.deepEqual(
@@ -537,9 +536,9 @@ test("a channel is made, renamed, closed and reopened where chex keeps it, and c
     ],
   );
   assert.deepEqual(
-    createHex(createClient({ url: hexUrl, token: "t", fetch })).channels.upload("up_1"),
+    createChex(createClient({ url: chexUrl, token: "t", fetch })).channels.upload("up_1"),
     {
-      uri: `${hexUrl}/uploads/up_1`,
+      uri: `${chexUrl}/uploads/up_1`,
       headers: { Authorization: "Bearer t" },
     },
   );
@@ -548,7 +547,7 @@ test("a channel is made, renamed, closed and reopened where chex keeps it, and c
 test("closing a list stops its waiting request as it is", async () => {
   const controller = new AbortController();
 
-  const hex = hexAt(async (_input, init) => {
+  const chex = chexAt(async (_input, init) => {
     const aborted = Promise.withResolvers<Response>();
     init?.signal?.addEventListener("abort", () => {
       aborted.reject(new DOMException("", "AbortError"));
@@ -557,22 +556,22 @@ test("closing a list stops its waiting request as it is", async () => {
     return await aborted.promise;
   });
 
-  const waiting = hex.calls.list(7, controller.signal);
+  const waiting = chex.calls.list(7, controller.signal);
   controller.abort();
   await assert.rejects(waiting, { name: "AbortError" });
 });
 
-test("each tap goes to hex where it belongs, by id", async () => {
+test("each tap goes to chex where it belongs, by id", async () => {
   const seen: { url: string; init: RequestInit | undefined }[] = [];
-  const hex = answering(null, seen);
-  await hex.calls.remove(live);
-  await hex.tasks.talk(thread);
-  await hex.tasks.send(thread, "Ship it", "app-1");
-  await hex.tasks.stop(thread);
-  await hex.asks.undo(AskId.parse("check:music"));
-  await hex.asks.act("t3-limit");
-  await hex.asks.read("fresh-1");
-  await hex.asks.talk();
+  const chex = answering(null, seen);
+  await chex.calls.remove(live);
+  await chex.tasks.talk(thread);
+  await chex.tasks.send(thread, "Ship it", "app-1");
+  await chex.tasks.stop(thread);
+  await chex.asks.undo(AskId.parse("check:music"));
+  await chex.asks.act("t3-limit");
+  await chex.asks.read("fresh-1");
+  await chex.asks.talk();
   assert.deepEqual(
     seen.map(({ url, init }) =>
       `${init?.method} ${url.slice(url.indexOf("/", 8))} ${sentTextIfAny(init)}`.trim(),
@@ -592,12 +591,12 @@ test("each tap goes to hex where it belongs, by id", async () => {
 
 test("an answer, a note and a not needed each go to their ask and say what they reached", async () => {
   const seen: { url: string; init: RequestInit | undefined }[] = [];
-  const reached = { thread: "telegram:-100:1", topic: "hex", settled: 2, missed: 1 };
-  const hex = answering(reached, seen);
+  const reached = { thread: "telegram:-100:1", topic: "chex", settled: 2, missed: 1 };
+  const chex = answering(reached, seen);
   const ask = AskId.parse("telegram:-100:1:7");
-  assert.deepEqual(await hex.asks.answer(ask, "Deep"), reached);
-  assert.deepEqual(await hex.asks.note(ask, "Only if it ships today"), reached);
-  assert.deepEqual(await hex.asks.dismiss(ask), reached);
+  assert.deepEqual(await chex.asks.answer(ask, "Deep"), reached);
+  assert.deepEqual(await chex.asks.note(ask, "Only if it ships today"), reached);
+  assert.deepEqual(await chex.asks.dismiss(ask), reached);
   assert.deepEqual(
     seen.map(({ url, init }) =>
       `${init?.method} ${url.slice(url.indexOf("/", 8))} ${sentTextIfAny(init)}`.trim(),
@@ -611,12 +610,12 @@ test("an answer, a note and a not needed each go to their ask and say what they 
   await assert.rejects(answering(null).asks.note(ask, "x"), /asks\/.*note/u);
 });
 
-test("a photo goes to hex as its bytes, and to a call or a thread by the ids hex gave it", async () => {
+test("a photo goes to chex as its bytes, and to a call or a thread by the ids chex gave it", async () => {
   const seen: { url: string; init: RequestInit | undefined }[] = [];
 
-  const hex = createHex(
+  const chex = createChex(
     createClient({
-      url: hexUrl,
+      url: chexUrl,
       token: "secret",
       sendFile: async (to, file, { headers }) => {
         seen.push({ url: to, init: { headers, body: `file ${file.uri}` } });
@@ -632,9 +631,9 @@ test("a photo goes to hex as its bytes, and to a call or a thread by the ids hex
   );
 
   const photo = { uri: "file:///shot.jpg", kind: "photo" as const, type: "image/jpeg" };
-  assert.deepEqual(await hex.media.upload(photo), { id: "m1", kind: "photo" });
-  await hex.calls.media(live, [MediaId.parse("m2")]);
-  await hex.tasks.send(thread, "", "app-2", [photo, photo]);
+  assert.deepEqual(await chex.media.upload(photo), { id: "m1", kind: "photo" });
+  await chex.calls.media(live, [MediaId.parse("m2")]);
+  await chex.tasks.send(thread, "", "app-2", [photo, photo]);
   assert.deepEqual(
     await Promise.all(
       seen.map(async ({ url, init }) => [
@@ -655,13 +654,13 @@ test("a photo goes to hex as its bytes, and to a call or a thread by the ids hex
       ],
     ],
   );
-  assert.deepEqual(hex.media.image(MediaId.parse("m1")), {
-    uri: `${hexUrl}/media/m1`,
+  assert.deepEqual(chex.media.image(MediaId.parse("m1")), {
+    uri: `${chexUrl}/media/m1`,
     headers: { Authorization: "Bearer secret" },
   });
 });
 
-test("how hex talks is read from and saved to its settings, by what changed", async () => {
+test("how chex talks is read from and saved to its settings, by what changed", async () => {
   const seen: { url: string; init: RequestInit | undefined }[] = [];
 
   const answer = {
@@ -670,10 +669,10 @@ test("how hex talks is read from and saved to its settings, by what changed", as
     paces: [{ id: "brisk", label: "Brisk" }],
   };
 
-  const hex = answering(answer, seen);
+  const chex = answering(answer, seen);
 
-  assert.deepEqual(await hex.talk.get(), answer);
-  assert.deepEqual(await hex.talk.change({ personality: "friend", words: "" }), answer);
+  assert.deepEqual(await chex.talk.get(), answer);
+  assert.deepEqual(await chex.talk.change({ personality: "friend", words: "" }), answer);
   assert.deepEqual(
     seen.map(({ url, init }) =>
       `${init?.method ?? "GET"} ${url.slice(url.indexOf("/", 8))} ${sentTextIfAny(init)}`.trim(),

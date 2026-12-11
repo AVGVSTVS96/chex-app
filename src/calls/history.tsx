@@ -140,7 +140,7 @@ const Rows = ({
   if (!live && listed && !past.length) {
     return (
       <View style={[styles.empty, { paddingTop: top }]}>
-        <Text style={styles.name}>{offline ? "Can’t reach hex" : "No calls yet"}</Text>
+        <Text style={styles.name}>{offline ? "Can’t reach chex" : "No calls yet"}</Text>
         {offline && <Text style={styles.meta}>{server.reach}</Text>}
       </View>
     );
@@ -176,7 +176,9 @@ const Rows = ({
           </View>
         </Pressable>
       )}
-      {offline && <Text style={styles.group}>Can’t reach hex. These are kept on this device.</Text>}
+      {offline && (
+        <Text style={styles.group}>Can’t reach chex. These are kept on this device.</Text>
+      )}
       {byDay(past).map((day) => (
         <View key={day.label}>
           <Text accessibilityRole="header" style={styles.group}>

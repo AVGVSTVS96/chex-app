@@ -1,7 +1,7 @@
 import * as Haptics from "expo-haptics";
 import { useEffect, useRef, useState } from "react";
 
-import { hex } from "@/hex";
+import { chex } from "@/chex";
 import { useWatch } from "@/hooks/use-watch";
 import { agentLine, justFinished } from "@/live/agents";
 import type { AgentTask, CallCard } from "@/live/agents";
@@ -19,7 +19,7 @@ export const useAgentLine = (haptics: boolean) => {
   const [finished, setFinished] = useState<AgentTask>();
   const seen = useRef<AgentTask[]>([]);
 
-  useWatch("activity", hex.activity.watch, (activity) => {
+  useWatch("activity", chex.activity.watch, (activity) => {
     const tasks = activity.call ? activity.tasks : [];
     const done = justFinished(seen.current, tasks);
     seen.current = tasks;

@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from "react";
 
-import { hex } from "@/hex";
+import { chex } from "@/chex";
 import type { Talk, TalkChange } from "@/live/talk";
 import { isLiveVoice } from "@/live/voices";
 import type { LiveVoice } from "@/live/voices";
@@ -32,7 +32,7 @@ export const useTalk = ({
 
     void (async () => {
       try {
-        const read = await hex.talk.get();
+        const read = await chex.talk.get();
 
         if (active && since === changes.current) {
           setTalk(read);
@@ -41,7 +41,7 @@ export const useTalk = ({
         }
       } catch {
         if (active) {
-          setFailure("Can’t reach hex right now.");
+          setFailure("Can’t reach chex right now.");
         }
       }
     })();
@@ -61,7 +61,7 @@ export const useTalk = ({
       await before;
 
       try {
-        const saved = await hex.talk.change(next);
+        const saved = await chex.talk.change(next);
 
         if (mine === changes.current) {
           setTalk(saved);
@@ -69,7 +69,7 @@ export const useTalk = ({
 
         setFailure(undefined);
       } catch {
-        setFailure("hex didn’t save that. Try again.");
+        setFailure("chex didn’t save that. Try again.");
       }
     })();
   };

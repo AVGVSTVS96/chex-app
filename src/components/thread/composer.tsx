@@ -157,14 +157,14 @@ export const Composer = ({
   );
 };
 
-// WHY: what the field's button does with nothing to send: a thread stops its turn, Chat calls hex.
+// WHY: what the field's button does with nothing to send: a thread stops its turn, Chat calls chex.
 export interface Idle {
-  label: "Stop" | "Call hex";
+  label: "Stop" | "Call chex";
   testID: string;
   onPress: () => void;
 }
 
-const GLYPHS = { Send: "arrow.up", "Call hex": "waveform" } as const;
+const GLYPHS = { Send: "arrow.up", "Call chex": "waveform" } as const;
 
 const Act = ({
   label,

@@ -2,7 +2,7 @@ import Foundation
 import SwiftUI
 import Textual
 
-// hex writes chat: a line break is a break, and Discord's `-# ` lines are small and secondary.
+// chex writes chat: a line break is a break, and Discord's `-# ` lines are small and secondary.
 struct Chat: MarkupParser {
   let look: Look
   var breaks = true

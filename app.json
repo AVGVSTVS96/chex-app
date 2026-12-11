@@ -1,28 +1,28 @@
 {
   "expo": {
-    "name": "hex",
-    "slug": "hex-voice",
+    "name": "chex",
+    "slug": "chex",
     "version": "1.0.0",
     "runtimeVersion": {
       "policy": "fingerprint"
     },
     "orientation": "default",
     "icon": "./assets/images/icon.png",
-    "scheme": "hexvoice",
+    "scheme": "chexapp",
     "userInterfaceStyle": "automatic",
     "ios": {
-      "bundleIdentifier": "com.shahidy.hexvoice",
+      "bundleIdentifier": "com.shahidy.chexapp",
       "supportsTablet": true,
       "deploymentTarget": "18.0",
       "infoPlist": {
-        "NSMicrophoneUsageDescription": "hex listens through your microphone while you talk with it.",
+        "NSMicrophoneUsageDescription": "chex listens through your microphone while you talk with it.",
         "UIBackgroundModes": ["audio"],
         "ITSAppUsesNonExemptEncryption": false
       }
     },
     "android": {
       "predictiveBackGestureEnabled": false,
-      "package": "com.shahidy.hexvoice",
+      "package": "com.shahidy.chexapp",
       "permissions": [
         "RECORD_AUDIO",
         "MODIFY_AUDIO_SETTINGS",
@@ -47,7 +47,7 @@
       [
         "@config-plugins/react-native-webrtc",
         {
-          "microphonePermission": "hex listens through your microphone while you talk with it.",
+          "microphonePermission": "chex listens through your microphone while you talk with it.",
           "cameraPermission": false
         }
       ],
@@ -62,7 +62,7 @@
       [
         "expo-camera",
         {
-          "cameraPermission": "hex sees what you show it, when you send a photo or video.",
+          "cameraPermission": "chex sees what you show it, when you send a photo or video.",
           "barcodeScannerEnabled": false
         }
       ],
