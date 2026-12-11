@@ -22,6 +22,7 @@ struct SidebarReveal: Record {
 }
 
 struct SidebarShadow: Record {
+  // How far it spreads past the foreground's edge, and how dark it is against it.
   @Field var width: CGFloat = 16
   @Field var opacity: CGFloat = 0.18
 }
@@ -50,7 +51,7 @@ public final class SidebarModule: Module {
       Events("onOpenChange")
       Prop("open") { (view, open: Bool) in view.open = open }
       Prop("enabled") { (view, enabled: Bool) in view.enabled = enabled }
-      Prop("width") { (view, width: CGFloat) in view.width = width }
+      Prop("reach") { (view, reach: CGFloat) in view.reach = reach }
       Prop("corner") { (view, corner: CGFloat) in view.corner = corner }
       Prop("scrim") { (view, color: UIColor) in view.scrim.backgroundColor = color }
       Prop("closeLabel") { (view, label: String) in view.scrim.accessibilityLabel = label }

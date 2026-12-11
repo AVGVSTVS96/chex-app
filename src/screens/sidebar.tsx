@@ -21,7 +21,7 @@ export const Sidebar = ({ room, children }: { room: Room | undefined; children: 
       <SidebarView
         open={open}
         enabled={enabled && place !== undefined}
-        width={place?.width ?? 0}
+        reach={place?.width ?? 0}
         corner={radius.screen}
         scrim={theme.scrim}
         closeLabel="Close channels"

@@ -3,19 +3,21 @@ import UIKit
 
 // Its second child, the app, slid aside over its first, the sidebar. It moves its own two holders,
 // never a React view, and the app is off its place only under the scrim, which takes every touch,
-// and hidden from accessibility, so nothing reaches it where it no longer is.
+// and hidden from accessibility, so nothing reaches it where it no longer is. The app slides as
+// layers under a holder that stays put: iOS lays out a view that has moved against the window,
+// and would draw the tab bar's pill in the Duo's side column over the slice of the app left in view.
 final class SidebarView: ExpoView, UIGestureRecognizerDelegate {
   let onOpenChange = EventDispatcher()
   var open = false { didSet { if open != resting { settle(open, velocity: 0, reveal: open && !moving) } } }
   var enabled = false
-  var width: CGFloat = 0 { didSet { setNeedsLayout() } }
+  var reach: CGFloat = 0 { didSet { setNeedsLayout() } }  // the sidebar's width, how far the app slides
   var corner: CGFloat = 0 { didSet { setNeedsLayout() } }
   var feel = SidebarFeel() { didSet { setNeedsLayout() } }
   let scrim = UIView()
 
-  private let under = UIView(), over = UIView(), surface = UIView(), content = UIView()
-  // Outside `surface`, which clips to its corners: the shadow lies past the foreground's leading edge.
-  private let shade = UIView(), edge = CAGradientLayer()
+  private let under = UIView(), over = Slid(), surface = UIView(), content = UIView()
+  // Behind `surface`, which clips to its corners, and the same shape, so its shadow follows them.
+  private let shade = UIView()
   private let pan = UIPanGestureRecognizer()
   private var p: CGFloat = 0  // 0 closed, 1 open, a little over while pulled past open
   private var resting = false  // where it is headed
@@ -25,11 +27,10 @@ final class SidebarView: ExpoView, UIGestureRecognizerDelegate {
 
   required init(appContext: AppContext? = nil) {
     super.init(appContext: appContext)
-    edge.startPoint = CGPoint(x: 0, y: 0.5)
-    edge.endPoint = CGPoint(x: 1, y: 0.5)
-    shade.layer.addSublayer(edge)
     shade.isUserInteractionEnabled = false
-    surface.layer.cornerCurve = .continuous
+    shade.backgroundColor = .black
+    shade.layer.shadowOffset = .zero
+    for shaped in [shade, surface] { shaped.layer.cornerCurve = .continuous }
     scrim.isAccessibilityElement = true
     scrim.accessibilityTraits = .button
     scrim.accessibilityIdentifier = "sidebar-scrim"
@@ -57,12 +58,9 @@ final class SidebarView: ExpoView, UIGestureRecognizerDelegate {
     surface.frame = room
     content.frame = room
     scrim.frame = room
-    shade.frame = CGRect(x: -feel.shadow.width, y: 0, width: feel.shadow.width, height: room.height)
-    CATransaction.begin()
-    CATransaction.setDisableActions(true)
-    edge.frame = shade.bounds
-    edge.colors = [UIColor.clear.cgColor, UIColor.black.withAlphaComponent(feel.shadow.opacity).cgColor]
-    CATransaction.commit()
+    shade.frame = room
+    shade.layer.shadowRadius = feel.shadow.width / 2
+    shade.layer.shadowOpacity = Float(feel.shadow.opacity)
     draw(p)
   }
 
@@ -86,11 +84,11 @@ final class SidebarView: ExpoView, UIGestureRecognizerDelegate {
   private func draw(_ p: CGFloat) {
     let shown = min(1, max(0, p))
     let parallax = UIAccessibility.isReduceMotionEnabled ? 0 : feel.parallax
-    over.transform = CGAffineTransform(translationX: p * width, y: 0)
-    under.transform = CGAffineTransform(translationX: -(1 - shown) * width * parallax, y: 0)
+    over.layer.sublayerTransform = CATransform3DMakeTranslation(p * reach, 0, 0)
+    under.transform = CGAffineTransform(translationX: -(1 - shown) * reach * parallax, y: 0)
     scrim.alpha = shown
     shade.alpha = shown
-    surface.layer.cornerRadius = corner * shown
+    for shaped in [shade, surface] { shaped.layer.cornerRadius = corner * shown }
   }
 
   // Whether anything but the app in its place is on screen: all of it is off while resting closed.
@@ -164,19 +162,19 @@ final class SidebarView: ExpoView, UIGestureRecognizerDelegate {
   }
 
   @objc private func panned(_ pan: UIPanGestureRecognizer) {
-    guard width > 0 else { return }
+    guard reach > 0 else { return }
     switch pan.state {
     case .began:
       // Caught where it's drawn, so a drag carries on from the middle of a spring.
-      let drawn = over.layer.presentation()?.affineTransform().tx ?? over.transform.tx
+      let drawn = (over.layer.presentation() ?? over.layer).sublayerTransform.m41
       for view in [under, over, surface, scrim, shade] { view.layer.removeAllAnimations() }
       under.layer.mask = nil
       start()
-      p = drawn / width
+      p = drawn / reach
       grabbed = p
       draw(p)
     case .changed:
-      let dragged = grabbed + pan.translation(in: self).x / width
+      let dragged = grabbed + pan.translation(in: self).x / reach
       p = dragged > 1 ? 1 + (dragged - 1) * feel.resist : max(0, dragged)
       draw(p)
     case .ended, .cancelled:
@@ -187,7 +185,7 @@ final class SidebarView: ExpoView, UIGestureRecognizerDelegate {
         : abs(speed) > feel.letGo.speed
           ? speed > 0 : p > (resting ? feel.letGo.close : feel.letGo.open)
       // The spring starts at the finger's speed, as a share of the way left.
-      let left = ((open ? 1 : 0) - p) * width
+      let left = ((open ? 1 : 0) - p) * reach
       land(open, velocity: left == 0 ? 0 : speed / left)
     default:
       break
@@ -198,7 +196,7 @@ final class SidebarView: ExpoView, UIGestureRecognizerDelegate {
 
   // Resting closed, only a touch at the leading edge, and only where the app wants the swipe.
   func gestureRecognizer(_ recognizer: UIGestureRecognizer, shouldReceive touch: UITouch) -> Bool {
-    guard width > 0 else { return false }
+    guard reach > 0 else { return false }
     return resting || moving || (enabled && touch.location(in: self).x <= feel.edge)
   }
 
@@ -215,5 +213,13 @@ final class SidebarView: ExpoView, UIGestureRecognizerDelegate {
     _ recognizer: UIGestureRecognizer, shouldBeRequiredToFailBy other: UIGestureRecognizer
   ) -> Bool {
     other is UIPanGestureRecognizer
+  }
+}
+
+// Holds what slides. It stays where it is, so a touch on nothing it holds goes on to the sidebar.
+private final class Slid: UIView {
+  override func hitTest(_ point: CGPoint, with event: UIEvent?) -> UIView? {
+    let hit = super.hitTest(point, with: event)
+    return hit === self ? nil : hit
   }
 }

@@ -1,0 +1,20 @@
+# The channels sidebar opened by Chat's menu button and shut by a tap on what's left of the app and by
+# a drag back, checking the tab bar is off the Chat page each time the app is back in its place, in the
+# poses with a side column: POSES="cover-up cover-side open-up" scripts/duo tap <ref> scripts/duo-sidebar-taps
+launch chexapp:///chat
+wait 2
+shoot chat
+apart chat-tab chat-page
+tap chat-menu
+settle
+shoot open
+tap-at 440 300
+settle
+shoot shut
+apart chat-tab chat-page
+tap chat-menu
+settle
+drag sidebar -250
+settle
+shoot dragged-shut
+apart chat-tab chat-page
