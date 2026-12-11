@@ -72,7 +72,7 @@
         "context": 0.1929453125
       },
       "ended": "2026-10-26T19:16:37.443Z",
-      "end": "hex",
+      "end": "chex",
       "reason": "reason",
       "title": "title",
       "summary": "summary",
@@ -93,7 +93,7 @@
         "context": 0.248390625
       },
       "ended": "2026-10-21T01:01:19.003Z",
-      "end": "hex",
+      "end": "chex",
       "reason": "reason",
       "seconds": 1114,
       "tasks": 0,

@@ -26,7 +26,7 @@ export const newKey = () =>
   `app-${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 10)}`;
 
 export type Said =
-  | { kind: "me" | "hex"; text: string }
+  | { kind: "me" | "chex"; text: string }
   | { kind: "event"; label: string; text: string };
 
 const EVENT = /^\((?<label>[^()\n]+)\)\s*(?<text>[\s\S]*)$/u;

@@ -19,7 +19,7 @@ test("what you sent shows until chex has it waiting under its key, or said after
 
   const before = [
     { from: "me" as const, text: "ship it" },
-    { from: "hex" as const, text: "Shipped." },
+    { from: "chex" as const, text: "Shipped." },
   ];
 
   assert.equal(arrived(chat(before), sent), false);
@@ -39,7 +39,7 @@ test("a chat cut to its latest turns still finds what you said after you sent it
     total: 150,
   };
 
-  const latest = Array.from({ length: 100 }, (_, i) => ({ from: "hex" as const, text: `${i}` }));
+  const latest = Array.from({ length: 100 }, (_, i) => ({ from: "chex" as const, text: `${i}` }));
   assert.equal(arrived(chat(latest, [], 150), sent), false);
   assert.equal(
     arrived(chat([...latest.slice(1), { from: "me", text: "and the docs" }], [], 151), sent),
@@ -64,7 +64,7 @@ test("a photo sent with no words arrives as your turn holding that many photos",
   assert.equal(
     arrived(
       chat([
-        { from: "hex", text: "Hi" },
+        { from: "chex", text: "Hi" },
         { from: "me", text: "", media: [shared] },
       ]),
       sent,
@@ -96,8 +96,8 @@ test("what you did in a thread reads as an event, and a voice message as your wo
     kind: "me",
     text: "ship it (later)",
   });
-  assert.deepEqual(said({ from: "hex", text: "(aside) done" }), {
-    kind: "hex",
+  assert.deepEqual(said({ from: "chex", text: "(aside) done" }), {
+    kind: "chex",
     text: "(aside) done",
   });
 });

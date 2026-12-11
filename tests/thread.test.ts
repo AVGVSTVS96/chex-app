@@ -25,10 +25,10 @@ test("a thread is its messages in order, stamped at its start and after each gap
   assert.deepEqual(shape("ch_trip"), [
     "stamp",
     "me: Can you find",
-    "hex: Found three ",
+    "chex: Found three ",
     "stamp",
     "me: Pine Hollow,",
-    "hex: Booked Pine ",
+    "chex: Booked Pine ",
   ]);
 });
 

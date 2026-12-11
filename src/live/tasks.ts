@@ -158,7 +158,7 @@ export const ReplyFile = z.object({
 export type ReplyFile = z.infer<typeof ReplyFile>;
 
 const ChatTurn = z.object({
-  from: z.catch(z.enum(["me", "hex"]), "hex"),
+  from: z.catch(z.enum(["me", "chex"]), "chex"),
   text: z.string(),
   at: z.optional(z.string()),
   media: z.optional(z.array(Shared)),

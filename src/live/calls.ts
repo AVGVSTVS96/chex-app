@@ -18,7 +18,7 @@ export type CallSource = z.infer<typeof CallSource>;
 
 export const CallEnding = z.enum([
   "you",
-  "hex",
+  "chex",
   "dropped",
   "expired",
   "no-connect",
@@ -28,11 +28,17 @@ export const CallEnding = z.enum([
 
 export type CallEnding = z.infer<typeof CallEnding>;
 
+// WHY: chex said "hex" when it hung up before it was renamed, and calls kept on the phone still do.
+const Ended = z.pipe(
+  z.transform((end) => (end === "hex" ? "chex" : end)),
+  CallEnding,
+);
+
 const callFields = {
   id: CallId,
   started: z.string(),
   ended: z.optional(z.string()),
-  end: z.catch(z.optional(CallEnding), undefined),
+  end: z.catch(z.optional(Ended), undefined),
   from: CallSource,
   voice: z.optional(z.string()),
   title: z.optional(z.string()),
@@ -140,7 +146,7 @@ export const SOURCES: Record<CallSource, { started: string; where: string; symbo
 
 export const ENDINGS: Record<CallEnding, { line: string; short?: string; bad?: true }> = {
   you: { line: "You hung up" },
-  hex: { line: "chex hung up", short: "chex hung up" },
+  chex: { line: "chex hung up", short: "chex hung up" },
   dropped: { line: "Call dropped", short: "Dropped", bad: true },
   expired: { line: "Time ran out", short: "Time ran out" },
   "no-connect": { line: "Couldn’t connect", short: "Didn’t connect", bad: true },

@@ -210,7 +210,7 @@ test("a dropped call shows its length in red", () => {
 });
 
 test("a past call on screen hides how the last call ended", () => {
-  const ended = callOf(session({ callId: sess, ending: "hex", elapsedSeconds: 30 }), nobody);
+  const ended = callOf(session({ callId: sess, ending: "chex", elapsedSeconds: 30 }), nobody);
   assert.equal(footerOf(ended, true), undefined);
 });
 
@@ -242,7 +242,7 @@ test("hanging up a call elsewhere shows it ending until chex confirms", () => {
 
 test("a call elsewhere that ended stays on screen with how it ended and its words", () => {
   const ended = callOf(session(), {
-    record: record({ ended: "2026-11-03T08:03:00.000Z", end: "hex" }),
+    record: record({ ended: "2026-11-03T08:03:00.000Z", end: "chex" }),
     leaving: false,
   });
 

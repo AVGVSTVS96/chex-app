@@ -44,6 +44,12 @@ test("every answer chex gives today reads in this app", () => {
   }
 });
 
+test("an answer from before chex was renamed, which calls it hex, reads as chex's", () => {
+  const { turns } = Chat.parse({ ...real("chat"), turns: [{ from: "hex", text: "Shipped." }] });
+  assert.equal(nth(turns, 0).from, "chex");
+  assert.equal(CallRecord.parse({ ...real("call"), end: "hex" }).end, "chex");
+});
+
 const schemaOf = (route: string) => {
   if (route.startsWith("/channels?") || route === "/channels") {
     return ChannelList;

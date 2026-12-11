@@ -7,7 +7,7 @@ export type Posted = Omit<Sending, "id">;
 
 export type Line =
   | { kind: "stamp"; key: string; at: string }
-  | { kind: "hex"; key: string; text: string; linked: Channel[] }
+  | { kind: "chex"; key: string; text: string; linked: Channel[] }
   | { kind: "mine"; key: string; text: string; under?: string; forwarded?: boolean; sent?: Posted };
 
 // oxlint-disable-next-line prefer-named-capture-group -- Babel's wrapper for named groups on Hermes loses them in matchAll, so a link's thread was never found
@@ -53,8 +53,8 @@ export const linesOf = (chat: Chat | undefined, channels: Channel[], sending: Po
 
     heard = at || heard;
     lines.push(
-      turn.from === "hex"
-        ? { kind: "hex", key, ...pointersIn(turn.text, channels) }
+      turn.from === "chex"
+        ? { kind: "chex", key, ...pointersIn(turn.text, channels) }
         : mine(turn, key),
     );
   }

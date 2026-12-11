@@ -80,7 +80,7 @@ test("a stamp leads the first message and each one an hour or more after the las
   const lines = linesOf(
     chat([
       { from: "me", text: "morning", at: "2026-12-08T08:34:00.000Z" },
-      { from: "hex", text: "Morning.", at: "2026-12-08T08:35:00.000Z" },
+      { from: "chex", text: "Morning.", at: "2026-12-08T08:35:00.000Z" },
       { from: "me", text: "and now?", at: "2026-12-08T09:35:00.000Z" },
     ]),
     channels,
@@ -89,7 +89,7 @@ test("a stamp leads the first message and each one an hour or more after the las
 
   assert.deepEqual(
     lines.map((line) => line.kind),
-    ["stamp", "mine", "hex", "stamp", "mine"],
+    ["stamp", "mine", "chex", "stamp", "mine"],
   );
 });
 
