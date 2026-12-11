@@ -33,7 +33,7 @@ final class SwipeProps: UIBaseViewProps {
   @Field var trailing: SwipeSide?
   @Field var feel: SwipeFeel = SwipeFeel()
   // Given, the content is a card with these corners: it drifts and tilts with the drag, and blurs
-  // under the side's tint and badge.
+  // under the side's tint and badge, inside a crisp outline.
   @Field var cardRadius: CGFloat?
   var onLeading = EventDispatcher()
   var onTrailing = EventDispatcher()
@@ -154,6 +154,7 @@ private struct Pull: ViewModifier, Animatable {
   let calm: Bool
   let width: CGFloat
   let fling: CGFloat
+  @Environment(\.displayScale) private var scale
 
   var animatableData: AnimatablePair<CGSize.AnimatableData, CGFloat> {
     get { AnimatablePair(drag.animatableData, away) }
@@ -165,6 +166,9 @@ private struct Pull: ViewModifier, Animatable {
   }
 
   private var threshold: CGFloat { max(1, feel.threshold) }
+
+  // How far past its edge a card at rest may draw, a shadow say.
+  private static let spill: CGFloat = 64
 
   // The drag up to the threshold, and `resistance` of it beyond.
   private var x: CGFloat {
@@ -187,14 +191,28 @@ private struct Pull: ViewModifier, Animatable {
       .opacity(1 - away)
   }
 
+  // The blur is opaque, so the card's surface stays solid to its edge, and the outline is drawn over
+  // it, so it stays crisp. At rest nothing clips the card, so what it draws past its edge shows.
   @ViewBuilder
   private func card(_ content: Content, blur: CGFloat, tint: CGFloat) -> some View {
     if let radius {
       let side = drag.width < 0 ? trailing : leading
+      let outline = RoundedRectangle(cornerRadius: radius, style: .continuous)
       content
-        .blur(radius: blur)
+        .blur(radius: blur, opaque: true)
         .overlay { side?.tint.opacity(0.14 * tint).allowsHitTesting(false) }
-        .clipShape(RoundedRectangle(cornerRadius: radius, style: .continuous))
+        .mask {
+          if drag.width == 0 && away == 0 {
+            Rectangle().padding(-Self.spill)
+          } else {
+            outline
+          }
+        }
+        .overlay {
+          outline
+            .strokeBorder(Color(.separator).opacity(min(1, tint * 2)), lineWidth: 1 / scale)
+            .allowsHitTesting(false)
+        }
         .overlay(alignment: drag.width < 0 ? .topTrailing : .topLeading) {
           if let side {
             Badge(side: side, solid: abs(drag.width) >= threshold)
