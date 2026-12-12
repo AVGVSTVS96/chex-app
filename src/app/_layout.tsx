@@ -69,7 +69,7 @@ const Tabs = () => {
       <NativeTabs.Trigger name="tasks" testID="tasks-tab">
         <NativeTabs.Trigger.Icon sf="checklist" />
         <NativeTabs.Trigger.Label>Tasks</NativeTabs.Trigger.Label>
-        <NativeTabs.Trigger.Badge hidden={!needs}>{String(needs)}</NativeTabs.Trigger.Badge>
+        {needs > 0 ? <NativeTabs.Trigger.Badge>{String(needs)}</NativeTabs.Trigger.Badge> : null}
       </NativeTabs.Trigger>
       <NativeTabs.Trigger name="index" testID="calls-tab">
         <NativeTabs.Trigger.Icon sf="waveform" />

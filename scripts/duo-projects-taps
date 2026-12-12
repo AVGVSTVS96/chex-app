@@ -15,10 +15,15 @@ settle
 frame drawer-head
 tap drawer-close
 settle
+absent task-drawer
 tap back
 settle
+absent thread-header
+frame chat-menu
+shoot returned
 tap chat-menu
 settle
+shoot reopened
 selected sidebar-channel-ch_garden
 tap sidebar-channel-ch_general
 settle
