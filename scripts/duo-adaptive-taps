@@ -5,6 +5,12 @@ selected chat-tab
 mark thread-header
 open-up: at-fold thread-messages
 shoot linked
+tap back
+settle
+absent thread-header
+open chexapp:///chat?thread=ch_garden
+settle
+still thread-header
 tap tasks-tab
 tap chat-tab
 settle
@@ -28,6 +34,12 @@ selected tasks-tab
 still thread-header
 open-up: at-fold thread-messages
 shoot task
+tap back
+settle
+absent thread-header
+open chexapp:///tasks?task=hs_garden
+settle
+still thread-header
 tap chat-tab
 tap tasks-tab
 settle

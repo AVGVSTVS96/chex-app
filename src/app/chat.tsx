@@ -1,4 +1,5 @@
-import { useIsFocused, useLocalSearchParams, useRouter } from "expo-router";
+import { useIsFocused, useLocalSearchParams, useNavigation, useRouter } from "expo-router";
+import type { NavigationProp } from "expo-router/react-navigation";
 import { useEffect } from "react";
 
 import { useCall, useMicHeld } from "@/call/use-call";
@@ -11,15 +12,14 @@ import { linesOf } from "@/live/general";
 import { threadId } from "@/live/sidebar";
 import { AdaptivePages } from "@/screens/tab-page";
 
+type Params = Partial<Record<"thread" | "sidebar", string | undefined>>;
+
+type ChatNavigation = NavigationProp<{ chat: Params }>;
+
 const Chat = () => {
   const open = useIsFocused();
-
-  const { thread: linkedId, sidebar } = useLocalSearchParams<{
-    thread?: string;
-    sidebar?: string;
-  }>();
-
-  const navigation = useRouter();
+  const { thread: linkedId, sidebar } = useLocalSearchParams<Params>();
+  const navigation = useNavigation<ChatNavigation>();
 
   const { channel, channels, thread, chat, offline, pending, send, answer, dismiss, retry } =
     useChat(open);
@@ -81,7 +81,7 @@ const Chat = () => {
 };
 
 const MenuEdge = ({ active, show }: { active: boolean; show: boolean }) => {
-  const navigation = useRouter();
+  const navigation = useNavigation<ChatNavigation>();
   useSidebarEdge(active);
   useEffect(() => {
     if (show && active) {

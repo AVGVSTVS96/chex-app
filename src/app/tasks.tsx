@@ -1,4 +1,5 @@
-import { useIsFocused, useLocalSearchParams, useRouter } from "expo-router";
+import { useIsFocused, useLocalSearchParams, useNavigation } from "expo-router";
+import type { NavigationProp } from "expo-router/react-navigation";
 import { useEffect, useState } from "react";
 
 import { TaskList } from "@/components/tasks/task-list";
@@ -7,23 +8,29 @@ import type { TaskTarget } from "@/live/task-selection";
 import { taskFor, taskTarget } from "@/live/task-selection";
 import { AdaptivePages } from "@/screens/tab-page";
 
+type Params = Partial<Record<"task" | "agent", string | undefined>>;
+
 const Tasks = () => {
   const open = useIsFocused();
 
-  const { task: requested, agent: caller } = useLocalSearchParams<{
-    task?: string;
-    agent?: string;
-  }>();
-
-  const router = useRouter();
-  const [target, select] = useState<TaskTarget>(null);
+  const { task: requested, agent: caller } = useLocalSearchParams<Params>();
+  const navigation = useNavigation<NavigationProp<{ tasks: Params }>>();
+  const [target, setTarget] = useState<TaskTarget>(() => taskTarget(requested, caller));
 
   useEffect(() => {
     if (open && (requested !== undefined || caller !== undefined)) {
-      select(taskTarget(requested, caller));
-      router.setParams({ task: undefined, agent: undefined });
+      setTarget(taskTarget(requested, caller));
     }
-  }, [open, requested, caller, router]);
+  }, [open, requested, caller]);
+
+  // WHY: keep the link through mounting, then clear it on this tab so the same URL opens again after Back.
+  const select = (next: TaskTarget) => {
+    setTarget(next);
+
+    if (requested !== undefined || caller !== undefined) {
+      navigation.setParams({ task: undefined, agent: undefined });
+    }
+  };
 
   const list = useTaskList(open);
   const lookup = target?.kind === "agent";
