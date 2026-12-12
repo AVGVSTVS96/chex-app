@@ -2,7 +2,7 @@ import { useEffect, useSyncExternalStore } from "react";
 
 import type { ChannelId } from "@/live/channels";
 import { step } from "@/live/sidebar";
-import type { Action, Sidebar } from "@/live/sidebar";
+import type { Action, Sidebar, ThreadId } from "@/live/sidebar";
 
 let sidebar: Sidebar = { mode: "disabled", selected: null, thread: null };
 const listeners = new Set<() => void>();
@@ -33,7 +33,7 @@ export const openSidebar = () => {
   setSidebarOpen(true);
 };
 
-export const showThread = (id: string | null) => {
+export const showThread = (id: ThreadId | null) => {
   send({ to: "thread", id });
 };
 

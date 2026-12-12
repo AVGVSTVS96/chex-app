@@ -12,11 +12,10 @@ import { Orb } from "@/components/chat/orb";
 import type { Idle } from "@/components/thread/composer";
 import { Conversation } from "@/components/thread/conversation";
 import { openSidebar } from "@/hooks/use-sidebar";
-import type { Channel, ChannelId } from "@/live/channels";
-import type { Line, Posted } from "@/live/general";
+import type { Channel } from "@/live/channels";
+import type { Line, Posted, PointerTarget } from "@/live/general";
 import type { Picked } from "@/live/media";
 import type { ReplyTarget } from "@/live/tasks";
-import type { WorkId } from "@/live/work";
 import { GlassButton, glass } from "@/ui/glass-button";
 import { Text } from "@/ui/text";
 import { metrics } from "@/ui/tokens";
@@ -30,7 +29,6 @@ export const General = ({
   beside,
   call,
   onOpen,
-  onOpenTask,
   onSend,
   onAnswer,
   onDismiss,
@@ -39,10 +37,9 @@ export const General = ({
   channel: Channel;
   lines: Line[];
   foot: number;
-  beside: ChannelId | null;
+  beside: PointerTarget["id"] | null;
   call: Idle;
-  onOpen: (channel: Channel) => void;
-  onOpenTask: (id: WorkId) => void;
+  onOpen: (id: PointerTarget["id"]) => void;
   onSend: (text: string, media: Picked[], replyTo?: ReplyTarget) => void;
   onAnswer: (ask: string, choices: string[]) => void;
   onDismiss: (ask: string) => void;
@@ -58,7 +55,6 @@ export const General = ({
           lines={lines}
           beside={beside}
           onOpen={onOpen}
-          onOpenTask={onOpenTask}
           onAnswer={onAnswer}
           onReply={onReply}
           onDismiss={onDismiss}

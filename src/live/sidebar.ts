@@ -1,5 +1,11 @@
-import { generalOf, sidebarChannelsOf } from "./channels";
-import type { Channel, ChannelId } from "./channels";
+import { ChannelId, generalOf, sidebarChannelsOf } from "./channels";
+import type { Channel } from "./channels";
+import { WorkId } from "./tasks";
+
+export type ThreadId = ChannelId | WorkId;
+
+export const threadId = (value: string) =>
+  ChannelId.safeParse(value).data ?? WorkId.safeParse(value).data ?? null;
 
 export const selectionOf = (channels: Channel[], selected: ChannelId | null) => {
   const listed = sidebarChannelsOf(channels);
@@ -13,13 +19,13 @@ export const selectionOf = (channels: Channel[], selected: ChannelId | null) => 
 export interface Sidebar {
   mode: "disabled" | "closed" | "open";
   selected: ChannelId | null;
-  thread: string | null;
+  thread: ThreadId | null;
 }
 
 export type Action =
   | { to: "enable"; enabled: boolean }
   | { to: "show"; open: boolean }
-  | { to: "thread"; id: string | null }
+  | { to: "thread"; id: ThreadId | null }
   | { to: "select"; id: ChannelId | null };
 
 export const step = (sidebar: Sidebar, action: Action): Sidebar => {

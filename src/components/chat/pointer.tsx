@@ -27,13 +27,13 @@ import { metrics } from "@/ui/tokens";
 
 const { pointer, chip } = metrics.chat;
 
-const opens = (channel: PointerTarget, onOpen: (channel: PointerTarget) => void) => {
+const opens = (channel: PointerTarget, onOpen: (id: PointerTarget["id"]) => void) => {
   const sign = flagOf(channel);
 
   return [
     contentShape(shapes.rectangle()),
     onTapGesture(() => {
-      onOpen(channel);
+      onOpen(channel.id);
     }),
     accessibilityElement("combine"),
     accessibilityLabel(
@@ -51,7 +51,7 @@ export const Pointer = ({
 }: {
   channel: PointerTarget;
   lit: boolean;
-  onOpen: (channel: PointerTarget) => void;
+  onOpen: (id: PointerTarget["id"]) => void;
 }) => (
   <Row
     alignment="start"
@@ -77,7 +77,7 @@ export const Chips = ({
   onOpen,
 }: {
   channels: PointerTarget[];
-  onOpen: (channel: PointerTarget) => void;
+  onOpen: (id: PointerTarget["id"]) => void;
 }) => (
   <ScrollView axes="horizontal" showsIndicators={false} modifiers={[scrollClipDisabled()]}>
     <Row alignment="center" spacing={chip.gap}>

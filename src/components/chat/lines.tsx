@@ -17,10 +17,9 @@ import { Album } from "@/components/media/thumb";
 import { AskCard } from "@/components/thread/ask-card";
 import { Swiped, askKey } from "@/components/thread/messages";
 import { Quoted } from "@/components/thread/quote";
-import type { Channel, ChannelId } from "@/live/channels";
 import { sentNote } from "@/live/general";
 import type { Line, Posted, PointerTarget } from "@/live/general";
-import type { ReplyTarget, WorkId } from "@/live/tasks";
+import type { ReplyTarget } from "@/live/tasks";
 import { stampOf } from "@/live/thread";
 import { theme } from "@/theme";
 import { Text, textLook } from "@/ui/text";
@@ -39,16 +38,14 @@ export const Lines = ({
   lines,
   beside,
   onOpen,
-  onOpenTask,
   onAnswer,
   onReply,
   onDismiss,
   onRetry,
 }: {
   lines: Line[];
-  beside: ChannelId | null;
-  onOpen: (channel: Channel) => void;
-  onOpenTask: (id: WorkId) => void;
+  beside: PointerTarget["id"] | null;
+  onOpen: (id: PointerTarget["id"]) => void;
   onAnswer: (ask: string, choices: string[]) => void;
   onReply: (quote: ReplyTarget) => void;
   onDismiss: (ask: string) => void;
@@ -96,17 +93,7 @@ export const Lines = ({
       if (line.kind === "chex") {
         return (
           <Swiped key={line.key} turn={line.turn} gutter={0} onReply={onReply}>
-            <Chex
-              line={line}
-              beside={beside}
-              onOpen={(target) => {
-                if ("kind" in target) {
-                  onOpen(target);
-                } else {
-                  onOpenTask(target.id);
-                }
-              }}
-            />
+            <Chex line={line} beside={beside} onOpen={onOpen} />
           </Swiped>
         );
       }
@@ -128,8 +115,8 @@ const Chex = ({
   onOpen,
 }: {
   line: Extract<Line, { kind: "chex" }>;
-  beside: ChannelId | null;
-  onOpen: (channel: PointerTarget) => void;
+  beside: PointerTarget["id"] | null;
+  onOpen: (id: PointerTarget["id"]) => void;
 }) => {
   const [one] = linked;
 

@@ -8,6 +8,7 @@ import { useChat } from "@/hooks/use-general";
 import { openSidebar, showThread, useSidebarEdge } from "@/hooks/use-sidebar";
 import { useVoicePreference } from "@/hooks/use-voice-preference";
 import { linesOf } from "@/live/general";
+import { threadId } from "@/live/sidebar";
 import { AdaptivePages } from "@/screens/tab-page";
 
 const Chat = () => {
@@ -28,7 +29,7 @@ const Chat = () => {
 
   useEffect(() => {
     if (open && linkedId !== undefined) {
-      showThread(linkedId);
+      showThread(threadId(linkedId));
       navigation.setParams({ thread: undefined });
     }
   }, [open, linkedId, navigation]);
@@ -37,7 +38,7 @@ const Chat = () => {
     <AdaptivePages
       tab="chat"
       detail={
-        thread !== null && thread !== ""
+        thread
           ? {
               id: thread,
               back: {
@@ -62,12 +63,9 @@ const Chat = () => {
               channel={channel}
               lines={linesOf(chat, channels?.filter((one) => one.id !== channel.id) ?? [], pending)}
               foot={foot}
-              beside={paired ? (linked?.id ?? null) : null}
+              beside={paired ? thread : null}
               call={{ label: "Call chex", testID: "chat-call", onPress: callChex }}
-              onOpen={({ id }) => {
-                showThread(id);
-              }}
-              onOpenTask={showThread}
+              onOpen={showThread}
               onSend={send}
               onAnswer={answer}
               onDismiss={dismiss}

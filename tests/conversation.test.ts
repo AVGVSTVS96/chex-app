@@ -6,7 +6,7 @@ import { RefusedError } from "../src/chex/client";
 import { Channel } from "../src/live/channels";
 import { createDrafts, draftKey } from "../src/live/drafts";
 import { conversationKey, sharedRead } from "../src/live/read";
-import { selectionOf, step } from "../src/live/sidebar";
+import { selectionOf, step, threadId } from "../src/live/sidebar";
 
 const general = Channel.parse({
   id: "ch_general",
@@ -30,7 +30,7 @@ const project = Channel.parse({
 
 test("selecting a project closes the sidebar and puts Chat and the selected row on one channel", () => {
   const opened = step(
-    { mode: "closed", selected: null, thread: "ch_trip" },
+    { mode: "closed", selected: null, thread: threadId("ch_trip") },
     { to: "show", open: true },
   );
 
@@ -38,7 +38,7 @@ test("selecting a project closes the sidebar and puts Chat and the selected row 
   assert.equal(chosen.mode, "closed");
   assert.equal(chosen.thread, null);
   assert.equal(step(chosen, { to: "thread", id: project.id }).thread, null);
-  const linked = step(chosen, { to: "thread", id: "tk_garden" });
+  const linked = step(chosen, { to: "thread", id: threadId("tk_garden") });
   const hidden = step(linked, { to: "enable", enabled: false });
   assert.equal(step(hidden, { to: "enable", enabled: true }).thread, linked.thread);
   assert.equal(selectionOf([general, project], chosen.selected).channel, project);
