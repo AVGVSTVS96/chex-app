@@ -3,7 +3,7 @@ import UIKit
 
 struct SidebarSpring: Record {
   // Milliseconds.
-  @Field var duration: Double = 350
+  @Field var duration: Double = 380
   @Field var bounce: Double = 0
 }
 
@@ -28,15 +28,14 @@ struct SidebarShadow: Record {
 }
 
 struct SidebarFeel: Record {
-  // How far from the leading edge a drag may start, the share of the width the sidebar trails by
-  // while closed, and the share of a drag the foreground follows past open.
   @Field var edge: CGFloat = 32
-  @Field var parallax: CGFloat = 0.28
+  @Field var parallax: CGFloat = 0.23  // travel as a fraction of the sidebar width
+  @Field var parallaxEnd: CGFloat = 0.62  // fraction of the drag at which the sidebar comes to rest
   @Field var resist: CGFloat = 0.15
   @Field var open: SidebarSpring = SidebarSpring()
   @Field var close: SidebarSpring = {
     var spring = SidebarSpring()
-    spring.duration = 280
+    spring.duration = 340
     return spring
   }()
   @Field var letGo: SidebarLetGo = SidebarLetGo()
