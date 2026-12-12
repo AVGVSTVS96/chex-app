@@ -5,6 +5,7 @@ import { AppState, Linking } from "react-native";
 
 import { installLink } from "@/chex";
 import type { LinkBuild } from "@/chex";
+import { nativeBuild } from "@/chex/native-build";
 import { useWatch } from "@/hooks/use-watch";
 
 export const useAppUpdates = (callLive: boolean) => {
@@ -21,7 +22,7 @@ export const useAppUpdates = (callLive: boolean) => {
 
   useEffect(() => {
     apply();
-  }, [isUpdatePending]);
+  }, [isUpdatePending, callLive]);
 
   useEffect(() => {
     if (!Updates.isEnabled) {
@@ -50,15 +51,10 @@ export const useAppUpdates = (callLive: boolean) => {
     };
   }, []);
 
-  return newNative(onLink);
+  return nativeBuild(onLink, Updates.runtimeVersion, Constants.platform?.ios?.buildNumber);
 };
 
-const newNative = (build: LinkBuild | undefined) =>
-  build?.runtime === undefined || build.runtime === Updates.runtimeVersion
-    ? undefined
-    : { version: build.version, runtime: build.runtime, install: build.install ?? "" };
-
-export type NativeBuild = NonNullable<ReturnType<typeof newNative>>;
+export type NativeBuild = NonNullable<ReturnType<typeof nativeBuild>>;
 
 const opens = async (url: string) => {
   try {

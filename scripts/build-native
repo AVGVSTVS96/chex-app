@@ -1,0 +1,105 @@
+#!/usr/bin/env bash
+# scripts/ship owns the release lock and sends one checked revision to the Mac.
+. "$(dirname "$0")/release.sh"
+mac=${CHEX_APP_MAC:-mac}
+folder=Developer/chex-app-release
+app=build/Build/Products/Release-iphoneos/chex.app
+
+# Runs on the Mac: builds the app with Xcode 27.3, ad-hoc signed with its and the Live Activity
+# extension's entitlements for xtool to read, and prints its runtime version.
+build() {
+  export DEVELOPER_DIR=/Applications/Xcode-27.3-beta.app/Contents/Developer
+  prepare_native
+  xcodebuild -workspace ios/chex.xcworkspace -scheme chex -configuration Release \
+    -destination generic/platform=iOS -derivedDataPath build CODE_SIGNING_ALLOWED=NO \
+    build >build/xcodebuild.log 2>&1 || {
+    grep -E 'error:' build/xcodebuild.log | sort -u >&2
+    die "xcodebuild failed, see $PWD/build/xcodebuild.log on the Mac"
+  }
+  for framework in "$app"/Frameworks/*; do codesign -f -s - "$framework" 2>/dev/null; done
+  codesign -f -s - --entitlements ios/ExpoWidgetsTarget/ExpoWidgetsTarget.entitlements \
+    "$app/PlugIns/ExpoWidgetsTarget.appex" 2>/dev/null
+  codesign -f -s - --entitlements ios/chex/chex.entitlements "$app" 2>/dev/null
+  cat "$app/EXUpdates.bundle/fingerprint"
+}
+
+# Gives the app the link's build number as CFBundleVersion, its extensions too, and registers the
+# scheme <bundle id>-<number>, which hangar opens to know the install finished and bring it back.
+# Only the built app changes, so the runtime fingerprint keeps meaning native code alone.
+number_build() {
+  python3 - "$@" <<'PY'
+import glob, plistlib, sys
+app, bundle, number = sys.argv[1:]
+for path in [f"{app}/Info.plist", *glob.glob(f"{app}/PlugIns/*.appex/Info.plist")]:
+    info = plistlib.load(open(path, "rb"))
+    info["CFBundleVersion"] = number
+    if path == f"{app}/Info.plist":
+        info["CFBundleURLTypes"] = [*info.get("CFBundleURLTypes", []), {"CFBundleURLSchemes": [f"{bundle}-{number}"]}]
+    plistlib.dump(info, open(path, "wb"), fmt=plistlib.FMT_BINARY)
+PY
+}
+
+if [ "${1:-}" = build ]; then
+  cd "$(dirname "$0")/.."
+  build
+  exit
+fi
+
+runtime=$1
+number=$2
+link=$3
+bundle=$(jq -er .expo.ios.bundleIdentifier "$release/app.json")
+title=$(git -C "$release" log --oneline -1 | cut -c1-80)
+set -a && . "$release/.env.local" && set +a
+serial=$(python3 - <<'PYTHON'
+import glob, os, plistlib, subprocess
+paths = glob.glob(os.path.expanduser('~/.config/xtool/data/??????????'))
+if len(paths) != 1:
+    raise SystemExit("Expected one xtool team with the Mac's existing development certificate")
+der = plistlib.load(open(paths[0], 'rb'))['certificate']
+print(subprocess.check_output(['openssl', 'x509', '-inform', 'DER', '-noout', '-serial', '-checkend', '0'], input=der).decode().splitlines()[0].split('=')[1])
+PYTHON
+)
+[[ "$serial" =~ ^[0-9A-Fa-f]+$ ]] || die "invalid signing certificate serial"
+xtool sign --help | grep -q -- '--certificate' || die "xtool must support --certificate"
+ssh -o ConnectTimeout=15 -o BatchMode=yes "$mac" true </dev/null
+rsync -a --delete --exclude={/node_modules,/ios,/build,/dist,/.expo,/.git} "$release/" "$mac:$folder/"
+echo "building $title on the Mac"
+built=$(ssh "$mac" "$folder/scripts/build-native build" </dev/null)
+[ "$built" = "$runtime" ] || die "the Mac built runtime $built, expected $runtime"
+
+signed=build/signed/chex.app
+rsync -a --delete "$mac:$folder/$app/" "$home/chex.app/"
+number_build "$home/chex.app" "$bundle" "$number"
+xtool sign --certificate "$serial" "$home/chex.app" </dev/null
+ssh "$mac" "mkdir -p $folder/build/signed"
+rsync -a --delete "$home/chex.app/" "$mac:$folder/$signed/"
+ssh "$mac" sh "$folder/scripts/resign" "$serial" "$folder/$signed" </dev/null
+ssh "$mac" "cd $folder/build/signed && rm -rf Payload chex.ipa && mkdir Payload && cp -R chex.app Payload/ &&
+  ditto -c -k --norsrc --noextattr --keepParent Payload chex.ipa && rm -rf Payload" </dev/null
+scp -q "$mac:$folder/build/signed/chex.ipa" "$link/chex-$number.ipa"
+url=${CHEX_UPDATES_URL%/manifest}/install
+python3 - "$link" "$url" "$number" "$bundle" "$runtime" "$title" "$home/chex.app/Info.plist" <<'PY'
+import html, json, plistlib, sys, urllib.parse
+link, url, number, bundle, runtime, title, info = sys.argv[1:]
+version = plistlib.load(open(info, "rb"))["CFBundleVersion"]
+plistlib.dump({"items": [{
+    "assets": [{"kind": "software-package", "url": f"{url}/chex-{number}.ipa"}],
+    "metadata": {"bundle-identifier": bundle, "bundle-version": version, "kind": "software", "title": "chex"},
+}]}, open(f"{link}/manifest.plist", "wb"))
+install = "itms-services://?action=download-manifest&url=" + urllib.parse.quote(f"{url}/manifest.plist", safe="")
+open(f"{link}/index.html", "w").write(f"""<!doctype html>
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="color-scheme" content="light dark">
+<title>chex {number}</title>
+<style>
+body {{ font: 17px/1.4 -apple-system, system-ui; max-width: 30em; margin: 18vh auto 0; padding: 0 20px }}
+a {{ display: block; padding: 14px; border-radius: 14px; background: #1F8A6D; color: white; text-align: center; font-weight: 600; text-decoration: none }}
+p {{ opacity: .6; font-size: 15px; margin-top: 20px }}
+</style>
+<a href="{html.escape(install)}">Install chex {number}</a>
+<p>{html.escape(title)}</p>
+""")
+json.dump({"version": int(number), "runtime": runtime, "install": install}, open(f"{link}/latest.json.part", "w"))
+PY
+mv "$link/latest.json.part" "$link/latest.json"

@@ -1,3 +1,4 @@
+#!/usr/bin/env bash
 # Shared by ship-js, ship-native and duo: the release checkout is origin/main with its own
 # node_modules and .env.local (see .env.example), and the update store sits beside it.
 set -euo pipefail
@@ -26,11 +27,16 @@ install_modules() {
 }
 
 refresh_release() {
-  local origin
+  local origin want=$1
   origin=$(git -C "$(dirname "${BASH_SOURCE[0]}")" remote get-url origin)
   [ -d "$release/.git" ] || git clone -q "$origin" "$release"
   git -C "$release" fetch -q origin main
-  git -C "$release" checkout -q --force --detach origin/main
+  commit=$(git -C "$release" rev-parse --verify "origin/main^{commit}")
+  if [ "$want" != main ]; then
+    [ "$(git -C "$release" rev-parse --verify --end-of-options "$want^{commit}")" = "$commit" ] ||
+      die "$want is no longer main ($commit); refusing to publish a different commit"
+  fi
+  git -C "$release" checkout -q --force --detach "$commit"
   [ -f "$release/.env.local" ] || die "$release/.env.local is missing: copy .env.example and fill it in"
   (cd "$release" && install_modules)
 }

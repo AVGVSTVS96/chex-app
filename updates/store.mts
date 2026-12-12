@@ -151,7 +151,7 @@ export const rollback = async ({ dir, platform, runtimeVersion }: Rollback) => {
 };
 
 const replace = async (file: string, data: string | Buffer) => {
-  const temporary = `${file}.${process.pid}`;
+  const temporary = `${file}.${randomUUID()}`;
   await writeFile(temporary, data);
   await rename(temporary, file);
 };
@@ -163,6 +163,21 @@ const respond = async (dir: string, request: IncomingMessage, response: ServerRe
     if (pathname === "/manifest") {
       await sendManifest(dir, request, response);
     } else if (pathname === "/install/latest.json") {
+      const device = searchParams.get("device");
+      const build = searchParams.get("build");
+      const update = searchParams.get("update");
+
+      if (
+        (device === "iphone" || device === "ipad") &&
+        build !== null &&
+        /^[1-9]\d{0,9}$/u.test(build) &&
+        update !== null &&
+        (update === "embedded" || z.guid().safeParse(update).success)
+      ) {
+        const seen = { build: Number(build), update, at: new Date().toISOString() };
+        await replace(path.join(dir, `${device}.json`), JSON.stringify(seen)).catch(console.error);
+      }
+
       await sendLinkBuild(path.join(dir, "install"), searchParams.get("after"), response);
     } else {
       const file = pathname === "/install/" ? "/install/index.html" : pathname;

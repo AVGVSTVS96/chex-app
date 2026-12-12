@@ -1,7 +1,9 @@
 import { reloadAppAsync } from "expo";
 import Constants from "expo-constants";
 import { File, UploadType } from "expo-file-system";
+import * as Updates from "expo-updates";
 import { fetch } from "expo/fetch";
+import { Platform } from "react-native";
 import * as z from "zod/mini";
 
 import { createChex } from "./api";
@@ -49,9 +51,14 @@ const updates = createClient({
   url: Constants.expoConfig?.updates?.url?.replace(/\/manifest$/u, ""),
 });
 
+const device = Platform.OS === "ios" && Platform.isPad ? "ipad" : "iphone";
+const build = Constants.platform?.ios?.buildNumber ?? "";
+const update = Updates.updateId ?? "embedded";
+const installPath = `/install/latest.json?device=${device}&build=${build}&update=${update}`;
+
 export const installLink = {
   watch: async (after: number | undefined, signal: AbortSignal) =>
-    await updates.request("/install/latest.json", LinkBuild, { after, signal }),
+    await updates.request(installPath, LinkBuild, { after, signal }),
 };
 
 export const isStandInServer = isStandIn(address, token);
