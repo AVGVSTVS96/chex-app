@@ -21,4 +21,5 @@ export const PageAt = ({ paged, children }: { paged: boolean; children: ReactNod
   </Column>
 );
 
+// WHY: page-level SwiftUI views inside keyboard-avoiding Hosts use maxHeight instead of a fixed height so the keyboard cannot center them halfway off the top.
 export const upTo = () => frame({ minHeight: 0, maxHeight: Infinity, alignment: "top" });

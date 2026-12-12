@@ -1,3 +1,4 @@
+// WHY: newer Array methods shipped by React Native's bundled Hermes; only add methods Hermes actually implements rather than widening tsconfig.app.json.
 interface Array<T> {
   findLast: {
     <S extends T>(predicate: (value: T, index: number, array: T[]) => value is S): S | undefined;

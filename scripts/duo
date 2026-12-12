@@ -1,40 +1,10 @@
 #!/usr/bin/env bash
-# Checks a commit on the iPhone Duo simulator, the one chex keeps on the Mac ("chex Duo",
-# iOS 27.1), or with DEVICE=ipad on an iPad 11" simulator, and screenshots the real Duo.
+# Simulator checks (iPhone Duo on iOS 27.1, iPad 11" on iOS 27.3) and real-Duo screenshots.
+# Run `scripts/duo help` for commands, targeted tap suites, and env vars.
 #
-#   scripts/duo peek [dir] [url...]   fast warm shot straight from a working tree (default: open-up,
-#                                     dark, no commit, no XCUITest; uses live Metro automatically once
-#                                     `dev-build` exists, or METRO=1 to build it)
-#   scripts/duo dev-build [dir]       builds the cached Debug dev-client simulator app for live Metro
-#   scripts/duo build [ref]           bundles and builds it, printing any compile errors
-#   scripts/duo shoot [ref] [states]  each state in the states file (the ref's scripts/duo-states
-#                                     by default) in each pose, dark and light (reuses one running app
-#                                     via /__peek when supported; COLD=1 forces cold XCUITest launches)
-#   scripts/duo tap [ref] [taps]      the tap script (the ref's scripts/duo-taps by default) in
-#                                     each pose, dark and light: XCUITest really taps
-#   scripts/duo batch [ref] <spec...> prepare, build and sync once, then run shoot[:file] / tap[:file]
-#   scripts/duo verify [ref]          what ship:js and ship:native run first: npm run check, then
-#                                     scripts/duo-moves filmed and judged by a fresh reviewer
-#   scripts/duo fold [ref] [states]   films the states moving through FOLDS and counts the frames
-#                                     each move takes to settle (scripts/fold_frames.py)
-#   scripts/duo phone [update]        the real Duo's screen while chex alone fills it, once it runs
-#                                     that OTA update if given; OPEN=<url> opens it there first, only
-#                                     after IDLE seconds (60) without his touch
-#
-# POSES picks poses (the Duo's 4 by default, cover-up cover-side open-up open-side; 110-up is the
-# hinge at 110°, upright) and APPEARANCES dark, light or both. Shots land in
-# $home/shots/<commit>/ (tap's in tap/<tap script>/), with one sheet per pose and notes.txt naming what
-# failed, like a state the app didn't draw (how a crash or a JS error shows in a release build) or
-# a pose the screen didn't turn to. ref defaults to main, and a run that waited behind another checks the
-# newest main, or nothing when that commit was already shot. DEVICE=ipad uses "chex iPad", an
-# iPad Pro 11" on iOS 27.3 run through Xcode 27.3 beta (27.1 and Xcode-beta are the Duo's), in place
-# of the Duo, shutting the Duo down so only one is booted; its poses are up and side, and its shots land in ipad/ beside the Duo's. CHEX=kept answers the app's reads from the
-# last ones chex answered (kept on the Mac), so a before/after pair sees the same lists and runs
-# while chex is slow; its notes say when they were kept, and its shots land in kept/. With it,
-# ANSWERS=<file of answers by path> answers those paths from the file, its shots in kept/<file>/. The JS is bundled here; the Mac builds the
-# app for the simulator only when the commit's native fingerprint has no build yet, keeping the
-# last three. A lane's simulator stays booted between checks, since each boot starts hundreds of
-# iOS services at once and loads the Mac for minutes; each check installs the app fresh instead.
+# Internals: JS bundles on this machine and drops into a cached simulator build keyed by the
+# commit's native fingerprint (keeping the last three). Each lane keeps its simulator booted
+# between runs to avoid cold-boot load on the Mac and installs the app fresh per check.
 . "$(dirname "$0")/release.sh"
 
 mac=${CHEX_APP_MAC:-mac}
@@ -1443,6 +1413,53 @@ take_lane() {
   done
 }
 
+usage() {
+  cat <<'EOF'
+Usage: scripts/duo <command> [args...]
+
+Commands:
+  peek [dir] [url...]       Fast warm shot from a working tree (defaults: open-up, dark;
+                            no commit or XCUITest; uses live Metro once dev-build exists)
+  dev-build [dir]           Build cached Debug dev-client simulator app for live Metro
+  build [ref]               Bundle JS and build simulator app for ref (default: main)
+  shoot [ref] [states]      Shoot states file (default: scripts/duo-states) across POSES x APPEARANCES
+  tap [ref] [taps]          Run XCUITest tap script (default: scripts/duo-taps)
+  batch [ref] <spec...>     Prepare/sync once, then run shoot[:file] and tap[:file] back to back
+  fold [ref] [states]       Film Tasks through FOLDS and count wrong frames into fold/table.md
+  verify [ref]              Run npm run check, film scripts/duo-moves, and have a reviewer judge it
+  phone [update]            Screenshot the real Duo when chex alone fills it (OPEN=<url> waits IDLE s)
+  help                      Show this help
+
+Targeted checks by area:
+  Layout, toolbar, poses    POSES=open-up scripts/duo tap <ref> scripts/duo-fold-taps
+  Calls / Tasks / settings  scripts/duo tap <ref> scripts/duo-calls-taps
+  Channels sidebar          POSES="cover-up cover-side open-up" scripts/duo tap <ref> scripts/duo-sidebar-taps
+  Fold smoothness           scripts/duo fold <ref>  (run before and after; uses FOLD_PROBE on the Mac)
+
+Key env vars:
+  POSES="cover-up cover-side open-up open-side"  (Duo default; iPad: "up side"; 110-up for hinge angle)
+  APPEARANCES="dark light"   DEVICE=duo|ipad     CHEX=kept|live    ANSWERS=<json>
+  FAST_FAIL=1                FIRST=1             CLEAN=1           NO_SHEET=1
+  COLD=1 (cold XCUITest)     METRO=auto|1|0 (peek)  DUO_KEEP_TREES=1  OPEN=<url>  IDLE=60
+
+Split View URL params (Calls `/` only; RN window only — SwiftUI sheets/safe-area/size-class stay full-screen):
+  ?split=first|second  &share=0.75
+
+Notes:
+  - Lanes 1, 2, and verify manage their own Mac simulator folders and locks; never copy the repo manually.
+  - The app talks to scripts/duo-chex.mjs, which drops all writes so checks never mutate live chex.
+  - Shots land under ~/.local/share/chex-app/shots/ (by commit/mode, with contact sheets where enabled).
+  - Tap script commands are documented at the top of uitests/DuoTests.swift.
+EOF
+}
+
+case ${1:-} in
+  help | -h | --help)
+    usage
+    exit 0
+    ;;
+esac
+
 mkdir -p "$home"
 command=$*
 case ${1:-} in
@@ -1517,5 +1534,5 @@ case ${1:-} in
     echo "took $((SECONDS - start))s"
     ;;
   phone) phone "${2:-}" ;;
-  *) die "usage: scripts/duo peek [dir] [url...] | dev-build [dir] | build [ref] | shoot [ref] [states] | tap [ref] [taps] | batch [ref] <spec...> | fold [ref] [states] | verify [ref] | phone [update]" ;;
+  *) die "usage: scripts/duo help | peek [dir] [url...] | dev-build [dir] | build [ref] | shoot [ref] [states] | tap [ref] [taps] | batch [ref] <spec...> | fold [ref] [states] | verify [ref] | phone [update]" ;;
 esac

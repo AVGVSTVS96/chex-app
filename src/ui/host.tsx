@@ -1,6 +1,7 @@
 import { Host as SwiftUIHost } from "@expo/ui/swift-ui";
 import type { HostProps } from "@expo/ui/swift-ui";
 
+// WHY: SwiftUI Hosts avoid nothing by default so the keyboard never shifts views it covers; pass avoids="keyboard" for fields or avoids="system" for sheets.
 const ignoredSafeArea = {
   nothing: { ignoreSafeArea: "all" },
   keyboard: { ignoreSafeArea: "container" },

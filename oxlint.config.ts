@@ -24,7 +24,7 @@ const componentsNeverCallChex =
   "Components never call chex: read through a hook in src/hooks and write through its actions, like answerAsk or raiseTask.";
 
 const hostMessage =
-  "Import Host from '@/ui/host': its SwiftUI keeps clear of the keyboard only where it holds a field, so the keyboard can't push a view it covers up and half off its top.";
+  'Import Host from \'@/ui/host\' (defaults to avoiding nothing; pass avoids="keyboard" for fields or avoids="system" for sheets) so the keyboard never pushes a covered view off the top.';
 
 const fetch = { message: onlyChexFetches, name: "expo/fetch" };
 const chex = { message: componentsNeverCallChex, name: "@/chex" };
