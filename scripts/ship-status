@@ -8,18 +8,53 @@ echo "Install link    $number   runtime $runtime"
 if [ -s "$home/published.json" ]; then
   jq -r '"Last change     \(.action) \(.commit[:12]) \(.notes)"' "$home/published.json"
 fi
-if [ -s "$updates/ios/$runtime/manifest.json" ]; then
-  jq -r '"Published JS    \(.id)   \(.createdAt)"' "$updates/ios/$runtime/manifest.json"
-fi
 bundle=$(jq -er .expo.ios.bundleIdentifier "$(dirname "$0")/../app.json")
 hangar=${HANGAR_DIR:-$HOME/.local/share/hangar}
 if [ -s "$hangar/apps/$bundle/app.json" ]; then
   jq -r '"Hangar          \(.build)   \(.published)"' "$hangar/apps/$bundle/app.json"
 fi
-for device in iphone ipad; do
-  if [ -s "$updates/$device.json" ]; then
-    jq -r --arg device "$device" '"\($device) last ran build \(.build)   \(.update)   \(.at)"' "$updates/$device.json"
-  else
-    echo "$device          no app report yet"
-  fi
-done
+
+python3 - "$updates" "$number" "$runtime" <<'PY'
+from datetime import datetime, timezone
+import json
+from pathlib import Path
+import sys
+from zipfile import BadZipFile, ZipFile
+
+updates, build, runtime = Path(sys.argv[1]), int(sys.argv[2]), sys.argv[3]
+manifest = updates / "ios" / runtime / "manifest.json"
+ota = json.loads(manifest.read_text()) if manifest.exists() and manifest.stat().st_size else None
+if ota:
+    print(f"Published JS    {ota['id']}   {ota['createdAt']}")
+
+# ship exports JS before Xcode embeds its own bundle. Expo only takes a newer OTA.
+try:
+    with ZipFile(updates / "install" / f"chex-{build}.ipa") as ipa:
+        embedded = json.loads(ipa.read("Payload/chex.app/EXUpdates.bundle/app.manifest"))
+    embedded_at = datetime.fromtimestamp(embedded["commitTime"] / 1000, timezone.utc)
+    timestamp = embedded_at.isoformat(timespec="milliseconds").replace("+00:00", "Z")
+    print(f"Embedded JS     {embedded['id']}   {timestamp}")
+except (OSError, BadZipFile, KeyError, ValueError):
+    embedded = None
+    print("Embedded JS     unavailable")
+
+def status(report):
+    if report["build"] != build:
+        return f"different build, install {build}"
+    if not embedded:
+        return "matches published OTA" if ota and report["update"] == ota["id"] else "unverified"
+    newer_ota = ota and datetime.fromisoformat(ota["createdAt"].replace("Z", "+00:00")) > embedded_at
+    if report["update"] == embedded["id"]:
+        return "embedded, newer OTA available" if newer_ota else "current (embedded)"
+    if ota and report["update"] == ota["id"]:
+        return "current (OTA)" if newer_ota else "published OTA, no newer than embedded"
+    return "unrecognized update"
+
+for device in ("iphone", "ipad"):
+    path = updates / f"{device}.json"
+    if path.exists() and path.stat().st_size:
+        report = json.loads(path.read_text())
+        print(f"{device} last ran build {report['build']}   {report['update']}   {report['at']}   {status(report)}")
+    else:
+        print(f"{device}          no app report yet")
+PY

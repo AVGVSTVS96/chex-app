@@ -28,6 +28,9 @@ class ReleaseTests(unittest.TestCase):
                 info = {"CFBundleIdentifier": BUNDLE, "CFBundleVersion": str(version)}
                 ipa.writestr("Payload/chex.app/Info.plist", plistlib.dumps(info))
                 ipa.writestr("Payload/chex.app/EXUpdates.bundle/fingerprint", runtime)
+                ipa.writestr("Payload/chex.app/EXUpdates.bundle/app.manifest", json.dumps({
+                    "id": f"embedded-{version}", "commitTime": 1797068521978,
+                }))
         self.hangar = self.home / "Developer/hangar/bin/hangar"
         self.hangar.parent.mkdir(parents=True)
         self.hangar.write_text("""#!/bin/sh
@@ -43,6 +46,35 @@ test ! -f "$HOME/interrupted"
                                 capture_output=True, text=True)
         self.assertEqual(result.returncode, expected, result.stderr)
         return json.loads((self.link / "latest.json").read_text())["version"]
+
+    def status(self, created_at, build=807, update="embedded-807"):
+        updates = self.home / "updates"
+        runtime = updates / "ios/runtime807"
+        runtime.mkdir(parents=True, exist_ok=True)
+        (runtime / "manifest.json").write_text(json.dumps({"id": "ota", "createdAt": created_at}))
+        (updates / "iphone.json").write_text(json.dumps({
+            "build": build, "update": update, "at": "2026-12-12T11:43:30.446Z",
+        }))
+        return subprocess.check_output([ROOT / "scripts/ship-status"], env=self.env, text=True)
+
+    def test_embedded_bundle_is_current_until_a_newer_ota(self):
+        status = self.status("2026-12-12T09:41:33.543Z")
+        self.assertIn("current (embedded)", status)
+        self.assertIn("no app report yet", status)
+        self.assertIn("current (embedded)", self.status("2026-12-12T09:42:01.978Z"))
+        later = "2026-12-12T09:42:01.979Z"
+        self.assertIn("embedded, newer OTA available", self.status(later))
+        self.assertIn("current (OTA)", self.status(later, update="ota"))
+
+    def test_matching_ota_still_requires_the_linked_build(self):
+        status = self.status("2026-12-12T09:45:00.000Z", build=804, update="ota")
+        self.assertIn("different build, install 807", status)
+
+    def test_unverified_bundle_is_never_called_current(self):
+        earlier = "2026-12-12T09:41:33.543Z"
+        self.assertIn("unrecognized update", self.status(earlier, update="unknown"))
+        (self.link / "chex-807.ipa").unlink()
+        self.assertIn("unverified", self.status(earlier))
 
     def test_hangar_failure_then_retry_does_not_toggle_twice(self):
         fail = self.home / "interrupted"
