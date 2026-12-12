@@ -1,10 +1,11 @@
 import { useCallback, useEffect, useSyncExternalStore } from "react";
+import * as z from "zod/mini";
 
 import { chex } from "@/chex";
 import { restore, store } from "@/hooks/use-kept";
 import { useSends } from "@/hooks/use-sends";
 import { useActive } from "@/hooks/use-watch";
-import { ChannelList } from "@/live/channels";
+import { Channel } from "@/live/channels";
 import type { ChannelId } from "@/live/channels";
 import { conversationKey, sharedRead } from "@/live/read";
 import type { SharedRead } from "@/live/read";
@@ -16,9 +17,13 @@ import type { WorkId } from "@/live/work";
 const directory = sharedRead(
   async (_id: string, after, signal) => await chex.channels.withArchived(after, signal),
   {
-    load: async () => await restore("kept:directory", ChannelList),
+    load: async () => {
+      const saved = await restore("kept:channels-archived", z.array(Channel));
+
+      return saved && { version: 0, channels: saved };
+    },
     save: (_, value) => {
-      store("kept:directory", value);
+      store("kept:channels-archived", value.channels);
     },
   },
 );
@@ -33,10 +38,17 @@ const work = sharedRead(async (_id: string, after, signal) => await chex.work.li
 const channels = sharedRead(chex.channels.get);
 const tasks = sharedRead(chex.work.get);
 
-const chats = sharedRead(chex.chat.read, {
-  load: async (key) => await restore(`kept:chat:${key}`, Chat),
-  save: (key, value) => {
-    store(`kept:chat:${key}`, value);
+const chats = sharedRead(chex.chat.read);
+const SavedChat = z.object({ key: z.string(), chat: Chat });
+
+const general = sharedRead(chex.chat.read, {
+  load: async (key) => {
+    const saved = await restore("kept:general-chat", SavedChat);
+
+    return saved?.key === key ? saved.chat : undefined;
+  },
+  save: (key, chat) => {
+    store("kept:general-chat", { key, chat });
   },
 });
 
@@ -66,13 +78,13 @@ const useRead = <K extends string, T extends { version: number }>(
 export const useChannels = (open: boolean) => {
   const { value, current, offline } = useRead(directory, "channels", open);
 
-  return { channels: value?.channels, version: value?.version, current, offline };
+  return { channels: value?.channels, current, offline };
 };
 
 export const useWorkList = (open: boolean) => {
   const { value, current, offline } = useRead(work, "tasks", open);
 
-  return { tasks: value?.tasks, version: value?.version, current, offline };
+  return { tasks: value?.tasks, current, offline };
 };
 
 export const useChannelDetail = (id: ChannelId | null, open = true) => {
@@ -91,7 +103,8 @@ export const useConversation = (item: TaskItem | undefined, open: boolean) => {
   const active = item && !("sessionId" in item && item.sessionId === null) ? item : undefined;
   const id = active?.id ?? null;
   const key = active ? conversationKey(active) : null;
-  const { value: chat, offline } = useRead(chats, id, open, key);
+  const source = active && "kind" in active && active.kind === "general" ? general : chats;
+  const { value: chat, offline } = useRead(source, id, open, key);
   const sends = useSends(id, chat, key);
 
   return { chat, offline, ...sends };
