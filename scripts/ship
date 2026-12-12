@@ -1,10 +1,57 @@
 #!/usr/bin/env bash
-# What a push to main runs, from the pipeline (~/Developer/pipeline, AVGVSTVS96/pipeline): main's JS over the air,
-# and when main's native code has no build yet, that build first, then its JS. A JS change never
-# waits behind a native build of the same runtime it doesn't need.
-#   scripts/ship <commit>
-cd "$(dirname "$0")" || exit
-./ship-js "$1"
-code=$?
-[ "$code" = 3 ] || exit "$code"
-./ship-native && ./ship-js "$1"
+# scripts/ship <commit> [--js|--native|--rebuild]
+. "$(dirname "$0")/publish.sh"
+want=${1:?name the commit to ship}
+mode=${2:-auto}
+case $mode in auto|--js|--native|--rebuild) ;; *) die "unknown ship mode $mode" ;; esac
+begin_release ship
+refresh_release "$want"
+cd "$release"
+echo "checking $commit"
+npm run check
+runtime=$(runtime_version)
+[[ $runtime =~ ^[a-f0-9]{40}$ ]] || die "invalid native fingerprint: $runtime"
+title=$(git log -1 --format=%s)
+number=0
+native=yes
+if [ -f "$link/latest.json" ]; then
+  number=$(jq -er .version "$link/latest.json")
+  if [ "$mode" != --rebuild ] && [ "$(jq -er .runtime "$link/latest.json")" = "$runtime" ] &&
+     check_ipa "$link/chex-$number.ipa" "$number" "$runtime"; then
+    native=no
+  fi
+fi
+
+if [ "$native" = yes ] && [ "$mode" = --js ]; then
+  echo "Build the native app for runtime $runtime first" >&2
+  exit 3
+fi
+# Ignore changes outside the app, including tests, scripts and documentation.
+inputs=$({ git ls-tree HEAD -- src modules assets patches plugins app.json app.config.* package*.json \
+  metro.config.* babel.config.* fingerprint.config.* tsconfig*.json index.*; git hash-object .env.local; } | git hash-object --stdin)
+if [ "$native" = no ] && [ "$mode" = auto ] && [ -f "$home/published.json" ] &&
+  [ -s "$updates/ios/$runtime/manifest.json" ] &&
+  jq -e --arg inputs "$inputs" --argjson build "$number" --arg id "$(jq -er .id "$updates/ios/$runtime/manifest.json")" \
+    '.inputs == $inputs and .build == $build and .update == $id' "$home/published.json" >/dev/null; then
+  echo "build $number already has these app inputs"
+  exit 0
+fi
+rm -rf dist
+npx expo export --platform ios --output-dir dist >/dev/null
+npx expo config --type public --json >dist/expo-config.json
+stage_js "$runtime"
+CHEX_UPDATES_DIR=$stage node updates/store.mts publish dist ios "$runtime" dist/expo-config.json
+
+action=js
+if [ "$native" = yes ]; then
+  # Rollback swaps current and previous, so both numbers stay reserved.
+  number=$(jq -ns --argjson count "$(git rev-list --count HEAD)" \
+    --argjson current "$number" --argjson previous "$(jq -r .version "$link/previous/latest.json" 2>/dev/null || echo 0)" \
+    '[$count, $current + 1, $previous + 1] | max')
+  stage_native
+  scripts/build-native "$runtime" "$number" "$stage/install"
+  check_ipa "$stage/install/chex-$number.ipa" "$number" "$runtime"
+  action=put
+fi
+[ "$(git ls-remote origin refs/heads/main | cut -f1)" = "$commit" ] || die "main moved during verification, skipping $commit"
+publish_release "$action"

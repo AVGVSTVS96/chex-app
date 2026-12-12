@@ -44,8 +44,12 @@ cat > "$dir/agent.plist" <<PLIST
 PLIST
 launchctl bootout "gui/$(id -u)/$label" 2>/dev/null || true
 launchctl bootstrap "gui/$(id -u)" "$dir/agent.plist"
-while [ ! -f "$dir/status" ]; do sleep 1; done
+for _ in $(seq 1 180); do
+  [ ! -f "$dir/status" ] || break
+  sleep 1
+done
 launchctl bootout "gui/$(id -u)/$label" 2>/dev/null || true
+[ -f "$dir/status" ] || { echo "Signing timed out; see $dir/out" >&2; exit 1; }
 cat "$dir/out"
 status=$(cat "$dir/status")
 rm -rf "$dir"

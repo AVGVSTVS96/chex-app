@@ -1,28 +1,3 @@
 #!/usr/bin/env bash
-# Ships main's JS to the app over the air: the iPhone and iPad download it when the app comes to
-# the front and restart into it right then, or after a live call. Native changes need
-# scripts/ship-native instead.
-#   scripts/ship-js <commit>   ships main once it holds the commit you pushed, so a merge or push
-#                              that failed never ships whatever else main holds
-. "$(dirname "$0")/release.sh"
-
-want=${1:-}
-[ -n "$want" ] || die "name the commit you pushed: npm run ship:js -- <commit>"
-mkdir -p "$home"
-exec 9>"$home/release.lock"
-flock 9
-refresh_release
-git -C "$release" merge-base --is-ancestor "$want" origin/main 2>/dev/null ||
-  die "main doesn't hold $want: push it first; nothing was shipped"
-runtime=$(runtime_version)
-[ -d "$updates/ios/$runtime" ] || {
-  echo "his Duo has no native build of runtime $runtime: run npm run ship:native" >&2
-  exit 3
-}
-
-cd "$release"
-rm -rf dist
-npx expo export --platform ios --output-dir dist >/dev/null
-npx expo config --type public --json >dist/expo-config.json
-CHEX_UPDATES_DIR=$updates node updates/store.mts publish dist ios "$runtime" dist/expo-config.json
-echo "shipped $(git log --oneline -1 | cut -c1-80)"
+set -eu
+exec "$(dirname "$0")/ship" "${1:?usage: scripts/ship-js <commit>}" --js

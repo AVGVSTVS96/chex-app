@@ -1,37 +1,30 @@
 #!/usr/bin/env bash
-# Puts what went out before the latest back on his iPhone and iPad, in one step: the JS update
-# before the latest (over the air), when one went out since the latest native build, else the
-# native build before it (the install link and hangar, whose automatic installs put it on).
-# Running it again with the same kind goes forward. It changes what's live, not main: revert the
-# commit too, or the next ship sends it out again.
-#   scripts/rollback [js|native]
-. "$(dirname "$0")/release.sh"
-
-link=$updates/install
-runtime=$(jq -r .runtime "$link/latest.json")
+# Swap the last published change, or select the JS or native history explicitly.
+. "$(dirname "$0")/publish.sh"
+begin_release rollback
 kind=${1:-}
+number=$(jq -er .version "$link/latest.json")
+runtime=$(jq -er .runtime "$link/latest.json")
 if [ -z "$kind" ]; then
-  if [ -f "$updates/ios/$runtime/previous.json" ]; then kind=js; else kind=native; fi
+  case $(jq -r .action "$home/published.json" 2>/dev/null || true) in
+    put|rollback) kind=native ;;
+    *) if [ -f "$updates/ios/$runtime/previous.json" ]; then kind=js; else kind=native; fi ;;
+  esac
 fi
-exec 9>"$home/release.lock"
-flock 9
-
 case $kind in
   js)
-    CHEX_UPDATES_DIR=$updates node "$(dirname "$0")/../updates/store.mts" rollback ios "$runtime"
-    echo "the app takes the JS before the latest the next time it comes to the front with no call live;" \
-      "scripts/rollback js goes forward again"
+    stage_js "$runtime"
+    CHEX_UPDATES_DIR=$stage node "$(dirname "$0")/../updates/store.mts" rollback ios "$runtime"
+    publish_release js
     ;;
   native)
-    [ -f "$link/previous/latest.json" ] || die "the install link holds no build before $(jq -r .version "$link/latest.json")"
-    for file in latest.json manifest.plist index.html; do
-      mv "$link/$file" "$link/$file.swap"
-      mv "$link/previous/$file" "$link/$file"
-      mv "$link/$file.swap" "$link/previous/$file"
-    done
-    "$HOME/Developer/hangar/bin/hangar" rollback "$(jq -r .expo.ios.bundleIdentifier "$(dirname "$0")/../app.json")"
-    echo "chex $(jq -r .version "$link/latest.json") is back on the install link and in hangar;" \
-      "scripts/rollback native goes forward again"
+    stage_native
+    number=$(jq -er .version "$link/previous/latest.json")
+    runtime=$(jq -er .runtime "$link/previous/latest.json")
+    cp "$link/previous"/{latest.json,manifest.plist,index.html} "$stage/install/"
+    ln "$link/chex-$number.ipa" "$stage/install/"
+    check_ipa "$stage/install/chex-$number.ipa" "$number" "$runtime"
+    publish_release rollback
     ;;
   *) die "usage: scripts/rollback [js|native]" ;;
 esac

@@ -1,0 +1,74 @@
+import json
+import os
+from pathlib import Path
+import plistlib
+import subprocess
+from tempfile import TemporaryDirectory
+import unittest
+from zipfile import ZipFile
+
+ROOT = Path(__file__).resolve().parents[2]
+BUNDLE = json.loads((ROOT / "app.json").read_text())["expo"]["ios"]["bundleIdentifier"]
+
+
+class ReleaseTests(unittest.TestCase):
+    def setUp(self):
+        temp = TemporaryDirectory()
+        self.addCleanup(temp.cleanup)
+        self.home = Path(temp.name)
+        self.env = dict(os.environ, HOME=str(self.home), CHEX_APP_HOME=str(self.home))
+        self.link = self.home / "updates/install"
+        for version, directory in [(807, self.link), (804, self.link / "previous")]:
+            directory.mkdir(parents=True)
+            runtime = f"runtime{version}"
+            (directory / "latest.json").write_text(json.dumps({"version": version, "runtime": runtime}))
+            for name in ["index.html", "manifest.plist"]:
+                (directory / name).write_text(str(version))
+            with ZipFile(self.link / f"chex-{version}.ipa", "w") as ipa:
+                info = {"CFBundleIdentifier": BUNDLE, "CFBundleVersion": str(version)}
+                ipa.writestr("Payload/chex.app/Info.plist", plistlib.dumps(info))
+                ipa.writestr("Payload/chex.app/EXUpdates.bundle/fingerprint", runtime)
+        self.hangar = self.home / "Developer/hangar/bin/hangar"
+        self.hangar.parent.mkdir(parents=True)
+        self.hangar.write_text("""#!/bin/sh
+set -eu
+test "$1" = rollback && test "$3" = --to || exit 1
+echo "$4" > "$HOME/target"
+test ! -f "$HOME/interrupted"
+""")
+        self.hangar.chmod(0o755)
+
+    def rollback(self, expected=0):
+        result = subprocess.run([ROOT / "scripts/rollback", "native"], env=self.env,
+                                capture_output=True, text=True)
+        self.assertEqual(result.returncode, expected, result.stderr)
+        return json.loads((self.link / "latest.json").read_text())["version"]
+
+    def test_hangar_failure_then_retry_does_not_toggle_twice(self):
+        fail = self.home / "interrupted"
+        fail.touch()
+        self.assertEqual(self.rollback(1), 807)
+        self.assertEqual((self.home / "target").read_text().strip(), "804")
+        self.assertEqual((self.link / "index.html").read_text(), "807")
+        fail.unlink()
+        self.assertEqual(self.rollback(), 804)
+        self.assertEqual((self.link / "manifest.plist").read_text(), "804")
+        self.assertEqual(self.rollback(), 807)
+
+    def test_wrong_ipa_never_reaches_hangar(self):
+        (self.link / "chex-804.ipa").write_bytes((self.link / "chex-807.ipa").read_bytes())
+        self.assertEqual(self.rollback(1), 807)
+        self.assertFalse((self.home / "target").exists())
+
+    def test_an_older_ancestor_is_not_a_request_to_ship_current_main(self):
+        repo = self.home / "release"
+        subprocess.run(["git", "init", "-q", "-b", "main", repo], check=True)
+        for name in ("first", "second"):
+            subprocess.run(["git", "-C", repo, "-c", "user.name=Test", "-c",
+                            "user.email=test@example.invalid", "commit", "--allow-empty",
+                            "--no-gpg-sign", "-qm", name], check=True)
+        subprocess.run(["git", "-C", repo, "remote", "add", "origin", str(repo)], check=True)
+        result = subprocess.run([ROOT / "scripts/ship", "HEAD~1"], env=self.env,
+                                capture_output=True, text=True)
+        self.assertNotEqual(result.returncode, 0)
+        self.assertIn("refusing to publish a different commit", result.stderr)
