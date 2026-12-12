@@ -710,9 +710,9 @@ resolve() {
 
 sync_harness() {
   local target_lane=$1 target_folder=$2
-  if [ -n "$target_lane" ] && [ ! -f "$home/lane-linked$target_lane" ]; then
-    ssh "$mac" "mkdir -p $target_folder && ln -sfn ../chex-sim/apps $target_folder/apps"
-    touch "$home/lane-linked$target_lane"
+  if [ -n "$target_lane" ] && [ ! -f "$home/lane-chex-app-linked$target_lane" ]; then
+    ssh "$mac" "mkdir -p $target_folder && ln -sfn ../chex-app-sim/apps $target_folder/apps"
+    touch "$home/lane-chex-app-linked$target_lane"
   fi
   local stage_h=$home/harness-stage-$$
   mkdir -p "$stage_h"
