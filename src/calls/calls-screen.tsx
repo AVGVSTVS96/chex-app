@@ -1,4 +1,5 @@
 import * as Haptics from "expo-haptics";
+import { useIsFocused } from "expo-router";
 import { useEffect, useState } from "react";
 import { StyleSheet, View } from "react-native";
 import { GestureDetector, usePanGesture } from "react-native-gesture-handler";
@@ -10,17 +11,14 @@ import type { Call } from "@/call/call";
 import { useCall } from "@/call/use-call";
 import { arrange } from "@/calls/arrange";
 import { CallHistory } from "@/calls/history";
-import { start as startScene, step } from "@/calls/scene";
-import type { Action, Opening, Scene } from "@/calls/scene";
+import { sceneOf } from "@/calls/scene";
+import type { Opening, Panel, Viewing } from "@/calls/scene";
 import { CallStage } from "@/calls/stage";
 import { TranscriptPage } from "@/calls/transcript-page";
 import type { Words } from "@/calls/transcript-page";
-import { shownOf, timeOf } from "@/calls/words";
-import type { Shown } from "@/calls/words";
+import { timeOf } from "@/calls/words";
 import type { PersonaVariant } from "@/components/persona/variants";
 import type { Back } from "@/components/tasks/bar";
-import type { TasksAt } from "@/components/tasks/pages";
-import { ToolbarBackProvider, useToolbarBacks } from "@/components/toolbar-back";
 import { VoiceSettings } from "@/components/voice-settings";
 import { useAgentLine } from "@/hooks/use-agent-line";
 import { useCallActivity } from "@/hooks/use-call-activity";
@@ -36,10 +34,11 @@ import { useTrouble } from "@/hooks/use-trouble";
 import { useVoicePreference } from "@/hooks/use-voice-preference";
 import { activityOrb } from "@/live/activity-orb";
 import type { CallCard } from "@/live/agents";
-import type { CallId, CallRecord, CallSummary } from "@/live/calls";
+import type { CallId, CallSummary } from "@/live/calls";
+import type { TaskId } from "@/live/tasks";
 import type { LiveVoice } from "@/live/voices";
 import { motion } from "@/motion";
-import { useColumnBack, useDockFoot } from "@/screens/shell";
+import { useColumn, useColumnBack, useDockFoot } from "@/screens/shell";
 import type { Room } from "@/screens/window";
 import { theme } from "@/theme";
 import { AnimatedView } from "@/ui/animated-view";
@@ -59,7 +58,7 @@ export const CallsScreen = ({
   room: Room;
   opening: Opening;
   link: { open?: Opening } | undefined;
-  onTasks: (at: TasksAt) => void;
+  onTasks: (at: { task?: TaskId; agent?: string }) => void;
 }) => {
   const voices = useVoicePreference();
   const persona = usePersonaPreference();
@@ -71,34 +70,25 @@ export const CallsScreen = ({
     voice: voices.voice,
     persona: persona.variant,
     onEnded: history.add,
+    held: history.live ?? null,
   });
 
   const on = call.kind !== "none";
-  const { scene, send } = useScene(opening, link, on);
+  const focused = useIsFocused();
   const now = useNow(call.kind === "elsewhere");
   const dock = useDockFoot();
-
-  const { backs, publish } = useToolbarBacks();
-  const leaves = { to: on ? "your call" : "Calls" };
-
-  const column = useColumnBack(
-    backOf(scene, !!room.fold, backs.settings, {
-      ...leaves,
-      onPress: () => {
-        send({ to: "view", call: null });
-      },
-    }),
-  );
-
+  const column = useColumn();
   const arrangement = arrange(room, column);
   const both = arrangement.words !== undefined;
-  const { live, past, shown, words } = useWords(scene.viewing, { both, call, history, cards });
-  const covered = !both && !!words;
+
+  const scene = useScene({ opening, link, call, cards, history, both, now });
+  const { panel, setPanel, setViewing, words, covered } = scene;
+  const settings = scene.page !== undefined;
 
   const { tick, startCall, endCall, mute } = useActs(call, preferences, {
     start: () => {
       if (voices.loaded) {
-        send({ to: "view", call: null });
+        setViewing(null);
         void start(voices.voice);
       }
     },
@@ -110,34 +100,30 @@ export const CallsScreen = ({
 
   const leave = () => {
     tick();
-    send({ to: "view", call: null });
+    setViewing(null);
   };
 
-  const setHistory = (open: boolean) => {
+  const openHistory = () => {
     tick();
-    send({ to: "history", open });
+    setPanel("calls");
   };
 
   const closeHistory = () => {
-    setHistory(false);
+    tick();
+    setPanel((current) => (current === "calls" ? undefined : current));
   };
 
-  const remove = (id: CallId) => {
-    if (id === scene.viewing) {
-      send({ to: "view", call: null });
-    }
-
-    history.remove(id);
-  };
-
-  useEscape(escapeOf(scene, backs.settings, { closeHistory, leave: covered ? leave : undefined }));
+  const back = backOf(scene.back, on, leave, setPanel, tick);
+  useColumnBack(back);
+  const escape = panel === "calls" ? closeHistory : back?.onPress;
+  useEscape(focused ? escape : undefined);
 
   const edge = usePanGesture({
     activeOffsetX: 12,
     failOffsetY: [-20, 20],
     onActivate: () => {
       "worklet";
-      scheduleOnRN(setHistory, true);
+      scheduleOnRN(openHistory);
     },
   });
 
@@ -151,7 +137,7 @@ export const CallsScreen = ({
   };
 
   return (
-    <ToolbarBackProvider value={publish}>
+    <>
       <View style={styles.screen}>
         <CallStage
           arrangement={arrangement}
@@ -162,17 +148,15 @@ export const CallsScreen = ({
           ready={voices.loaded}
           agent={agent}
           trouble={trouble}
-          historyOpen={scene.history}
-          covered={covered || scene.settings}
-          onHistory={() => {
-            setHistory(!scene.history);
-          }}
+          historyOpen={panel === "calls"}
+          covered={covered || settings}
+          onHistory={openHistory}
           onSettings={() => {
-            send({ to: "settings", open: true });
+            setPanel("settings");
           }}
           onTranscript={() => {
             tick();
-            send({ to: "view", call: "live" });
+            setViewing("live");
           }}
           onStart={startCall}
           onMute={mute}
@@ -181,16 +165,17 @@ export const CallsScreen = ({
             onTasks(agent?.agent === undefined ? {} : { agent: agent.agent });
           }}
           onEnded={(id) => {
-            const ended = past?.find((one) => one.id === id);
+            const ended = scene.past?.find((one) => one.id === id);
 
             if (ended) {
-              send({ to: "view", call: ended.id });
+              setViewing(ended.id);
             }
           }}
         />
         {words && (
           <TranscriptPage
-            key={shown?.id ?? words.kind}
+            key={scene.transcriptId ?? "live"}
+            hidden={settings}
             area={arrangement.words ?? arrangement.call}
             top={arrangement.shape === "halves" ? 0 : insets.top}
             foot={insets.bottom}
@@ -198,7 +183,7 @@ export const CallsScreen = ({
             call={call}
             now={now}
             {...(covered && {
-              back: column ? undefined : { ...leaves, onPress: leave },
+              back: column || settings ? undefined : back,
               bar: { foot: dock, look: orb, onBack: leave, onMute: mute, onEnd: endCall },
               again: startCall,
             })}
@@ -210,7 +195,7 @@ export const CallsScreen = ({
             }}
           />
         )}
-        {!covered && !scene.settings && (
+        {!covered && !settings && (
           <GestureDetector gesture={edge}>
             <View testID="calls-edge" style={styles.edge} />
           </GestureDetector>
@@ -219,58 +204,98 @@ export const CallsScreen = ({
           room={room}
           column={column}
           top={arrangement.top}
-          open={scene.settings}
-          back={backs.settings}
+          page={scene.page}
+          back={back}
           call={call}
           voices={voices}
           persona={persona}
           preferences={preferences}
-          onClose={() => {
-            send({ to: "settings", open: false });
+          onVoice={() => {
+            tick();
+            setPanel("voice");
           }}
         />
       </View>
       <CallHistory
-        open={scene.history}
+        open={panel === "calls"}
         wide={both}
         top={column ? 0 : insets.top}
         calls={history.calls}
-        live={on ? { id: live?.id, time: timeOf(call, now).time, tasks: live?.tasks } : undefined}
-        shown={pickedOf(shown, on)}
+        live={scene.live}
+        shown={scene.highlighted}
         offline={history.offline}
         onPick={(picked) => {
-          send({ to: "pick", call: picked === "live" ? null : picked });
+          setViewing(picked === "live" ? null : picked);
+          setPanel(undefined);
         }}
-        onDelete={remove}
+        onDelete={history.remove}
         onClose={closeHistory}
       />
-    </ToolbarBackProvider>
+    </>
   );
 };
 
-const useScene = (opening: Opening, link: { open?: Opening } | undefined, on: boolean) => {
-  const [scene, setScene] = useState(() => startScene(opening));
+const useScene = ({
+  opening,
+  link,
+  call,
+  cards,
+  history,
+  both,
+  now,
+}: {
+  opening: Opening;
+  link: { open?: Opening } | undefined;
+  call: Call;
+  cards: CallCard[];
+  history: ReturnType<typeof useCalls>;
+  both: boolean;
+  now: Date;
+}) => {
+  const on = call.kind !== "none";
+  const [panel, setPanel] = useState<Panel>(opening);
+  const [viewing, setViewing] = useState<Viewing>(null);
   const [wasOn, setWasOn] = useState(on);
-
-  const send = (action: Action) => {
-    setScene((was) => step(was, action));
-  };
 
   useEffect(() => {
     if (link) {
-      setScene((was) => step(was, { to: "open", open: link.open }));
+      setPanel(link.open);
     }
   }, [link]);
 
-  if (wasOn !== on) {
+  const id = callIdOf(call) ?? (on ? history.live : undefined);
+  const live = history.calls?.find((one) => one.id === id);
+  const past = history.calls?.filter((one) => one.id !== id);
+  const scene = sceneOf(panel, viewing, { both, on, live: id, past });
+
+  if (on !== wasOn) {
     setWasOn(on);
-    send({ to: "view", call: null });
+    setViewing(null);
+  } else if (scene.viewing !== viewing) {
+    setViewing(scene.viewing);
   }
 
-  return { scene, send };
+  const { shown } = scene;
+  const words = useWords(shown, call, live, cards);
+  const page = panel === "calls" ? undefined : panel;
+
+  return {
+    panel,
+    setPanel,
+    setViewing,
+    page,
+    words,
+    past,
+    covered: scene.covered,
+    live: on ? { id, time: timeOf(call, now).time, tasks: live?.tasks } : undefined,
+    transcriptId: shown === "live" ? id : shown?.id,
+    highlighted: scene.highlighted,
+    back: scene.back,
+  };
 };
 
 const useLiveCall = ({
+  held,
   preferences,
   voice,
   persona,
@@ -279,9 +304,10 @@ const useLiveCall = ({
   preferences: ReturnType<typeof useCallPreferences>;
   voice: LiveVoice;
   persona: PersonaVariant;
+  held: CallId | null;
   onEnded: (call: CallSummary) => void;
 }) => {
-  const { call: held, line: agent, cards } = useAgentLine(preferences.haptics);
+  const activity = useAgentLine(preferences.haptics);
   const { call, start, end, toggleMute } = useCall(held);
   const { tried, troubleNow: trouble } = useTrouble(callIdOf(call));
   useCallFeedback(call.kind === "here" && call.phase === "live", preferences);
@@ -291,32 +317,17 @@ const useLiveCall = ({
     end,
   });
 
-  return { call, agent, cards, start, end, toggleMute, trouble, tried };
-};
-
-// WHY: what the words' page shows: the live call's words, a call picked from history, or beside the stage before a call, the newest one.
-const useWords = (
-  viewing: Scene["viewing"],
-  {
-    both,
-    call,
-    history,
-    cards,
-  }: { both: boolean; call: Call; history: ReturnType<typeof useCalls>; cards: CallCard[] },
-) => {
-  const on = call.kind !== "none";
-  const id = callIdOf(call) ?? (on ? history.live : undefined);
-  const summary = history.calls?.find((one) => one.id === id);
-  const past = history.calls?.filter((one) => one.id !== id);
-  const shown = shownOf(viewing, { both, on, live: id, newest: past?.[0]?.id });
-  const picked = shown?.kind === "past" ? past?.find((one) => one.id === shown.id) : undefined;
-  const record = usePastCall(picked?.id);
+  const active = activity.call !== null && activity.call === callIdOf(call);
 
   return {
-    live: on ? { id, tasks: summary?.tasks } : undefined,
-    past,
-    shown,
-    words: wordsFor(shown, { call, liveSummary: summary, cards, pastSummary: picked, record }),
+    call,
+    agent: active ? activity.line : null,
+    cards: active ? activity.cards : [],
+    start,
+    end,
+    toggleMute,
+    trouble,
+    tried,
   };
 };
 
@@ -360,95 +371,90 @@ const useActs = (
   };
 };
 
-// WHY: Back leaves what covers the call: settings, or a transcript on a page it shares with nothing.
-const backOf = (scene: Scene, both: boolean, settings: Back | undefined, leave: Back) => {
-  if (scene.settings) {
-    return settings;
-  }
+const backOf = (
+  from: ReturnType<typeof sceneOf>["back"],
+  on: boolean,
+  leave: () => void,
+  setPanel: (panel: Panel) => void,
+  tick: () => void,
+): Back | undefined => {
+  switch (from) {
+    case "voice": {
+      return {
+        to: "Settings",
+        onPress: () => {
+          tick();
+          setPanel("settings");
+        },
+      };
+    }
 
-  return scene.viewing === null || both ? undefined : leave;
+    case "settings": {
+      return {
+        to: "Call",
+        onPress: () => {
+          setPanel(undefined);
+        },
+      };
+    }
+
+    case "transcript": {
+      return { to: on ? "your call" : "Calls", onPress: leave };
+    }
+
+    case "calls":
+    case undefined: {
+      return undefined;
+    }
+  }
 };
 
-const escapeOf = (
-  scene: Scene,
-  settings: Back | undefined,
-  { closeHistory, leave }: { closeHistory: () => void; leave: (() => void) | undefined },
-) => {
-  if (scene.settings) {
-    return settings?.onPress;
-  }
-
-  return scene.history ? closeHistory : leave;
-};
-
-const pickedOf = (shown: Shown | undefined, on: boolean) => {
-  if (shown?.kind === "past") {
-    return shown.id;
-  }
-
-  return on ? "live" : undefined;
-};
-
-const wordsFor = (
-  shown: Shown | undefined,
-  {
-    call,
-    liveSummary,
-    cards,
-    pastSummary,
-    record,
-  }: {
-    call: Call;
-    liveSummary: CallSummary | undefined;
-    cards: CallCard[];
-    pastSummary: CallSummary | undefined;
-    record: { call: CallRecord | undefined; failed: boolean };
-  },
+const useWords = (
+  shown: CallSummary | "live" | undefined,
+  call: Call,
+  live: CallSummary | undefined,
+  cards: CallCard[],
 ): Words | undefined => {
-  if (shown?.kind === "live") {
+  const { call: record, failed } = usePastCall(shown === "live" ? undefined : shown?.id);
+
+  if (shown === "live") {
     return {
       kind: "live",
-      started: call.kind === "elsewhere" ? call.record.started : liveSummary?.started,
-      tasks: liveSummary?.tasks,
+      started: call.kind === "elsewhere" ? call.record.started : live?.started,
+      tasks: live?.tasks,
       entries: wordsOf(call),
       cards,
     };
   }
 
-  return (
-    pastSummary && {
-      kind: "past",
-      summary: pastSummary,
-      record: record.call,
-      failed: record.failed,
-    }
-  );
+  return shown && { kind: "past", summary: shown, record, failed };
 };
 
 // WHY: settings is a page over Calls, not a sheet: it fades in beside the column, so the tab bar stays in reach.
 const Settings = ({
-  room: { size, insets, fold },
+  room,
   column,
   top,
-  open,
+  page,
   back,
   call,
   voices,
   persona,
   preferences,
-  onClose,
+  onVoice,
 }: {
   room: Room;
   column: boolean;
   top: number;
-  open: boolean;
+  page: "settings" | "voice" | undefined;
   back: Back | undefined;
   call: Call;
   voices: ReturnType<typeof useVoicePreference>;
   persona: ReturnType<typeof usePersonaPreference>;
   preferences: ReturnType<typeof useCallPreferences>;
-  onClose: () => void;
+  onVoice: () => void;
 }) => {
+  const open = page !== undefined;
   const still = useReducedMotion();
 
   const talk = useTalk({
@@ -470,31 +476,17 @@ const Settings = ({
     return { opacity: settled.get() };
   };
 
-  const starts = column ? insets.top + look.settings.top : top + metrics.tool + space[2];
+  const starts = column ? room.insets.top + look.settings.top : top + metrics.tool + space[2];
 
   return (
     <>
       <AnimatedView pointerEvents="none" style={styles.settings} animate={fade} />
       <VoiceSettings
-        sheet="phone"
-        height={size.height}
-        place={{
-          page: {
-            area: {
-              x: 0,
-              y: starts,
-              width: size.width,
-              height: size.height - starts - insets.bottom,
-            },
-            margin: { top: starts, right: 0, bottom: insets.bottom, left: 0 },
-            foot: insets.bottom,
-          },
-          fold,
-          shown: true,
-          pane: settled,
-        }}
-        isPresented={open}
-        onDismiss={onClose}
+        page={page}
+        room={room}
+        top={starts}
+        pane={settled}
+        onVoice={onVoice}
         voice={voices.voice}
         onVoiceChange={talk.setVoice}
         talk={talk}

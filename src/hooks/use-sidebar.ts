@@ -1,18 +1,24 @@
 import { useEffect, useSyncExternalStore } from "react";
 
 import type { ChannelId } from "@/live/channels";
+import { step } from "@/live/sidebar";
+import type { Action, Sidebar, ThreadId } from "@/live/sidebar";
 
-interface Sidebar {
-  open: boolean;
-  enabled: boolean;
-  selected: ChannelId | null;
-}
-
-let sidebar: Sidebar = { open: false, enabled: false, selected: null };
+let sidebar: Sidebar = { mode: "disabled", selected: null, thread: null };
 const listeners = new Set<() => void>();
 
-const set = (next: Partial<Sidebar>) => {
-  sidebar = { ...sidebar, ...next };
+const send = (action: Action) => {
+  const next = step(sidebar, action);
+
+  if (
+    sidebar.mode === next.mode &&
+    sidebar.selected === next.selected &&
+    sidebar.thread === next.thread
+  ) {
+    return;
+  }
+
+  sidebar = next;
 
   for (const heard of listeners) {
     heard();
@@ -20,24 +26,20 @@ const set = (next: Partial<Sidebar>) => {
 };
 
 export const setSidebarOpen = (open: boolean) => {
-  if (open !== sidebar.open) {
-    set({ open });
-  }
+  send({ to: "show", open });
 };
 
 export const openSidebar = () => {
   setSidebarOpen(true);
 };
 
-export const closeSidebar = () => {
-  setSidebarOpen(false);
+export const showThread = (id: ThreadId | null) => {
+  send({ to: "thread", id });
 };
 
 export const selectChannel = (id: ChannelId | null) => {
-  set({ selected: id });
+  send({ to: "select", id });
 };
-
-const OFF = { enabled: false, open: false };
 
 const listen = (heard: () => void) => {
   listeners.add(heard);
@@ -47,15 +49,18 @@ const listen = (heard: () => void) => {
   };
 };
 
-export const useSidebar = () => useSyncExternalStore(listen, () => sidebar);
+export const useSidebar = () => {
+  const { mode, selected, thread } = useSyncExternalStore(listen, () => sidebar);
 
-// WHY: the sidebar belongs to the screen that holds the leading edge. Once that screen gives the edge up, or goes, nothing is left to close a sidebar it opened.
+  return { open: mode === "open", enabled: mode !== "disabled", selected, thread };
+};
+
 export const useSidebarEdge = (on: boolean) => {
   useEffect(() => {
-    set(on ? { enabled: true } : OFF);
+    send({ to: "enable", enabled: on });
 
     return () => {
-      set(OFF);
+      send({ to: "enable", enabled: false });
     };
   }, [on]);
 };

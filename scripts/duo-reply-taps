@@ -41,7 +41,15 @@ drag ask-9 160
 settle
 above-keyboard thread-input
 above-keyboard thread-unquote
+above Afternoon thread-unquote
+# The last answer stays visible as the composer grows, then shrinks when the quote goes away.
+type thread-input This reply wraps over several lines so the last answer must stay above the quote as the field grows on the cover and the open phone.
+settle
+above-keyboard thread-input
+above Afternoon thread-unquote
 shoot chat-replying
 tap thread-unquote
 wait 1
 absent thread-unquote
+above Afternoon thread-input
+tap thread-send

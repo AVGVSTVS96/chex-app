@@ -4,15 +4,9 @@ import test from "node:test";
 
 import * as z from "zod/mini";
 
-import {
-  ChannelList,
-  previewOf,
-  shareOf,
-  sidebarChannelsOf,
-  signOf,
-  tasksOf,
-} from "../src/live/channels";
+import { ChannelList, sidebarChannelsOf, signOf } from "../src/live/channels";
 import type { Channel, ChannelLive } from "../src/live/channels";
+import { tasksOf } from "../src/live/task-list";
 import { nth } from "./nth";
 
 const stand = z
@@ -34,7 +28,7 @@ test("Tasks lists every channel but General: needs input, stopped, working, then
   const { now, earlier } = tasksOf(channels);
 
   assert.deepEqual(
-    now.map(({ channel, sign }) => [channel.name, sign]),
+    now.map(({ name, sign }) => [name, sign]),
     [
       ["Porch lamp", "needs"],
       ["Nightly backup", "failed"],
@@ -42,7 +36,7 @@ test("Tasks lists every channel but General: needs input, stopped, working, then
     ],
   );
   assert.deepEqual(
-    earlier.map(({ channel, sign }) => [channel.name, sign]),
+    earlier.map(({ name, sign }) => [name, sign]),
     [
       ["Crash on launch", "idle"],
       ["Weekend trip", "idle"],
@@ -64,11 +58,11 @@ test("a working row says what it is doing, the rest their last line; the ring is
   const garden = nth(now, 2);
   const trip = nth(earlier, 1);
 
-  assert.equal(previewOf(garden), "Laying out the beds");
-  assert.equal(shareOf(garden), 1 / 3);
-  assert.match(previewOf(trip), /^Booked Pine Hollow/u);
-  assert.equal(shareOf(trip), 1);
-  assert.equal(shareOf(nth(now, 0)), 0);
+  assert.equal(garden.preview, "Laying out the beds");
+  assert.equal(garden.share, 1 / 3);
+  assert.match(trip.preview, /^Booked Pine Hollow/u);
+  assert.equal(trip.share, 1);
+  assert.equal(nth(now, 0).share, 0);
 });
 
 test("the sidebar lists General alone, none of the task topics", () => {

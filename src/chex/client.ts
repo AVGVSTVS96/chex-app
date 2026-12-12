@@ -28,7 +28,7 @@ export interface Config {
 export type Client = ReturnType<typeof createClient>;
 
 interface Options {
-  method?: "GET" | "POST" | "PUT" | "DELETE";
+  method?: "GET" | "POST" | "PUT" | "PATCH" | "DELETE";
   body?: unknown;
   after?: number | undefined;
   signal?: AbortSignal | undefined;

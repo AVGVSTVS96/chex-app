@@ -7,6 +7,16 @@ export const TaskId = z.string().brand<"TaskId">();
 
 export type TaskId = z.infer<typeof TaskId>;
 
+export const SessionId = TaskId.check(z.regex(/^hs_\S+$/u));
+
+// WHY: TaskId is the legacy session key. A /v2/tasks ID survives a change of session.
+export const WorkId = z
+  .string()
+  .check(z.regex(/^tk_\S+$/u))
+  .brand<"WorkId">();
+
+export type WorkId = z.infer<typeof WorkId>;
+
 const TaskState = z.catch(z.enum(["needs", "working", "done", "failed", "idle"]), "idle");
 
 type TaskState = z.infer<typeof TaskState>;
@@ -186,13 +196,20 @@ const ChatTurn = z.object({
   media: z.optional(z.array(Shared)),
   via: z.optional(
     z.object({
-      kind: z.catch(z.enum(["channel", "call"]), "channel"),
+      kind: z.catch(z.enum(["channel", "call", "task"]), "channel"),
       id: z.string(),
       name: z.string(),
       forwarded: z.boolean(),
     }),
   ),
   files: z.optional(z.array(ReplyFile)),
+  task: z.optional(
+    z.object({
+      id: WorkId,
+      kind: z.enum(["started", "ask", "ready"]),
+      askId: z.optional(z.string()),
+    }),
+  ),
   replyTo: z.optional(Quote),
   ask: z.optional(AskTurn),
 });

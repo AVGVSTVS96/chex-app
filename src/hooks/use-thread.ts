@@ -1,60 +1,42 @@
-import { useState } from "react";
-
 import { chex } from "@/chex";
+import { useChannelDetail, useConversation, useWorkDetail } from "@/hooks/use-channels";
 import { useFailures } from "@/hooks/use-failures";
-import { useSends } from "@/hooks/use-sends";
-import { useWatch } from "@/hooks/use-watch";
-import type { ChannelDetail, ChannelId } from "@/live/channels";
-import type { Chat } from "@/live/tasks";
+import type { TaskItem } from "@/live/task-list";
+import { isWorkId } from "@/live/work";
 
 export type { Sent } from "@/hooks/use-sends";
 
-export const useThread = (id: ChannelId | null, open: boolean) => {
-  const [seen, setSeen] = useState<{ id: ChannelId; chat: Chat }>();
-  const [shown, setShown] = useState<{ id: ChannelId; detail: ChannelDetail }>();
+export const useThread = (item: TaskItem, open: boolean) => {
+  const { id } = item;
+  const session = "session" in item ? item.session : item.sessionId;
+  const { detail } = useChannelDetail(isWorkId(id) ? null : id, open);
+  const { detail: work } = useWorkDetail(isWorkId(id) ? id : null, open);
+  const { chat, offline, ...sends } = useConversation(item, open);
   const tries = useFailures();
-  const watched = open ? id : null;
 
-  const reading = useWatch(
-    watched,
-    async (after, signal, channel) => await chex.channels.chat(channel, after, signal),
-    (chat, channel) => {
-      setSeen({ id: channel, chat });
-    },
-  );
-
-  useWatch(
-    watched,
-    async (after, signal, channel) => await chex.channels.get(channel, after, signal),
-    (detail, channel) => {
-      setShown({ id: channel, detail });
-    },
-  );
-
-  const chat = seen?.id === id ? seen.chat : undefined;
-  const detail = shown?.id === id ? shown.detail : undefined;
-  const sends = useSends(id, chat);
-
-  const attempt = (what: string, work: (channel: ChannelId) => Promise<void>) => {
-    if (id) {
-      void tries.attempt(id, what, async () => {
-        await work(id);
-      });
-    }
+  const attempt = (what: string, action: (target: TaskItem["id"]) => Promise<void>) => {
+    void tries.attempt(id, what, async () => {
+      await action(id);
+    });
   };
 
   return {
     chat,
-    detail,
+    detail: detail?.channel.session === session ? detail : undefined,
+    work: work?.task.sessionId === session ? work : undefined,
     ...sends,
-    offline: reading === "offline" && !chat,
-    failed: id ? tries.failed[id] : undefined,
+    offline: offline && !chat,
+    failed: tries.failed[id],
     stop: () => {
-      attempt("Not stopped", chex.channels.stop);
+      attempt("Not stopped", chex.chat.stop);
     },
     setDone: (done: boolean) => {
-      attempt(done ? "Not marked done" : "Not reopened", async (channel) => {
-        await (done ? chex.channels.close(channel) : chex.channels.reopen(channel));
+      attempt(done ? "Not marked done" : "Not reopened", async (target) => {
+        if (isWorkId(target)) {
+          await chex.work.setDone(target, done);
+        } else {
+          await (done ? chex.channels.close(target) : chex.channels.reopen(target));
+        }
       });
     },
   };

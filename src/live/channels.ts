@@ -1,8 +1,11 @@
 import * as z from "zod/mini";
 
-import { AgentTrail, ReplyFile, TaskId, TaskStep, taskTime } from "./tasks";
+import { AgentTrail, ReplyFile, SessionId, TaskStep, taskTime } from "./tasks";
 
-export const ChannelId = z.string().brand<"ChannelId">();
+export const ChannelId = z
+  .string()
+  .check(z.regex(/^ch_\S+$/u))
+  .brand<"ChannelId">();
 
 export type ChannelId = z.infer<typeof ChannelId>;
 
@@ -25,8 +28,9 @@ export const Channel = z.object({
   id: ChannelId,
   name: z.string(),
   kind: z.catch(z.enum(["general", "channel"]), "channel"),
-  session: TaskId,
-  status: z.nullable(z.string()),
+  session: SessionId,
+  status: z.optional(z.nullable(z.string())),
+  workspace: z.optional(z.nullable(z.string())),
   archived: z.boolean(),
   updatedAt: z.string(),
   bindings: z.array(
@@ -49,7 +53,7 @@ const StatusStep = z.object({
   note: z.optional(z.string()),
 });
 
-const Ask = z.object({
+export const Ask = z.object({
   id: z.string(),
   question: z.string(),
   options: z.array(z.string()),
@@ -78,9 +82,15 @@ export type ChannelDetail = z.infer<typeof ChannelDetail>;
 export const generalOf = (channels: Channel[]) =>
   channels.find((channel) => channel.kind === "general");
 
-// WHY: only General is a channel yet. `kind === "channel"` is still every legacy task topic, which Tasks lists, until chex splits /tasks from /channels.
+// WHY: chex added workspace (null for an unscoped channel) when tasks got their own API.
+const separate = (channel: Channel) => channel.workspace !== undefined;
+
+export const hasTasks = (channels: Channel[]) => channels.some(separate);
+
+export const isTaskTopic = (channel: Channel) => channel.kind === "channel" && !separate(channel);
+
 export const sidebarChannelsOf = (channels: Channel[]) =>
-  channels.filter((channel) => channel.kind === "general");
+  channels.filter((channel) => !channel.archived && !isTaskTopic(channel));
 
 export type Sign = "needs" | "failed" | "working" | "idle" | "done";
 
@@ -126,64 +136,25 @@ export const whenOf = (channel: Channel, now = new Date()) => {
 
 const firstLine = (text: string) => text.trim().split("\n")[0] ?? "";
 
-export const workOf = ({ channel, steps, workers }: ChannelDetail) => {
-  const own = channel.live?.doing ?? steps.find((step) => step.state === "running")?.text ?? "";
+export const workingLines = (
+  summary: string | null | undefined,
+  steps: TaskStep[],
+  workers: AgentTrail[],
+) => {
+  const own = summary ?? steps.find((step) => step.state === "running")?.text ?? "";
 
   const doing = [
     own,
     ...workers.flatMap((one) => (one.state === "working" ? [one.line ?? one.label] : [])),
   ].flatMap((line) => firstLine(line) || []);
 
-  return signOf(channel) === "working"
-    ? { doing: doing.length ? doing : ["Working"], workers: channel.live?.agents.working ?? 0 }
+  return doing.length ? doing : ["Working"];
+};
+
+export const workOf = ({ channel, steps, workers }: ChannelDetail) =>
+  signOf(channel) === "working"
+    ? {
+        doing: workingLines(channel.live?.doing, steps, workers),
+        workers: channel.live?.agents.working ?? 0,
+      }
     : null;
-};
-
-export interface TaskLine {
-  channel: Channel;
-  sign: Sign;
-  at: string;
-}
-
-const FIRST: Partial<Record<Sign, number>> = { needs: 0, failed: 1, working: 2 };
-
-const rank = (line: TaskLine) => FIRST[line.sign];
-
-const newest = (a: TaskLine, b: TaskLine) => Date.parse(b.at) - Date.parse(a.at);
-
-const lineOf = (channel: Channel): TaskLine => {
-  const at = channel.live?.at ?? channel.updatedAt;
-
-  return {
-    channel,
-    sign: signOf(channel),
-    at: Date.parse(channel.updatedAt) > Date.parse(at) ? channel.updatedAt : at,
-  };
-};
-
-export const tasksOf = (channels: Channel[]) => {
-  const lines = channels.flatMap((channel) =>
-    channel.kind === "channel" ? [lineOf(channel)] : [],
-  );
-
-  return {
-    now: lines
-      .filter((line) => rank(line) !== undefined)
-      .sort((a, b) => (rank(a) ?? 0) - (rank(b) ?? 0) || newest(a, b)),
-    earlier: lines.filter((line) => rank(line) === undefined).sort(newest),
-  };
-};
-
-export const previewOf = ({ channel: { live }, sign }: TaskLine) => {
-  const doing = sign === "working" ? live?.doing : undefined;
-
-  return doing === undefined || doing === "" ? (live?.line ?? "") : doing;
-};
-
-export const shareOf = ({ channel: { live }, sign }: TaskLine) => {
-  if (live?.progress && live.progress.total > 0) {
-    return live.progress.done / live.progress.total;
-  }
-
-  return sign === "idle" ? 1 : 0;
-};

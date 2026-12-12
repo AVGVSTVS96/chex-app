@@ -1,15 +1,18 @@
-import type { Channel, ChannelId } from "./channels";
+import type { Channel } from "./channels";
 import { said } from "./chat";
-import type { Sending } from "./chat";
+import type { Sent } from "./chat";
 import type { Chat, ChatTurn } from "./tasks";
 import { asksIn } from "./thread";
 import type { Asked } from "./thread";
+import { WorkId } from "./work";
 
-export type Posted = Sending<ChannelId>;
+export type Posted = Sent;
+
+export type PointerTarget = Channel | { id: WorkId; name: string };
 
 export type Line =
   | { kind: "stamp"; key: string; at: string }
-  | { kind: "chex"; key: string; turn: ChatTurn; text: string; linked: Channel[] }
+  | { kind: "chex"; key: string; turn: ChatTurn; text: string; linked: PointerTarget[] }
   | ({ kind: "ask"; key: string } & Asked)
   | {
       kind: "mine";
@@ -22,17 +25,31 @@ export type Line =
     };
 
 // oxlint-disable-next-line prefer-named-capture-group -- Babel's wrapper for named groups on Hermes loses them in matchAll, so a link's thread was never found
-const LINK = /\[([^\]]*)\]\(chex:\/\/channel\/(ch_[^\s)]+)\)/gu;
+const LINK = /\[([^\]]*)\]\(chex:\/\/(?:channel\/(ch_[^\s)]+)|task\/(tk_[^\s)]+))\)/gu;
 
-export const pointersIn = (text: string, channels: Channel[]) => {
-  const ids = [...new Set([...text.matchAll(LINK)].flatMap((link) => link[2] ?? []))];
+export const pointersIn = (text: string, channels: Channel[], task?: ChatTurn["task"]) => {
+  const links = new Map<string, PointerTarget>();
 
-  return {
-    text: text.replaceAll(LINK, "$1"),
-    linked: ids.flatMap(
-      (id) => channels.find((channel) => channel.id === id && channel.kind === "channel") ?? [],
-    ),
-  };
+  for (const [, label, id, work] of text.matchAll(LINK)) {
+    if (work === undefined) {
+      const channel = channels.find((one) => one.id === id && one.kind === "channel");
+
+      if (channel) {
+        links.set(channel.id, channel);
+      }
+    } else {
+      links.set(work, {
+        id: WorkId.parse(work),
+        name: label === "" || label === undefined ? "Task" : label,
+      });
+    }
+  }
+
+  if (task && !links.has(task.id)) {
+    links.set(task.id, { id: task.id, name: "View task" });
+  }
+
+  return { text: text.replaceAll(LINK, "$1"), linked: [...links.values()] };
 };
 
 const mine = (turn: ChatTurn, key: string): Line => {
@@ -72,7 +89,7 @@ export const linesOf = (chat: Chat | undefined, channels: Channel[], sending: Po
     if (turn.ask) {
       lines.push({ kind: "ask", key, ...asked(turn, turn.ask) });
     } else if (turn.from === "chex") {
-      lines.push({ kind: "chex", key, turn, ...pointersIn(turn.text, channels) });
+      lines.push({ kind: "chex", key, turn, ...pointersIn(turn.text, channels, turn.task) });
     } else {
       lines.push(mine(turn, key));
     }

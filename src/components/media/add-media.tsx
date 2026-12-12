@@ -15,7 +15,7 @@ import { Alert } from "react-native";
 import { SafeAreaProvider } from "react-native-safe-area-context";
 
 import { Camera } from "@/components/media/camera";
-import { Showing } from "@/components/tasks/pages";
+import { Showing } from "@/hooks/use-field";
 import { CLIP_SECONDS } from "@/live/media";
 import type { Picked } from "@/live/media";
 import { bevel } from "@/theme";

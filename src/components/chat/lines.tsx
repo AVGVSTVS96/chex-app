@@ -3,6 +3,7 @@ import { Text as Words } from "@expo/ui/swift-ui";
 import {
   background,
   clipShape,
+  containerRelativeFrame,
   frame,
   onTapGesture,
   padding,
@@ -16,9 +17,8 @@ import { Album } from "@/components/media/thumb";
 import { AskCard } from "@/components/thread/ask-card";
 import { Swiped, askKey } from "@/components/thread/messages";
 import { Quoted } from "@/components/thread/quote";
-import type { Channel, ChannelId } from "@/live/channels";
 import { sentNote } from "@/live/general";
-import type { Line, Posted } from "@/live/general";
+import type { Line, Posted, PointerTarget } from "@/live/general";
 import type { ReplyTarget } from "@/live/tasks";
 import { stampOf } from "@/live/thread";
 import { theme } from "@/theme";
@@ -36,7 +36,6 @@ const inBubble = padding({
 
 export const Lines = ({
   lines,
-  width,
   beside,
   onOpen,
   onAnswer,
@@ -45,9 +44,8 @@ export const Lines = ({
   onRetry,
 }: {
   lines: Line[];
-  width: number;
-  beside: ChannelId | null;
-  onOpen: (channel: Channel) => void;
+  beside: PointerTarget["id"] | null;
+  onOpen: (id: PointerTarget["id"]) => void;
   onAnswer: (ask: string, choices: string[]) => void;
   onReply: (quote: ReplyTarget) => void;
   onDismiss: (ask: string) => void;
@@ -95,17 +93,17 @@ export const Lines = ({
       if (line.kind === "chex") {
         return (
           <Swiped key={line.key} turn={line.turn} gutter={0} onReply={onReply}>
-            <Chex line={line} width={width} beside={beside} onOpen={onOpen} />
+            <Chex line={line} beside={beside} onOpen={onOpen} />
           </Swiped>
         );
       }
 
       return line.turn ? (
         <Swiped key={line.key} turn={line.turn} gutter={0} onReply={onReply}>
-          <Mine line={line} width={width} onRetry={onRetry} />
+          <Mine line={line} onRetry={onRetry} />
         </Swiped>
       ) : (
-        <Mine key={line.key} line={line} width={width} onRetry={onRetry} />
+        <Mine key={line.key} line={line} onRetry={onRetry} />
       );
     })}
   </>
@@ -113,24 +111,22 @@ export const Lines = ({
 
 const Chex = ({
   line: { turn, text, linked },
-  width,
   beside,
   onOpen,
 }: {
   line: Extract<Line, { kind: "chex" }>;
-  width: number;
-  beside: ChannelId | null;
-  onOpen: (channel: Channel) => void;
+  beside: PointerTarget["id"] | null;
+  onOpen: (id: PointerTarget["id"]) => void;
 }) => {
   const [one] = linked;
-  const most = Math.min(width - metrics.chat.gutter - bubble.chex.free, bubble.chex.most);
 
   return (
     <Column
       alignment="start"
       spacing={0}
       modifiers={[
-        frame({ maxWidth: most, alignment: "leading" }),
+        frame({ maxWidth: bubble.chex.most, alignment: "leading" }),
+        padding({ trailing: bubble.chex.free - metrics.chat.gutter }),
         frame({ maxWidth: Infinity, alignment: "leading" }),
       ]}
     >
@@ -167,14 +163,11 @@ const Chex = ({
 
 const Mine = ({
   line: { turn, text, under: said, forwarded, sent },
-  width,
   onRetry,
 }: {
   line: Extract<Line, { kind: "mine" }>;
-  width: number;
   onRetry: (sent: Posted) => void;
 }) => {
-  const most = Math.min(width * bubble.mine.share, bubble.mine.most);
   const note = sent ? sentNote(sent) : said;
   const quote = turn?.replyTo ?? sent?.replyTo;
 
@@ -183,7 +176,14 @@ const Mine = ({
       alignment="end"
       spacing={under.gap}
       modifiers={[
-        frame({ maxWidth: most, alignment: "trailing" }),
+        frame({ maxWidth: bubble.mine.most, alignment: "trailing" }),
+        containerRelativeFrame({
+          axes: "horizontal",
+          count: 100,
+          span: Math.round(bubble.mine.share * 100),
+          spacing: 0,
+          alignment: "trailing",
+        }),
         frame({ maxWidth: Infinity, alignment: "trailing" }),
       ]}
     >

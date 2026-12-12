@@ -4,6 +4,7 @@ import test from "node:test";
 import { Channel } from "../src/live/channels";
 import type { ChannelLive } from "../src/live/channels";
 import { linesOf, pointersIn } from "../src/live/general";
+import { WorkId } from "../src/live/tasks";
 import type { Chat } from "../src/live/tasks";
 
 const channel = (id: string, name: string, more: Partial<Channel> = {}) =>
@@ -172,5 +173,20 @@ test("a question is a card with what's on its way to it, and its picked answer i
       count: { index: 1, total: 1 },
       sent: answer,
     },
+  ]);
+});
+
+test("a mirrored task and its link give one target, alongside ordinary channels", () => {
+  const task = { id: WorkId.parse("tk_release"), kind: "ready" as const };
+  assert.deepEqual(
+    pointersIn(
+      "[Ship](chex://task/tk_release) after [Backup](chex://channel/ch_backup)",
+      channels,
+      task,
+    ),
+    { text: "Ship after Backup", linked: [{ id: task.id, name: "Ship" }, backup] },
+  );
+  assert.deepEqual(pointersIn("Ready", channels, task).linked, [
+    { id: task.id, name: "View task" },
   ]);
 });

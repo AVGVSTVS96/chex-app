@@ -1,66 +1,79 @@
-import { ZStack } from "@expo/ui/swift-ui";
-import { frame } from "@expo/ui/swift-ui/modifiers";
-import { useIsFocused, useLocalSearchParams } from "expo-router";
-import { useState } from "react";
-import { useSafeAreaInsets } from "react-native-safe-area-context";
+import { useIsFocused, useLocalSearchParams, useNavigation } from "expo-router";
+import type { NavigationProp } from "expo-router/react-navigation";
+import { useEffect, useState } from "react";
 
-import { move, shapeOf, startAt, usePages } from "@/components/tasks/pages";
-import type { Move, Room, Stack } from "@/components/tasks/pages";
-import { SessionTasks } from "@/components/tasks/sessions";
-import { TaskId } from "@/live/tasks";
-import { useDockFoot } from "@/screens/shell";
-import { TabPage } from "@/screens/tab-page";
-import { theme } from "@/theme";
-import { Host } from "@/ui/host";
+import { TaskList } from "@/components/tasks/task-list";
+import { useTaskList, useTasks } from "@/hooks/use-tasks";
+import type { TaskTarget } from "@/live/task-selection";
+import { taskFor, taskTarget } from "@/live/task-selection";
+import { AdaptivePages } from "@/screens/tab-page";
+
+type Params = Partial<Record<"task" | "agent", string | undefined>>;
 
 const Tasks = () => {
-  const { task, agent } = useLocalSearchParams<{ task?: string; agent?: string }>();
-  const [opened, setOpened] = useState({ task, agent });
-  const at = { task: task === undefined ? undefined : TaskId.parse(task), agent };
-  const [stack, setStack] = useState(() => startAt(at));
-
-  if (opened.task !== task || opened.agent !== agent) {
-    setOpened({ task, agent });
-    setStack(startAt(at));
-  }
-
-  const { left, right } = useSafeAreaInsets();
-
-  return (
-    <TabPage color={theme.sheet} edges={["top", "left", "right"]}>
-      <Placed
-        room={{ foot: 0, paged: true, meet: (right - left) / 2 }}
-        stack={stack}
-        onMove={(step) => {
-          setStack((now) => move(now, step));
-        }}
-      />
-    </TabPage>
-  );
-};
-
-const Placed = ({
-  room,
-  stack,
-  onMove,
-}: {
-  room: Room;
-  stack: Stack;
-  onMove: (step: Move) => void;
-}) => {
-  const placed = { ...room, foot: useDockFoot() };
-  const pages = usePages({ stack, onMove, shape: shapeOf(placed) });
   const open = useIsFocused();
 
+  const { task: requested, agent: caller } = useLocalSearchParams<Params>();
+  const navigation = useNavigation<NavigationProp<{ tasks: Params }>>();
+  const [target, setTarget] = useState<TaskTarget>(() => taskTarget(requested, caller));
+
+  useEffect(() => {
+    if (open && (requested !== undefined || caller !== undefined)) {
+      setTarget(taskTarget(requested, caller));
+    }
+  }, [open, requested, caller]);
+
+  // WHY: keep the link through mounting, then clear it on this tab so the same URL opens again after Back.
+  const select = (next: TaskTarget) => {
+    setTarget(next);
+
+    if (requested !== undefined || caller !== undefined) {
+      navigation.setParams({ task: undefined, agent: undefined });
+    }
+  };
+
+  const list = useTaskList(open);
+  const lookup = target?.kind === "agent";
+  const legacy = useTasks(open && lookup);
+  const listed = taskFor(list.items, target, legacy.tasks, list.channels);
+
   return (
-    <Host seedColor={theme.tint} avoids="keyboard" testID="tasks-page" style={{ flex: 1 }}>
-      <ZStack
-        alignment="top"
-        modifiers={[frame({ maxWidth: Infinity, maxHeight: Infinity, alignment: "top" })]}
-      >
-        <SessionTasks open={open} pages={pages} room={placed} />
-      </ZStack>
-    </Host>
+    <AdaptivePages
+      tab="tasks"
+      detail={
+        target
+          ? {
+              id: target.id,
+              back: {
+                to: "Tasks",
+                onPress: () => {
+                  select(null);
+                },
+              },
+              listed,
+              offline: list.offline || (lookup && legacy.offline),
+              loaded: list.current && (!lookup || legacy.current),
+            }
+          : null
+      }
+    >
+      {({ paired, foot }) => (
+        <TaskList
+          items={list.items}
+          failed={list.offline && !list.items}
+          selected={paired && listed ? listed.id : null}
+          alone={paired && target === null}
+          foot={foot}
+          onOpen={(selected) => {
+            select({ kind: "task", id: selected.id });
+          }}
+          onStart={async (prompt, key) => {
+            const made = await list.start(prompt, key);
+            select({ kind: "task", id: made.id });
+          }}
+        />
+      )}
+    </AdaptivePages>
   );
 };
 

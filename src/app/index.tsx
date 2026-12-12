@@ -66,7 +66,11 @@ const useLink = () => {
 
   useEffect(() => {
     const heard = Linking.addEventListener("url", ({ url }) => {
-      setLink({ open: openingOf(Linking.parse(url).queryParams ?? {}) });
+      const { scheme, hostname, path, queryParams } = Linking.parse(url);
+
+      if (scheme === "chexapp" && hostname === null && (path ?? "") === "") {
+        setLink({ open: openingOf(queryParams ?? {}) });
+      }
     });
 
     return () => {

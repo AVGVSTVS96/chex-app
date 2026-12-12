@@ -45,6 +45,15 @@ export const arrange = ({ size, insets, fold }: Room, column: boolean): Arrangem
   };
 };
 
+// WHY: reserve the 40/60 split for an uninterrupted surface. On the Duo, the fold separates the persona and controls.
+export const settingsSplit = ({ size, fold, insets }: Room, top: number) => {
+  if (fold) {
+    return "x" in fold ? fold.x : undefined;
+  }
+
+  return size.width > size.height - top - insets.bottom ? size.width * 0.4 : undefined;
+};
+
 export interface Stage {
   orb: { x: number; y: number };
   controls: number;

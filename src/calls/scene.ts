@@ -1,52 +1,37 @@
-import type { CallId } from "@/live/calls";
-
-export type Viewing = CallId | "live" | null;
-
-export interface Scene {
-  history: boolean;
-  settings: boolean;
-  viewing: Viewing;
-}
-
-export type Action =
-  | { to: "history"; open: boolean }
-  | { to: "settings"; open: boolean }
-  | { to: "view"; call: Viewing }
-  | { to: "pick"; call: Viewing }
-  | { to: "open"; open: Opening };
+import type { CallId, CallSummary } from "@/live/calls";
 
 export type Opening = "settings" | "calls" | undefined;
 
-export const start = (open: Opening): Scene => ({
-  history: open === "calls",
-  settings: open === "settings",
-  viewing: null,
-});
+export type Panel = Opening | "voice";
 
-export const step = (now: Scene, action: Action): Scene => {
-  switch (action.to) {
-    case "history": {
-      return { ...now, history: action.open, settings: action.open ? false : now.settings };
-    }
+export type Viewing = CallId | "live" | null;
 
-    case "settings": {
-      return { ...now, settings: action.open, history: action.open ? false : now.history };
-    }
+// WHY: a call can disappear from history. A fallback beside the stage must never take its place when the phone folds.
+export const sceneOf = (
+  panel: Panel,
+  viewing: Viewing,
+  {
+    both,
+    on,
+    live,
+    past,
+  }: { both: boolean; on: boolean; live: CallId | undefined; past: CallSummary[] | undefined },
+) => {
+  const current = on ? "live" : undefined;
 
-    case "view": {
-      return { ...now, viewing: action.call };
-    }
+  const selected =
+    viewing === "live" || viewing === live ? current : past?.find((call) => call.id === viewing);
 
-    case "pick": {
-      return { ...now, history: false, viewing: action.call };
-    }
+  const fallback = current ?? past?.[0];
+  const shown = selected ?? (both ? fallback : undefined);
+  const covered = !both && shown !== undefined;
+  const back = panel ?? (covered ? "transcript" : undefined);
 
-    case "open": {
-      return { ...start(action.open), viewing: now.viewing };
-    }
-
-    default: {
-      return now;
-    }
-  }
+  return {
+    shown,
+    covered,
+    back,
+    viewing: selected === "live" ? selected : (selected?.id ?? null),
+    highlighted: shown === "live" ? shown : (shown?.id ?? current),
+  } as const;
 };

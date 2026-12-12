@@ -17,9 +17,9 @@ import { StyleSheet, View } from "react-native";
 import { OrbBall } from "@/components/chat/orb";
 import { flagOf, Signed } from "@/components/chat/pointer";
 import { useChannels } from "@/hooks/use-channels";
-import { closeSidebar, selectChannel, useSidebar } from "@/hooks/use-sidebar";
-import { generalOf, sidebarChannelsOf } from "@/live/channels";
+import { selectChannel, useSidebar } from "@/hooks/use-sidebar";
 import type { Channel } from "@/live/channels";
+import { selectionOf } from "@/live/sidebar";
 import { motion } from "@/motion";
 import type { SidebarPlace } from "@/screens/sidebar-place";
 import { hairline, theme } from "@/theme";
@@ -34,14 +34,12 @@ const WIDE = frame({ maxWidth: Infinity, alignment: "leading" });
 
 const pick = (channel: Channel | undefined) => () => {
   selectChannel(channel === undefined || channel.kind === "general" ? null : channel.id);
-  closeSidebar();
 };
 
 export const ChannelSidebar = ({ place, open }: { place: SidebarPlace; open: boolean }) => {
-  const { channels } = useChannels(open, true);
+  const { channels } = useChannels(open);
   const { selected } = useSidebar();
-  const listed = sidebarChannelsOf(channels ?? []);
-  const general = generalOf(listed);
+  const { general, named, channel: active } = selectionOf(channels ?? [], selected);
 
   return (
     <View
@@ -81,22 +79,20 @@ export const ChannelSidebar = ({ place, open }: { place: SidebarPlace; open: boo
               {/* WHY: General leads even before the list has loaded, so the sidebar never opens blank. */}
               <ChannelRow
                 id={general?.id ?? "general"}
-                selected={selected === null || selected === general?.id}
+                selected={active === general}
                 onPress={pick(general)}
               >
                 <Icon name="square.3.layers.3d" size={row.icon} color={theme.accent} />
                 <Words name="General" about="All chat context across every channel" />
               </ChannelRow>
-              {listed.map((channel) =>
-                channel.kind === "general" ? null : (
-                  <Branched
-                    key={channel.id}
-                    channel={channel}
-                    selected={selected === channel.id}
-                    onPress={pick(channel)}
-                  />
-                ),
-              )}
+              {named.map((channel) => (
+                <Branched
+                  key={channel.id}
+                  channel={channel}
+                  selected={active === channel}
+                  onPress={pick(channel)}
+                />
+              ))}
             </Column>
           </ScrollView>
         </Column>
@@ -164,7 +160,7 @@ const Branched = ({
       </RNHostView>
       <Row alignment="center" spacing={row.gap} modifiers={[WIDE]}>
         <Icon name="number" size={row.icon} color={theme.secondary} />
-        <Words name={channel.name} about={channel.status ?? undefined} />
+        <Words name={channel.name} about={channel.workspace ?? channel.status ?? undefined} />
         {sign ? <Signed sign={sign} /> : null}
       </Row>
     </ChannelRow>

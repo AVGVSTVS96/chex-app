@@ -1,36 +1,19 @@
+import type { ChannelId } from "./channels";
 import type { Picked } from "./media";
-import type { Chat, ChatTurn, ReplyTarget, TaskId } from "./tasks";
+import type { ChatTurn, ReplyTarget, WorkId } from "./tasks";
 
-export interface Sending<Id = TaskId> {
-  id: Id;
+export interface Sent {
+  id: ChannelId | WorkId;
   key: string;
   text: string;
   media: Picked[];
-  total: number;
   settles?: { ask: string; choices: string[] | null };
   replyTo?: ReplyTarget;
   failed?: { why: string; again: boolean };
 }
 
-const echoed = <Id>(chat: Chat, sent: Omit<Sending<Id>, "id">) =>
-  chat.waiting.some(({ key }) => key.endsWith(`:${sent.key}`)) ||
-  chat.turns
-    .slice(Math.max(0, sent.total - (chat.total - chat.turns.length)))
-    .some(
-      (turn) =>
-        turn.from === "me" &&
-        turn.text === sent.text &&
-        (turn.media?.length ?? 0) === sent.media.length,
-    );
-
-export const arrived = <Id>(chat: Chat, sent: Omit<Sending<Id>, "id">) => {
-  const asked = chat.turns.find((turn) => turn.ask?.id === sent.settles?.ask)?.ask;
-
-  return asked ? asked.state !== "open" : echoed(chat, sent);
-};
-
 export const quoteOf = (turn: ChatTurn): ReplyTarget | undefined =>
-  turn.id === undefined
+  turn.id === undefined || turn.task !== undefined
     ? undefined
     : {
         id: turn.id,

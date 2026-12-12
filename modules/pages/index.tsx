@@ -1,52 +1,29 @@
 import type { CommonViewModifierProps } from "@expo/ui/swift-ui";
 import { createViewModifierEventListener } from "@expo/ui/swift-ui/modifiers";
 import { requireNativeView } from "expo";
-import type { ReactNode } from "react";
-import type { ColorValue } from "react-native";
+import type { ReactElement } from "react";
 
-export type Shape = "one" | "columns" | "panes";
-
-export interface Columns {
-  from: number;
-  share: number;
-  least: number;
-  most: number;
-}
-
-export type PagesProps = CommonViewModifierProps & {
-  pages: string[];
-  one: string[];
-  two: string[];
-  columns: string[];
-  page: number;
-  meet: number;
-  column: Columns;
-  behind: number;
-  edge: ColorValue;
-  bleed?: { leading: number; trailing: number };
-  onShape: (shape: Shape) => void;
-  children: ReactNode;
+type PagesProps = CommonViewModifierProps & {
+  detailPresented: boolean;
+  bleed: { leading: number; trailing: number };
+  onCapacityChange: (paired: boolean) => void;
+  children: [ReactElement, ReactElement];
 };
 
-type NativeProps = Omit<PagesProps, "onShape"> & {
-  onShape: (event: { nativeEvent: { shape: Shape } }) => void;
+type NativeProps = Omit<PagesProps, "onCapacityChange"> & {
+  onCapacityChange: (event: { nativeEvent: { paired: boolean } }) => void;
 };
 
 const Native =
   process.env.EXPO_OS === "ios" ? requireNativeView<NativeProps>("Pages", "PagesView") : null;
 
-export const PagesView = ({ modifiers, onShape, ...rest }: PagesProps) => {
-  if (!Native) {
-    return null;
-  }
-
-  return (
+export const PagesView = ({ modifiers, onCapacityChange, ...rest }: PagesProps) =>
+  Native && (
     <Native
       {...(modifiers && { modifiers, ...createViewModifierEventListener(modifiers) })}
       {...rest}
-      onShape={({ nativeEvent }) => {
-        onShape(nativeEvent.shape);
+      onCapacityChange={({ nativeEvent }) => {
+        onCapacityChange(nativeEvent.paired);
       }}
     />
   );
-};

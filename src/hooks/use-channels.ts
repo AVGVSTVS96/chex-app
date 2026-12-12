@@ -1,28 +1,112 @@
-import { useState } from "react";
+import { useCallback, useEffect, useSyncExternalStore } from "react";
 import * as z from "zod/mini";
 
 import { chex } from "@/chex";
-import { useKept } from "@/hooks/use-kept";
-import { useWatch } from "@/hooks/use-watch";
+import { restore, store } from "@/hooks/use-kept";
+import { useSends } from "@/hooks/use-sends";
+import { useActive } from "@/hooks/use-watch";
 import { Channel } from "@/live/channels";
+import type { ChannelId } from "@/live/channels";
+import { conversationKey, sharedRead } from "@/live/read";
+import type { SharedRead } from "@/live/read";
+import type { TaskItem } from "@/live/task-list";
+import { Chat } from "@/live/tasks";
+import { WorkList } from "@/live/work";
+import type { WorkId } from "@/live/work";
 
-const READS = {
-  active: { kept: "channels", ask: chex.channels.list },
-  archived: { kept: "channels-archived", ask: chex.channels.withArchived },
+const directory = sharedRead(
+  async (_id: string, after, signal) => await chex.channels.withArchived(after, signal),
+  {
+    load: async () => {
+      const saved = await restore("kept:channels-archived", z.array(Channel));
+
+      return saved && { version: 0, channels: saved };
+    },
+    save: (_, value) => {
+      store("kept:channels-archived", value.channels);
+    },
+  },
+);
+
+const work = sharedRead(async (_id: string, after, signal) => await chex.work.list(after, signal), {
+  load: async () => await restore("kept:work", WorkList),
+  save: (_, value) => {
+    store("kept:work", value);
+  },
+});
+
+const channels = sharedRead(chex.channels.get);
+const tasks = sharedRead(chex.work.get);
+
+const chats = sharedRead(chex.chat.read);
+const SavedChat = z.object({ key: z.string(), chat: Chat });
+
+const general = sharedRead(chex.chat.read, {
+  load: async (key) => {
+    const saved = await restore("kept:general-chat", SavedChat);
+
+    return saved?.key === key ? saved.chat : undefined;
+  },
+  save: (key, chat) => {
+    store("kept:general-chat", { key, chat });
+  },
+});
+
+const useRead = <K extends string, T extends { version: number }>(
+  read: SharedRead<K, T>,
+  id: K | null,
+  open: boolean,
+  key: string | null = id,
+) => {
+  const active = useActive();
+  const listen = useCallback((hear: () => void) => read.subscribe(key, hear), [read, key]);
+  const snapshot = useSyncExternalStore(listen, () => read.snapshot(key));
+
+  useEffect(() => {
+    if (active && open && id !== null && key !== null) {
+      return read.watch(key, id);
+    }
+  }, [active, open, read, key, id]);
+
+  return {
+    value: snapshot.value,
+    current: snapshot.state === "current" && active,
+    offline: snapshot.state === "offline",
+    missing: snapshot.state === "missing",
+  };
 };
 
-export const useChannels = (open: boolean, archived = false) => {
-  const { kept, ask } = READS[archived ? "archived" : "active"];
-  const [channels, keep] = useKept(kept, z.array(Channel));
-  const [version, setVersion] = useState<number>();
+export const useChannels = (open: boolean) => {
+  const { value, current, offline } = useRead(directory, "channels", open);
 
-  const watching = useWatch(open ? kept : null, ask, (list) => {
-    keep(list.channels);
-    setVersion(list.version);
-  });
-
-  return { channels, version, offline: watching === "offline" };
+  return { channels: value?.channels, current, offline };
 };
 
-export const startTask = async (prompt: string, key: string) =>
-  await chex.channels.create({ prompt, key });
+export const useWorkList = (open: boolean) => {
+  const { value, current, offline } = useRead(work, "tasks", open);
+
+  return { tasks: value?.tasks, current, offline };
+};
+
+export const useChannelDetail = (id: ChannelId | null, open = true) => {
+  const { value: detail, offline, missing } = useRead(channels, id, open);
+
+  return { detail, offline, missing };
+};
+
+export const useWorkDetail = (id: WorkId | null, open = true) => {
+  const { value: detail, offline, missing } = useRead(tasks, id, open);
+
+  return { detail, offline, missing };
+};
+
+export const useConversation = (item: TaskItem | undefined, open: boolean) => {
+  const active = item && !("sessionId" in item && item.sessionId === null) ? item : undefined;
+  const id = active?.id ?? null;
+  const key = active ? conversationKey(active) : null;
+  const source = active && "kind" in active && active.kind === "general" ? general : chats;
+  const { value: chat, offline } = useRead(source, id, open, key);
+  const sends = useSends(id, chat, key);
+
+  return { chat, offline, ...sends };
+};

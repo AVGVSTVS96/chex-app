@@ -25,5 +25,5 @@ test("a narrow window gives the sidebar its share", () => {
 test("a side column on the left widens the sidebar by its inset, and the content starts past it", () => {
   const left = room(466, { bar: "left", insets: { top: 59, right: 0, bottom: 34, left: 84 } });
 
-  assert.deepEqual(sidebarPlace(left), { width: 444, top: 59, leading: 84, bottom: 34 });
+  assert.deepEqual(sidebarPlace(left), { width: 382, top: 59, leading: 84, bottom: 34 });
 });

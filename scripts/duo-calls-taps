@@ -29,9 +29,15 @@ selected tasks-tab
 tap calls-tab
 tap voice-row
 shoot settings-voice
-tap back
+# A deep link to another tab leaves the visible Settings page intact.
+open chexapp:///chat
+settle
+selected chat-tab
+tap calls-tab
+settle
+tap Back to Settings
 wait 0.3
-tap back
+tap Back to Call
 shoot settings-closed
 still calls-button
 # On a call the cover shows one page: Transcript swaps the call for its words, with the call kept in

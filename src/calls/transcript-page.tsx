@@ -49,6 +49,7 @@ interface Bar {
 
 interface Props {
   area: Rect;
+  hidden: boolean;
   top: number;
   foot: number;
   words: Words;
@@ -64,6 +65,7 @@ interface Props {
 // WHY: a transcript is one call's words under its name: the live call's as they come, or a past call's. On the cover it takes the call's place, so a live call stays in reach in a bar where a composer would dock.
 export const TranscriptPage = ({
   area,
+  hidden,
   top,
   foot,
   words,
@@ -91,6 +93,8 @@ export const TranscriptPage = ({
   return (
     <Animated.View
       testID="call-transcript"
+      pointerEvents={hidden ? "none" : "auto"}
+      accessibilityElementsHidden={hidden}
       {...(!still && { entering: FadeIn.duration(motion.pageIn.duration) })}
       style={[styles.page, { left: area.x, top: area.y, width: area.width, height: area.height }]}
     >

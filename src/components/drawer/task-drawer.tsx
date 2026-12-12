@@ -24,13 +24,16 @@ import { scheduleOnRN } from "react-native-worklets";
 import { DrawerBody } from "@/components/drawer/body";
 import { Glyph } from "@/components/glyph";
 import { UNREACHED } from "@/components/tasks/parts";
-import { closeDrawer, openDrawer, useChannelDetail, useOpenDrawer } from "@/hooks/use-drawer";
+import { useChannelDetail, useWorkDetail } from "@/hooks/use-channels";
+import { closeDrawer, openDrawer, useOpenDrawer } from "@/hooks/use-drawer";
 import { openURL, useFailures } from "@/hooks/use-failures";
 import { useNow } from "@/hooks/use-now";
-import { ChannelId, signOf } from "@/live/channels";
-import type { Channel, Sign } from "@/live/channels";
+import { ChannelId } from "@/live/channels";
 import { standingLine } from "@/live/drawer";
 import { PLACES, placeOf } from "@/live/inbox";
+import { SIGN_TONE, taskTitle } from "@/live/task-list";
+import type { TaskItem } from "@/live/task-list";
+import { WorkId, isWorkId } from "@/live/work";
 import { motion } from "@/motion";
 import { drawerPlace } from "@/screens/drawer-place";
 import type { Room } from "@/screens/window";
@@ -38,18 +41,21 @@ import { circle, theme } from "@/theme";
 import { Host } from "@/ui/host";
 import { ScrollView } from "@/ui/scroll";
 import { material, metrics, radius, space, textOf, touch } from "@/ui/tokens";
-import type { Tone } from "@/ui/tokens";
 
 const { duration, curve, scrim, letGo, resist } = motion.sheet;
 const THROW = 0.15;
 const RESIST_OVER = 60;
 
-// WHY: the one way in. openDrawer(channel) raises it from anywhere, and a link that names ?drawer=<channel> opens the app with it up.
 export const TaskDrawer = ({ room }: { room: Room }) => {
   const { drawer } = useGlobalSearchParams<{ drawer?: string }>();
   useEffect(() => {
     if (drawer !== undefined && drawer !== "") {
-      openDrawer(ChannelId.parse(drawer));
+      const id = WorkId.safeParse(drawer).data ?? ChannelId.safeParse(drawer).data;
+
+      if (id) {
+        openDrawer(id);
+      }
+
       router.setParams({ drawer: undefined });
     }
   }, [drawer]);
@@ -63,7 +69,8 @@ export const TaskDrawer = ({ room }: { room: Room }) => {
 
   return shown === null ? null : (
     <Sheet
-      channel={shown}
+      key={shown}
+      id={shown}
       open={open !== null}
       room={room}
       onClosed={() => {
@@ -74,12 +81,12 @@ export const TaskDrawer = ({ room }: { room: Room }) => {
 };
 
 const Sheet = ({
-  channel,
+  id,
   open,
   room,
   onClosed,
 }: {
-  channel: ChannelId;
+  id: TaskItem["id"];
   open: boolean;
   room: Room;
   onClosed: () => void;
@@ -91,8 +98,14 @@ const Sheet = ({
   const dim = useSharedValue(0);
   const closed = useEffectEvent(onClosed);
   const scroll = useRef<ScrollViewInstance>(null);
-  const { detail, offline } = useChannelDetail(channel);
-  const now = useNow(open && detail?.channel.live?.state === "working");
+  const channel = useChannelDetail(isWorkId(id) ? null : id, open);
+  const work = useWorkDetail(isWorkId(id) ? id : null, open);
+  const { detail, offline, missing } = isWorkId(id) ? work : channel;
+  const item = work.detail?.task ?? channel.detail?.channel;
+
+  const now = useNow(
+    open && (work.detail?.live ?? channel.detail?.channel.live)?.state === "working",
+  );
 
   useEffect(() => {
     const glide = still
@@ -153,7 +166,7 @@ const Sheet = ({
             style={[styles.head, { paddingLeft: leading, paddingRight: trailing }]}
           >
             <View style={styles.grabber} />
-            {detail ? <Head channel={detail.channel} now={now} /> : <Bare />}
+            {item ? <Head item={item} now={now} /> : <Bare />}
           </View>
         </GestureDetector>
         <ScrollView
@@ -175,19 +188,12 @@ const Sheet = ({
               }}
             />
           ) : null}
+          {missing && <Text style={styles.status}>This thread is unavailable.</Text>}
           {!detail && offline ? <Text style={styles.status}>{UNREACHED}</Text> : null}
         </ScrollView>
       </Animated.View>
     </View>
   );
-};
-
-const SAYS: Record<Sign, { word: string; tone: Tone }> = {
-  needs: { word: "Needs input", tone: "needs" },
-  working: { word: "Working", tone: "progress" },
-  failed: { word: "Stopped", tone: "danger" },
-  idle: { word: "Idle", tone: "secondary" },
-  done: { word: "Done", tone: "secondary" },
 };
 
 const Close = () => (
@@ -210,12 +216,13 @@ const Bare = () => (
   </View>
 );
 
-const Head = ({ channel, now }: { channel: Channel; now: Date }) => {
+const Head = ({ item, now }: { item: TaskItem; now: Date }) => {
   const tries = useFailures();
   const [failed] = Object.values(tries.failed);
-  const { word, tone } = SAYS[signOf(channel)];
+  const { name, word, sign } = taskTitle(item);
+  const standing = "kind" in item ? standingLine(item, now) : [];
 
-  const links = channel.bindings.flatMap(({ platform, link }) =>
+  const links = ("kind" in item ? item.bindings : []).flatMap(({ platform, link }) =>
     link === null || link === "" ? [] : [{ platform, link }],
   );
 
@@ -223,7 +230,7 @@ const Head = ({ channel, now }: { channel: Channel; now: Date }) => {
     <>
       <View style={styles.titled}>
         <Text accessibilityRole="header" style={[styles.title, styles.name]}>
-          {channel.name}
+          {name}
         </Text>
         {links.length ? (
           <Host matchContents style={styles.more}>
@@ -262,10 +269,8 @@ const Head = ({ channel, now }: { channel: Channel; now: Date }) => {
       </View>
       {failed === undefined ? (
         <Text testID="drawer-status" style={styles.status}>
-          <Text style={{ color: theme[tone] }}>{word}</Text>
-          {standingLine(channel, now)
-            .map((part) => ` · ${part}`)
-            .join("")}
+          <Text style={{ color: theme[SIGN_TONE[sign]] }}>{word}</Text>
+          {standing.map((part) => ` · ${part}`).join("")}
         </Text>
       ) : (
         <Text style={[styles.status, styles.failed]}>{failed}</Text>

@@ -15,8 +15,13 @@ export interface Pose {
   occlusions?: Rect[] | undefined;
 }
 
+export interface Measurement extends Pose {
+  size: { width: number; height: number };
+  insets: { left: number; right: number; top: number; bottom: number };
+}
+
 export type PoseViewProps = ViewProps & {
-  onPoseChange: (event: { nativeEvent: Pose }) => void;
+  onPoseChange: (event: { nativeEvent: Measurement }) => void;
 };
 
 export const PoseView =

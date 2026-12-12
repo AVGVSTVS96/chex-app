@@ -1,0 +1,38 @@
+# ANSWERS=scripts/duo-projects.json scripts/duo tap HEAD scripts/duo-projects-taps
+launch chexapp:///chat
+tap chat-menu
+settle
+tap sidebar-channel-ch_garden
+settle
+frame chat-channel
+tap pointer-tk_seeds
+settle
+frame thread-header
+open-up: at-fold thread-messages
+shoot project
+tap thread-header
+settle
+frame drawer-head
+tap drawer-close
+settle
+absent task-drawer
+tap back
+settle
+absent thread-header
+frame chat-menu
+shoot returned
+tap chat-menu
+settle
+shoot reopened
+selected sidebar-channel-ch_garden
+tap sidebar-channel-ch_general
+settle
+absent chat-channel
+tap tasks-tab
+settle
+tap Order seeds, Ready
+settle
+frame thread-header
+frame Peas, dill
+open-up: at-fold thread-messages
+shoot task

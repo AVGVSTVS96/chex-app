@@ -17,9 +17,10 @@ import type { RefObject } from "react";
 
 import { AddMedia } from "@/components/media/add-media";
 import { Waiting } from "@/components/media/waiting";
-import { Typing } from "@/components/tasks/pages";
 import { Quoted } from "@/components/thread/quote";
 import { useDraft } from "@/hooks/use-draft";
+import { Showing } from "@/hooks/use-field";
+import type { DraftKey } from "@/live/drafts";
 import { MOST } from "@/live/media";
 import type { Picked } from "@/live/media";
 import type { ReplyTarget } from "@/live/tasks";
@@ -39,7 +40,7 @@ export const Composer = ({
   onSend,
 }: {
   input: RefObject<TextInputRef | null>;
-  draft: string;
+  draft: DraftKey;
   placeholder: string;
   idle?: Idle | undefined;
   foot: number;
@@ -47,27 +48,22 @@ export const Composer = ({
   onUnquote?: (() => void) | undefined;
   onSend: (text: string, media: Picked[]) => void;
 }) => {
-  const { first, keep } = useDraft(draft);
-  const [text, setText] = useState(first);
-  const [media, setMedia] = useState<Picked[]>([]);
+  const { text, media, value, keep, setMedia, clear } = useDraft(draft);
   const [typing, setTyping] = useState(false);
-  const typingHere = useContext(Typing);
+  const showing = useContext(Showing);
   const words = text.trim();
   const sends = !!words || media.length > 0;
   const replyingTo = quote?.id;
 
   useEffect(() => {
-    if (replyingTo !== undefined) {
+    if (showing && replyingTo !== undefined) {
       input.current?.focus();
     }
   }, [input, replyingTo]);
 
   const send = () => {
     onSend(words, media);
-    setMedia([]);
-    setText("");
-    keep("");
-    input.current?.clear();
+    clear();
   };
 
   return (
@@ -166,21 +162,16 @@ export const Composer = ({
         <TextInput
           ref={input}
           multiline
-          defaultValue={first}
+          value={value}
           placeholder={placeholder}
           placeholderTextColor={theme.secondary}
           cursorColor={theme.accent}
-          onChangeText={(now) => {
-            setText(now);
-            keep(now);
-          }}
+          onChangeText={keep}
           onFocus={() => {
             setTyping(true);
-            typingHere?.(true);
           }}
           onBlur={() => {
             setTyping(false);
-            typingHere?.(false);
           }}
           textStyle={labelOf("body")}
           testID="thread-input"

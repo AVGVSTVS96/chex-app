@@ -36,7 +36,7 @@ const ABOVE_PILL = 10;
 const GONE = { scale: 0.7, seconds: 0.4 };
 
 interface Shell {
-  column: boolean | undefined;
+  column: boolean;
   cover: boolean;
   dock: number | undefined;
   publish: (from: string, back: Back | undefined) => void;
@@ -48,7 +48,7 @@ const ShellBack = createContext<Shell | null>(null);
 export const Shell = ({ room, children }: { room: Room | undefined; children: ReactNode }) => {
   const [held, setHeld] = useState<{ from: string; back: Back }>();
   const pill = room && pillOf(room);
-  const column = room && !!pill;
+  const column = !!pill;
   const cover = !!pill && room.size.height > room.size.width;
   const dock = pill && metrics.dock[cover ? "cover" : "foot"];
 
@@ -71,6 +71,8 @@ export const Shell = ({ room, children }: { room: Room | undefined; children: Re
     </ShellBack>
   );
 };
+
+export const useColumn = () => use(ShellBack)?.column === true;
 
 export const useColumnBack = (back: Back | undefined): boolean => {
   const shell = use(ShellBack);
@@ -95,7 +97,7 @@ export const useColumnBack = (back: Back | undefined): boolean => {
     };
   }, [publish, column, focused, from, to]);
 
-  return !!shell && column !== false;
+  return column === true;
 };
 
 // WHY: with no column the tab bar lies along the page's foot, in its safe area, and the dock ends 8 above it.

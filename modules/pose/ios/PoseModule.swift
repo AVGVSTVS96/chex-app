@@ -24,8 +24,14 @@ final class PoseView: ExpoView {
     isUserInteractionEnabled = false
   }
 
+  override func safeAreaInsetsDidChange() {
+    super.safeAreaInsetsDidChange()
+    setNeedsLayout()
+  }
+
   override func layoutSubviews() {
     super.layoutSubviews()
+    guard !bounds.isEmpty else { return }
     let pose = NSDictionary(dictionary: current())
     guard pose != reported else { return }
     reported = pose
@@ -33,7 +39,12 @@ final class PoseView: ExpoView {
   }
 
   private func current() -> [String: Any] {
-    var pose: [String: Any] = ["regular": traitCollection.horizontalSizeClass == .regular]
+    let safe = safeAreaInsets
+    var pose: [String: Any] = [
+      "regular": traitCollection.horizontalSizeClass == .regular,
+      "size": ["width": bounds.width, "height": bounds.height],
+      "insets": ["left": safe.left, "right": safe.right, "top": safe.top, "bottom": safe.bottom],
+    ]
     guard #available(iOS 27.1, *) else { return pose }
     let rtl = traitCollection.layoutDirection == .rightToLeft
     switch traitCollection.verticalBarEdge {

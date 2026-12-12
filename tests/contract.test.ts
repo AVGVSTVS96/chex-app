@@ -16,7 +16,9 @@ import {
   timeline,
 } from "../src/live/calls";
 import { ChannelDetail, ChannelList } from "../src/live/channels";
+import { quoteOf } from "../src/live/chat";
 import { Chat, TaskCounts, TaskList, TaskOrPage } from "../src/live/tasks";
+import { WorkDetail, WorkList } from "../src/live/work";
 import { nth } from "./nth";
 
 const Answer = z.record(z.string(), z.json());
@@ -191,4 +193,20 @@ test("an ask answered on a call says what its answer reached, and the undo that 
     ["answered", "undone"],
   );
   assert.equal(timeline(record).filter((moment) => moment.kind === "mark").length, 0);
+});
+
+test("the project fixture opens a mirrored task without quoting its synthetic ID into the channel", () => {
+  const fixture = Answer.parse(
+    JSON.parse(readFileSync(new URL("../scripts/duo-projects.json", import.meta.url), "utf-8")),
+  );
+
+  const { channels } = ChannelList.parse(fixture["/channels?include=archived"]);
+  const { tasks } = WorkList.parse(fixture["/v2/tasks"]);
+  const { task } = WorkDetail.parse(fixture["/v2/tasks/tk_seeds"]);
+  const mirror = nth(Chat.parse(fixture["/channels/ch_garden/chat"]).turns, 0);
+  assert.equal(quoteOf(mirror), undefined);
+  assert.equal(mirror.task?.id, task.id);
+  assert.equal(task.channelId, nth(channels, 1).id);
+  assert.deepEqual(nth(tasks, 0), task);
+  Chat.parse(fixture["/v2/tasks/tk_seeds/chat"]);
 });

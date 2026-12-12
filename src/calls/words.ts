@@ -1,6 +1,6 @@
 import type { Call } from "@/call/call";
 import { callDetails, callLength, callTime, clock, ENDINGS, timeOfDay } from "@/live/calls";
-import type { CallId, CallSummary } from "@/live/calls";
+import type { CallSummary } from "@/live/calls";
 import type { TranscriptEntry } from "@/live/types";
 
 export interface Caption {
@@ -82,34 +82,4 @@ export const pastMeta = (call: CallSummary, now = new Date()) => {
     ending: ending?.short,
     bad: ending?.bad === true,
   };
-};
-
-export interface Shown {
-  kind: "live" | "past";
-  id: CallId | undefined;
-}
-
-// WHY: where the call and its words share the screen, the words' page is never empty: the live call's, the call picked from history, or before a call the newest one.
-export const shownOf = (
-  viewing: CallId | "live" | null,
-  {
-    both,
-    on,
-    live,
-    newest,
-  }: { both: boolean; on: boolean; live: CallId | undefined; newest: CallId | undefined },
-): Shown | undefined => {
-  if (viewing !== null && viewing !== "live" && viewing !== live) {
-    return { kind: "past", id: viewing };
-  }
-
-  if (on && (both || viewing !== null)) {
-    return { kind: "live", id: live };
-  }
-
-  if (!on && both && newest !== undefined) {
-    return { kind: "past", id: newest };
-  }
-
-  return undefined;
 };

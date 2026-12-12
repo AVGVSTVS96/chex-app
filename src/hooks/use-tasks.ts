@@ -2,51 +2,74 @@ import { useState } from "react";
 import * as z from "zod/mini";
 
 import { chex } from "@/chex";
+import { useChannels, useWorkList } from "@/hooks/use-channels";
+import { useFailures } from "@/hooks/use-failures";
 import { useKept } from "@/hooks/use-kept";
-import { useAnswer, useWatch } from "@/hooks/use-watch";
-import { Finished, TaskCounts, TaskRow } from "@/live/tasks";
-import type { TaskId } from "@/live/tasks";
+import { useWatch } from "@/hooks/use-watch";
+import { hasTasks, isTaskTopic } from "@/live/channels";
+import { taskTitle, workSign } from "@/live/task-list";
+import { TaskRow } from "@/live/tasks";
+import type { Work } from "@/live/work";
 
-interface Counts {
-  needs: number;
-  working: number;
-}
-
-export const useTaskCounts = (listed: Counts | undefined): Counts => {
-  const [counts, keep] = useKept("task-counts", TaskCounts);
-  useWatch("counts", chex.tasks.counts, keep);
-
-  if (listed) {
-    return listed;
-  }
-
-  return counts
-    ? { needs: counts.yours ?? counts.needs, working: counts.working }
-    : { needs: 0, working: 0 };
-};
-
-const NONE: Finished[] = [];
-
-export const useTasks = (open: boolean) => {
-  const [tasks, keep, heard] = useKept("tasks", z.array(TaskRow));
-  const [finished, keepFinished] = useKept("finished", z.array(Finished));
-  const [version, setVersion] = useState<number>();
-
-  const watching = useWatch(open ? "tasks" : null, chex.tasks.list, (list) => {
-    keep(list.tasks);
-    keepFinished(list.finished);
-    setVersion(list.version);
-  });
+export const useTaskList = (open: boolean) => {
+  const list = useChannels(open);
+  const separate = !!list.channels && hasTasks(list.channels);
+  const work = useWorkList(open && separate);
 
   return {
-    tasks,
-    finished: finished ?? NONE,
-    version,
-    heard,
-    offline: watching === "offline",
-    current: watching === "current",
+    channels: list.channels,
+    items: separate ? work.tasks : list.channels?.filter(isTaskTopic),
+    offline: separate ? work.offline : list.offline,
+    current: separate ? work.current : list.current,
+    start: chex.createTask,
   };
 };
 
-export const useTaskOrPage = (id: TaskId | null, version: number | undefined) =>
-  useAnswer(id, version, chex.tasks.get);
+export const useTaskCounts = () => {
+  const { items } = useTaskList(true);
+
+  return { needs: items?.filter((item) => taskTitle(item).sign === "needs").length ?? 0 };
+};
+
+// WHY: Calls from the original API link by agent, so a legacy session lookup can still be needed.
+export const useTasks = (open: boolean) => {
+  const [tasks, keep] = useKept("tasks", z.array(TaskRow));
+
+  const watching = useWatch(open ? "tasks" : null, chex.tasks.list, (list) => {
+    keep(list.tasks);
+  });
+
+  return { tasks, offline: watching === "offline", current: watching === "current" };
+};
+
+export const useUnstartedTask = (task: Work) => {
+  const [pending, setPending] = useState(false);
+  const { failed, attempt } = useFailures();
+
+  const act = async (send: () => Promise<Work>) => {
+    if (pending) {
+      return;
+    }
+
+    setPending(true);
+    await attempt(task.id, "Task not updated", async () => {
+      await send();
+    });
+    setPending(false);
+  };
+
+  return {
+    pending,
+    failed: failed[task.id],
+    start: async () => {
+      await act(async () =>
+        workSign(task) === "done"
+          ? await chex.work.setDone(task.id, false)
+          : await chex.work.start(task.id),
+      );
+    },
+    dismiss: async () => {
+      await act(async () => await chex.work.dismissTask(task.id));
+    },
+  };
+};

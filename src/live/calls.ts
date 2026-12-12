@@ -51,7 +51,7 @@ const callFields = {
 export const CallSummary = z.object({
   ...callFields,
   seconds: z.number(),
-  tasks: z.number(),
+  tasks: z._default(z.number(), 0),
   preview: z.string(),
 });
 
@@ -112,7 +112,7 @@ export type CallMark = z.infer<typeof CallMark>;
 export const CallRecord = z.object({
   ...callFields,
   turns: z.array(CallTurn),
-  tasks: z.array(CallTask),
+  tasks: z._default(z.array(CallTask), []),
   moments: z.optional(z.array(CallMark)),
   version: z.optional(z.number()),
 });

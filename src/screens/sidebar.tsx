@@ -19,7 +19,7 @@ export const Sidebar = ({ room, children }: { room: Room | undefined; children: 
   return (
     <View style={styles.ground}>
       <SidebarView
-        open={open}
+        open={open && enabled && place !== undefined}
         enabled={enabled && place !== undefined}
         reach={place?.width ?? 0}
         corner={radius.screen}

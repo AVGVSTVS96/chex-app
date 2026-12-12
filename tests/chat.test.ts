@@ -1,9 +1,11 @@
 import assert from "node:assert/strict";
 import test from "node:test";
 
-import { arrived, newKey, quoteOf, said } from "../src/live/chat";
-import { MediaId } from "../src/live/media";
-import { TaskId } from "../src/live/tasks";
+import { ChannelId } from "../src/live/channels";
+import { newKey, quoteOf, said } from "../src/live/chat";
+import type { Sent } from "../src/live/chat";
+import { createOutbox } from "../src/live/outbox";
+import { WorkId } from "../src/live/tasks";
 import type { Chat } from "../src/live/tasks";
 
 const chat = (turns: Chat["turns"], waiting: Chat["waiting"] = [], total = turns.length): Chat => ({
@@ -14,65 +16,6 @@ const chat = (turns: Chat["turns"], waiting: Chat["waiting"] = [], total = turns
   waiting,
 });
 
-test("what you sent shows until chex has it waiting under its key, or said after you sent it", () => {
-  const sent = { id: TaskId.parse("t"), key: "app-abc12345", text: "ship it", media: [], total: 2 };
-
-  const before = [
-    { from: "me" as const, text: "ship it" },
-    { from: "chex" as const, text: "Shipped." },
-  ];
-
-  assert.equal(arrived(chat(before), sent), false);
-  assert.equal(
-    arrived(chat(before, [{ key: "telegram:app-abc12345", text: "ship it", at: "" }]), sent),
-    true,
-  );
-  assert.equal(arrived(chat([...before, { from: "me", text: "ship it" }]), sent), true);
-});
-
-test("a chat cut to its latest turns still finds what you said after you sent it", () => {
-  const sent = {
-    id: TaskId.parse("t"),
-    key: "app-abc12345",
-    text: "and the docs",
-    media: [],
-    total: 150,
-  };
-
-  const latest = Array.from({ length: 100 }, (_, i) => ({ from: "chex" as const, text: `${i}` }));
-  assert.equal(arrived(chat(latest, [], 150), sent), false);
-  assert.equal(
-    arrived(chat([...latest.slice(1), { from: "me", text: "and the docs" }], [], 151), sent),
-    true,
-  );
-});
-
-test("a photo sent with no words arrives as your turn holding that many photos", () => {
-  const photo = { uri: "file:///shot.jpg", kind: "photo" as const, type: "image/jpeg" };
-  const sent = { id: TaskId.parse("t"), key: "app-abc12345", text: "", media: [photo], total: 1 };
-  const shared = { id: MediaId.parse("m1"), kind: "photo" as const };
-  assert.equal(
-    arrived(
-      chat([
-        { from: "me", text: "" },
-        { from: "me", text: "" },
-      ]),
-      sent,
-    ),
-    false,
-  );
-  assert.equal(
-    arrived(
-      chat([
-        { from: "chex", text: "Hi" },
-        { from: "me", text: "", media: [shared] },
-      ]),
-      sent,
-    ),
-    true,
-  );
-});
-
 const asked = (state: "open" | "answered" | "dismissed") => ({
   id: "7",
   from: "chex" as const,
@@ -80,41 +23,131 @@ const asked = (state: "open" | "answered" | "dismissed") => ({
   ask: { id: "7", question: "Warm or cool?", options: ["Warm", "Cool"], multiple: false, state },
 });
 
-test("an answer or a dismissal shows until its ask is no longer open", () => {
-  const base = { id: TaskId.parse("t"), key: "app-abc12345", media: [], total: 1 };
-  const answer = { ...base, text: "Warm", settles: { ask: "7", choices: ["Warm"] } };
-  const dismissal = { ...base, text: "", settles: { ask: "7", choices: null } };
-  const waiting = [{ key: "app:app-abc12345", text: "Warm", at: "" }];
+const id = ChannelId.parse("ch_lamp");
+const other = ChannelId.parse("ch_trip");
+const message = { id, text: "ship it", media: [] };
+const failed = { why: "No connection", again: true };
 
-  assert.equal(arrived(chat([asked("open")], waiting), answer), false);
-  assert.equal(arrived(chat([asked("open"), { from: "me", text: "Warm" }]), answer), false);
-  assert.equal(arrived(chat([asked("answered")]), answer), true);
-  assert.equal(arrived(chat([asked("open"), { from: "me", text: "" }]), dismissal), false);
-  assert.equal(arrived(chat([asked("dismissed")]), dismissal), true);
+test("a write stays with its conversation through unmount and retires even when nobody is watching", async () => {
+  const post = Promise.withResolvers<Sent["failed"]>();
+  const outbox = createOutbox(async () => await post.promise);
+
+  const seen: number[] = [];
+
+  const leave = outbox.subscribe(() => {
+    seen.push(outbox.read(id).length);
+  });
+
+  const writing = outbox.send(id, message);
+  leave();
+  assert.equal(outbox.read(id).length, 1);
+  assert.deepEqual(outbox.read(other), []);
+  assert.deepEqual(outbox.read(null), []);
+
+  post.resolve(undefined);
+  await writing;
+  assert.deepEqual(seen, [1]);
+  assert.deepEqual(outbox.read(id), []);
+  outbox.reconcile(id, chat([{ from: "chex", text: "latest" }], [], 201));
+  assert.deepEqual(outbox.read(id), []);
 });
 
-test("an answer to a chex that lists no asks yet arrives as your turn, as before", () => {
-  const sent = {
-    id: TaskId.parse("t"),
-    key: "app-abc12345",
-    text: "Warm",
-    media: [],
-    total: 1,
-    settles: { ask: "ask_1", choices: ["Warm"] },
-  };
+test("only a matching receipt can clear an in-flight reply, even when text repeats", async () => {
+  const post = Promise.withResolvers<typeof failed>();
+  const outbox = createOutbox(async () => await post.promise);
+  const replyTo = { from: "chex" as const, id: "1", text: "Ready?" };
+  const writing = outbox.send(id, { ...message, replyTo });
+  const [sent] = outbox.read(id);
+  assert.ok(sent);
 
-  assert.equal(arrived(chat([{ from: "chex", text: "Warm or cool?" }]), sent), false);
-  assert.equal(
-    arrived(
-      chat([
-        { from: "chex", text: "Warm or cool?" },
-        { from: "me", text: "Warm" },
-      ]),
-      sent,
-    ),
-    true,
+  const echo = { from: "me" as const, text: message.text, replyTo };
+  const waiting = { key: `app:${sent.key}`, text: message.text, at: "" };
+  outbox.reconcile(id, chat([{ ...echo, replyTo: { ...replyTo, id: "2" } }, echo]));
+  outbox.reconcile(id, chat([], [{ ...waiting, key: `telegram:${sent.key}` }]));
+  outbox.reconcile(other, chat([], [waiting]));
+  assert.deepEqual(outbox.read(id), [sent]);
+
+  outbox.reconcile(id, chat([], [waiting]));
+  assert.deepEqual(outbox.read(id), []);
+  post.resolve(failed);
+  await writing;
+  outbox.reconcile(id, chat([{ from: "chex", text: "latest" }], [], 201));
+  assert.deepEqual(outbox.read(id), []);
+});
+
+test("a fresh session of the same task cannot see or retry an old send", async () => {
+  const outbox = createOutbox(async () => failed);
+  const work = WorkId.parse("tk_lamp");
+  const before = `${work}:hs_first`;
+  const after = `${work}:hs_fresh`;
+  await outbox.send(before, { ...message, id: work });
+  const [sent] = outbox.read(before);
+  assert.ok(sent);
+  await outbox.retry(after, sent);
+  assert.deepEqual(outbox.read(after), []);
+  assert.equal(outbox.read(before)[0], sent);
+});
+
+test("out-of-order completions settle only their own send", async () => {
+  const post = Promise.withResolvers<Sent["failed"]>();
+
+  const outbox = createOutbox(async (sent) =>
+    sent.text === message.text ? await post.promise : undefined,
   );
+
+  const first = outbox.send(id, message);
+  const [pending] = outbox.read(id);
+  await outbox.send(id, { ...message, text: "and the docs" });
+  assert.deepEqual(outbox.read(id), [pending]);
+  post.resolve(failed);
+  await first;
+  assert.deepEqual(outbox.read(id), [{ ...pending, failed }]);
 });
+
+test("a retry preserves the same key and payload, even after leaving a thread, and runs once", async () => {
+  const attempts: Sent[] = [];
+
+  const outbox = createOutbox(async (sent) => {
+    attempts.push(sent);
+
+    return attempts.length === 1 ? failed : undefined;
+  });
+
+  const photo = { uri: "file:///shot.jpg", kind: "photo" as const, type: "image/jpeg" };
+  await outbox.send(id, { id, text: "", media: [photo] });
+  const [sent] = outbox.read(id);
+  assert.ok(sent?.failed);
+  await Promise.all([outbox.retry(id, sent), outbox.retry(id, sent)]);
+  await outbox.retry(id, sent);
+  assert.equal(attempts.length, 2);
+  assert.deepEqual(attempts[0], attempts[1]);
+  assert.deepEqual(outbox.read(id), []);
+});
+
+for (const choices of [["Warm"], null]) {
+  const outcome = choices ? "answered" : "dismissed";
+
+  test(`an ask takes one action and retires when ${outcome}`, async () => {
+    const outbox = createOutbox(async () => failed);
+
+    await outbox.send(id, {
+      id,
+      text: choices?.join(", ") ?? "",
+      media: [],
+      settles: { ask: "7", choices },
+    });
+    await outbox.send(id, { ...message, settles: { ask: "7", choices: ["Cool"] } });
+    const [sent] = outbox.read(id);
+    assert.ok(sent);
+    assert.deepEqual(sent.settles?.choices, choices);
+    outbox.reconcile(id, chat([{ from: "chex", text: "latest" }], [], 201));
+    assert.deepEqual(outbox.read(id), [sent]);
+    outbox.reconcile(id, chat([asked("open"), { from: "me", text: sent.text }]));
+    assert.deepEqual(outbox.read(id), [sent]);
+    outbox.reconcile(id, chat([asked(outcome)]));
+    assert.deepEqual(outbox.read(id), []);
+  });
+}
 
 test("a turn is quoted on one line, an ask by its question, and only when chex gave it an id", () => {
   assert.deepEqual(quoteOf({ id: "in_1", from: "me", text: " two\n\n  lines " }), {
@@ -157,4 +190,23 @@ test("what you did in a thread reads as an event, and a voice message as your wo
     kind: "chex",
     text: "(aside) done",
   });
+});
+
+test("an accepted answer stays settled through a delayed poll and cannot be sent twice", async () => {
+  let writes = 0;
+
+  const outbox = createOutbox(async () => {
+    writes += 1;
+
+    return writes > 1 ? failed : undefined;
+  });
+
+  const answer = { ...message, settles: { ask: "7", choices: ["Warm"] } };
+  await outbox.send(id, answer);
+  outbox.reconcile(id, chat([asked("open")]));
+  await outbox.send(id, answer);
+  assert.equal(writes, 1);
+  assert.equal(outbox.read(id).length, 1);
+  outbox.reconcile(id, chat([asked("answered")]));
+  assert.deepEqual(outbox.read(id), []);
 });
