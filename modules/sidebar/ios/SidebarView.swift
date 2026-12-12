@@ -80,12 +80,15 @@ final class SidebarView: ExpoView, UIGestureRecognizerDelegate {
     return true
   }
 
-  // All linear in p, so one spring keeps them together.
+  // A drag eases the rows into place early, then only the foreground moves. A tap
+  // sets just the endpoints, so UIKit carries both layers on the same spring.
   private func draw(_ p: CGFloat) {
     let shown = min(1, max(0, p))
-    let parallax = UIAccessibility.isReduceMotionEnabled ? 0 : feel.parallax
+    let t = min(1, shown / feel.parallaxEnd)
+    let remaining = (1 - t) * (1 - t) * (1 + 2 * t)
+    let offset = UIAccessibility.isReduceMotionEnabled ? 0 : -reach * feel.parallax * remaining
     over.layer.sublayerTransform = CATransform3DMakeTranslation(p * reach, 0, 0)
-    under.transform = CGAffineTransform(translationX: -(1 - shown) * reach * parallax, y: 0)
+    under.transform = CGAffineTransform(translationX: offset, y: 0)
     scrim.alpha = shown
     shade.alpha = shown
     for shaped in [shade, surface] { shaped.layer.cornerRadius = corner * shown }
@@ -167,12 +170,26 @@ final class SidebarView: ExpoView, UIGestureRecognizerDelegate {
     case .began:
       // Caught where it's drawn, so a drag carries on from the middle of a spring.
       let drawn = (over.layer.presentation() ?? over.layer).sublayerTransform.m41
+      let sidebarX = under.layer.presentation()?.affineTransform().tx
       for view in [under, over, surface, scrim, shade] { view.layer.removeAllAnimations() }
       under.layer.mask = nil
       start()
       p = drawn / reach
       grabbed = p
       draw(p)
+      // An interrupted spring can be off the drag curve. Blend out only that difference.
+      if let sidebarX, !UIAccessibility.isReduceMotionEnabled {
+        let delta = sidebarX - under.transform.tx
+        if abs(delta) > 0.5 {
+          let correction = CABasicAnimation(keyPath: "transform.translation.x")
+          correction.isAdditive = true
+          correction.fromValue = delta
+          correction.toValue = 0
+          correction.duration = 0.12
+          correction.timingFunction = CAMediaTimingFunction(name: .easeOut)
+          under.layer.add(correction, forKey: "catch")
+        }
+      }
     case .changed:
       let dragged = grabbed + pan.translation(in: self).x / reach
       p = dragged > 1 ? 1 + (dragged - 1) * feel.resist : max(0, dragged)

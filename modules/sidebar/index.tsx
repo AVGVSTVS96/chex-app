@@ -11,6 +11,7 @@ interface Spring {
 export interface Feel {
   edge: number;
   parallax: number;
+  parallaxEnd: number;
   resist: number;
   open: Spring;
   close: Spring;
