@@ -1,0 +1,25 @@
+#!/usr/bin/env bash
+. "$(dirname "$0")/release.sh"
+link=$updates/install
+number=$(jq -er .version "$link/latest.json")
+runtime=$(jq -er .runtime "$link/latest.json")
+echo "Install link    $number   runtime $runtime"
+[ ! -d "$updates/.pending" ] || echo "Interrupted publication, pending retry"
+if [ -s "$home/published.json" ]; then
+  jq -r '"Last change     \(.action) \(.commit[:12]) \(.notes)"' "$home/published.json"
+fi
+if [ -s "$updates/ios/$runtime/manifest.json" ]; then
+  jq -r '"Published JS    \(.id)   \(.createdAt)"' "$updates/ios/$runtime/manifest.json"
+fi
+bundle=$(jq -er .expo.ios.bundleIdentifier "$(dirname "$0")/../app.json")
+hangar=${HANGAR_DIR:-$HOME/.local/share/hangar}
+if [ -s "$hangar/apps/$bundle/app.json" ]; then
+  jq -r '"Hangar          \(.build)   \(.published)"' "$hangar/apps/$bundle/app.json"
+fi
+for device in iphone ipad; do
+  if [ -s "$updates/$device.json" ]; then
+    jq -r --arg device "$device" '"\($device) last ran build \(.build)   \(.update)   \(.at)"' "$updates/$device.json"
+  else
+    echo "$device          no app report yet"
+  fi
+done

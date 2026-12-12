@@ -9,6 +9,7 @@ import { scheduler } from "node:timers/promises";
 
 import * as z from "zod";
 
+import { nativeBuild } from "../src/chex/native-build";
 import { publish, serve } from "../updates/store.mjs";
 import { nth } from "./nth";
 
@@ -226,4 +227,28 @@ test("an ask for the link's build waits until a newer one goes up", async (t) =>
   await put(8);
   assert.deepEqual(await asked, { version: 8 });
   assert.deepEqual(await ask(3), { version: 8 });
+});
+
+test("a renewed profile needs a native install even when the runtime is unchanged", () => {
+  const link = { version: 808, runtime: "same", install: "install" };
+  assert.deepEqual(nativeBuild(link, "same", "807"), link);
+  assert.deepEqual(nativeBuild(link, "different", "808"), link);
+  assert.equal(nativeBuild(link, "same", "808"), undefined);
+  assert.equal(nativeBuild(link, "same", null), undefined);
+  assert.equal(nativeBuild(undefined, "same", "807"), undefined);
+});
+
+test("the install watch reports the build and JS actually running, independently of publication", async (t) => {
+  const { dir, server, origin } = await store();
+  t.after(() => server.close());
+  const id = "3d62f581-5a8a-7dd4-4022-3ec2105230fc";
+  const watch = `${origin}/install/latest.json?device=iphone&build=807&update=${id}`;
+  const response = await fetch(watch);
+  assert.equal(response.status, 200);
+  const file = path.join(dir, "iphone.json");
+  const data = await readFile(file, "utf-8");
+  const report = z.object({ build: z.number(), update: z.string() }).parse(JSON.parse(data));
+  assert.deepEqual(report, { build: 807, update: id });
+  await fetch(watch.replace("iphone", "ipad").replace(id, "unknown"));
+  await assert.rejects(readFile(path.join(dir, "ipad.json")));
 });
