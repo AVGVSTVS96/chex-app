@@ -28,3 +28,4 @@ case $kind in
     ;;
   *) die "usage: scripts/rollback [js|native]" ;;
 esac
+check_delivery

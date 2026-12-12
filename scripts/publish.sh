@@ -103,3 +103,32 @@ publish_release() {
   mv "$stage" "$pending"
   finish_release
 }
+
+# Only the live release checkout backs the service. A rehearsal must never restart it.
+ensure_server() {
+  [ "$home" = "$HOME/.local/share/chex-app" ] || return 0
+  local key
+  key=$(git -C "$release" ls-tree HEAD -- updates package-lock.json | git hash-object --stdin)
+  if [ "$(cat "$home/server-version" 2>/dev/null)" != "$key" ] ||
+    ! systemctl --user is-active --quiet chex-app-updates; then
+    systemctl --user restart chex-app-updates
+    curl -fsS --retry 4 --retry-connrefused --max-time 5 http://127.0.0.1:8791/install/latest.json |
+      jq -e '.version >= 0' >/dev/null
+    echo "$key" > "$home/server-version"
+  fi
+}
+
+check_delivery() {
+  [ "$home" = "$HOME/.local/share/chex-app" ] || return 0
+  local url manifest asset
+  url=$(. "$release/.env.local" && echo "$CHEX_UPDATES_URL")
+  curl -fsS --max-time 15 "${url%/manifest}/install/latest.json" | cmp - "$link/latest.json"
+  manifest=$updates/ios/$runtime/manifest.json
+  if [ -s "$manifest" ]; then
+    curl -fsS --max-time 15 -H "expo-platform: ios" -H "expo-runtime-version: $runtime" \
+      -H "expo-current-update-id: release-check" "$url" | cmp - "$manifest"
+    asset=$(jq -er .launchAsset.url "$manifest")
+    curl -fsS --max-time 45 "$asset" | cmp - "$updates/assets/${asset##*/}"
+  fi
+  echo "verified the install link and available update through the app's URL"
+}

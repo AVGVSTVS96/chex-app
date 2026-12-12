@@ -9,6 +9,7 @@ refresh_release "$want"
 cd "$release"
 echo "checking $commit"
 npm run check
+ensure_server
 runtime=$(runtime_version)
 [[ $runtime =~ ^[a-f0-9]{40}$ ]] || die "invalid native fingerprint: $runtime"
 title=$(git log -1 --format=%s)
@@ -33,6 +34,7 @@ if [ "$native" = no ] && [ "$mode" = auto ] && [ -f "$home/published.json" ] &&
   [ -s "$updates/ios/$runtime/manifest.json" ] &&
   jq -e --arg inputs "$inputs" --argjson build "$number" --arg id "$(jq -er .id "$updates/ios/$runtime/manifest.json")" \
     '.inputs == $inputs and .build == $build and .update == $id' "$home/published.json" >/dev/null; then
+  check_delivery
   echo "build $number already has these app inputs"
   exit 0
 fi
@@ -55,3 +57,4 @@ if [ "$native" = yes ]; then
 fi
 [ "$(git ls-remote origin refs/heads/main | cut -f1)" = "$commit" ] || die "main moved during verification, skipping $commit"
 publish_release "$action"
+check_delivery
