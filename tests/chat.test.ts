@@ -140,6 +140,8 @@ for (const choices of [["Warm"], null]) {
     const [sent] = outbox.read(id);
     assert.ok(sent);
     assert.deepEqual(sent.settles?.choices, choices);
+    outbox.reconcile(id, chat([{ from: "chex", text: "latest" }], [], 201));
+    assert.deepEqual(outbox.read(id), [sent]);
     outbox.reconcile(id, chat([asked("open"), { from: "me", text: sent.text }]));
     assert.deepEqual(outbox.read(id), [sent]);
     outbox.reconcile(id, chat([asked(outcome)]));

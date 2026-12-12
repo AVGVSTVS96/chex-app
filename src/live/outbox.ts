@@ -84,7 +84,7 @@ export const createOutbox = (post: Post) => {
 
       const left = now.filter(({ key, settles }) =>
         settles
-          ? chat.turns.some(({ ask }) => ask?.id === settles.ask && ask.state === "open")
+          ? !chat.turns.some(({ ask }) => ask?.id === settles.ask && ask.state !== "open")
           : !chat.waiting.some((item) => item.key === `app:${key}`),
       );
 
