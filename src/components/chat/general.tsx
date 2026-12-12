@@ -10,14 +10,12 @@ import { use } from "react";
 
 import { Lines } from "@/components/chat/lines";
 import { Orb } from "@/components/chat/orb";
-import type { Idle } from "@/components/thread/composer";
+import type { Idle, Send } from "@/components/thread/composer";
 import { Conversation } from "@/components/thread/conversation";
 import { Showing } from "@/hooks/use-field";
 import { openSidebar } from "@/hooks/use-sidebar";
 import type { Channel } from "@/live/channels";
 import type { Line, Posted, PointerTarget } from "@/live/general";
-import type { Picked } from "@/live/media";
-import type { ReplyTarget } from "@/live/tasks";
 import { GlassButton, glass } from "@/ui/glass-button";
 import { Text } from "@/ui/text";
 import { metrics } from "@/ui/tokens";
@@ -42,7 +40,7 @@ export const General = ({
   beside: PointerTarget["id"] | null;
   call: Idle;
   onOpen: (id: PointerTarget["id"]) => void;
-  onSend: (text: string, media: Picked[], replyTo?: ReplyTarget) => void;
+  onSend: Send | undefined;
   onAnswer: (ask: string, choices: string[]) => void;
   onDismiss: (ask: string) => void;
   onRetry: (sent: Posted) => void;

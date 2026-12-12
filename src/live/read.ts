@@ -1,10 +1,27 @@
 import { RefusedError } from "../chex/client";
 import type { TaskItem } from "./task-list";
+import type { Chat } from "./tasks";
 import { follow } from "./watch";
 
 export const sessionOf = (item: TaskItem) => ("session" in item ? item.session : item.sessionId);
 
-export const conversationKey = (item: TaskItem) => JSON.stringify([item.id, sessionOf(item)]);
+export const conversationKey = (item: TaskItem, session = sessionOf(item)) =>
+  JSON.stringify([item.id, session]);
+
+export const previousKey = (item: TaskItem) => {
+  const before = "session" in item ? item.previousSessions?.[0] : undefined;
+
+  return before && before !== sessionOf(item) ? conversationKey(item, before) : null;
+};
+
+// WHY: A chat poll can observe a reset before the directory switches sessions.
+export const writeTarget = (item: TaskItem | undefined, chat: Chat | undefined) => {
+  const session = item && sessionOf(item);
+
+  return item && session && (chat?.session === undefined || chat.session === session)
+    ? { id: item.id, session }
+    : null;
+};
 
 interface Snapshot<T> {
   value?: T;

@@ -8,6 +8,23 @@ type Post = (sent: Sent) => Promise<Sent["failed"]>;
 
 const empty: Sent[] = [];
 
+// WHY: A failed answer from before /new belongs to the old question, even when its ID is reused.
+export const previousFailures = (sent: Sent[]) =>
+  sent.flatMap(({ id, session, key, text, media, failed, settles }): Sent[] =>
+    failed
+      ? [
+          {
+            id,
+            session,
+            key,
+            media,
+            text: settles?.choices === null ? "Dismiss question" : text,
+            failed: { why: failed.why, again: false },
+          },
+        ]
+      : [],
+  );
+
 // WHY: a send outlives the screen that started it. Only receipts and settled asks prove delivery, since different messages can have identical text.
 export const createOutbox = (post: Post) => {
   const pending = new Map<string, Sent[]>();

@@ -5,7 +5,7 @@ import { ChannelId } from "../src/live/channels";
 import { newKey, quoteOf, said } from "../src/live/chat";
 import type { Sent } from "../src/live/chat";
 import { linesOf } from "../src/live/general";
-import { createOutbox } from "../src/live/outbox";
+import { createOutbox, previousFailures } from "../src/live/outbox";
 import { SessionId, WorkId } from "../src/live/tasks";
 import type { Chat } from "../src/live/tasks";
 import { threadOf } from "../src/live/thread";
@@ -89,6 +89,30 @@ test("a fresh session of the same task cannot see or retry an old send", async (
   await outbox.retry(after, sent);
   assert.deepEqual(outbox.read(after), []);
   assert.equal(outbox.read(before)[0], sent);
+});
+
+test("a late failure after /new stays visible without settling or retrying a reused ask", async () => {
+  const post = Promise.withResolvers<typeof failed>();
+  const outbox = createOutbox(async () => await post.promise);
+
+  const sent = outbox.send("before", {
+    ...message,
+    text: "Warm",
+    settles: { ask: "7", choices: ["Warm"] },
+  });
+
+  assert.deepEqual(previousFailures(outbox.read("before")), []);
+  post.resolve(failed);
+  await sent;
+  const visible = previousFailures(outbox.read("before"));
+  const [question, failure] = linesOf(chat([asked("open")]), [], visible);
+  assert.ok(question?.kind === "ask");
+  assert.equal(question.sent, undefined);
+  assert.ok(failure?.kind === "mine" && failure.sent);
+  assert.equal(failure.text, "Warm");
+  assert.deepEqual(failure.sent.failed, { why: failed.why, again: false });
+  await outbox.retry("after", failure.sent);
+  assert.deepEqual(outbox.read("after"), []);
 });
 
 test("out-of-order completions settle only their own send", async () => {

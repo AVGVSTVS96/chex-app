@@ -29,6 +29,8 @@ import { gutters, labelOf, metrics, radius, space } from "@/ui/tokens";
 
 const { field, quote: strip } = metrics.thread;
 
+export type Send = (text: string, media: Picked[], replyTo?: ReplyTarget) => void;
+
 export const Composer = ({
   input,
   draft,
@@ -46,7 +48,7 @@ export const Composer = ({
   foot: number;
   quote?: ReplyTarget | undefined;
   onUnquote?: (() => void) | undefined;
-  onSend: (text: string, media: Picked[]) => void;
+  onSend: Send | undefined;
 }) => {
   const { text, media, value, keep, setMedia, clear } = useDraft(draft);
   const [typing, setTyping] = useState(false);
@@ -62,8 +64,10 @@ export const Composer = ({
   }, [input, replyingTo]);
 
   const send = () => {
-    onSend(words, media);
-    clear();
+    if (onSend) {
+      onSend(words, media, quote);
+      clear();
+    }
   };
 
   return (
@@ -182,8 +186,8 @@ export const Composer = ({
           ]}
         />
       </Column>
-      {sends ? <Act label="Send" testID="thread-send" onPress={send} /> : null}
-      {idle && !sends ? <Act {...idle} /> : null}
+      {onSend && sends ? <Act label="Send" testID="thread-send" onPress={send} /> : null}
+      {onSend && idle && !sends ? <Act {...idle} /> : null}
     </Row>
   );
 };

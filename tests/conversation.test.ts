@@ -5,7 +5,7 @@ import { setImmediate as settle } from "node:timers/promises";
 import { RefusedError } from "../src/chex/client";
 import { Channel } from "../src/live/channels";
 import { createDrafts, draftKey } from "../src/live/drafts";
-import { conversationKey, sharedRead } from "../src/live/read";
+import { conversationKey, previousKey, sharedRead, writeTarget } from "../src/live/read";
 import { selectionOf, step, threadId } from "../src/live/sidebar";
 
 const general = Channel.parse({
@@ -91,6 +91,47 @@ test("both composers share a draft, only text survives restart, and a fresh sess
   drafts.clear(thread.scope);
   assert.deepEqual(drafts.read(chat.scope), { text: "", media: [], reply: null });
   assert.deepEqual(saved, {});
+});
+
+test("/new pauses writes while the directory catches up and saves the draft without its old reply", () => {
+  const current = Channel.parse({
+    ...project,
+    session: "hs_next",
+    previousSessions: [project.session],
+  });
+
+  const chat = {
+    session: current.session,
+    version: 1,
+    total: 0,
+    sends: true,
+    turns: [],
+    waiting: [],
+  };
+
+  assert.equal(writeTarget(project, chat), null);
+  assert.deepEqual(writeTarget(current, chat), { id: project.id, session: current.session });
+  assert.equal(previousKey(current), conversationKey(project));
+
+  let saved: Record<string, string> | undefined;
+
+  const drafts = createDrafts({}, (texts) => {
+    saved = texts;
+  });
+
+  const media = [{ uri: "file:///rose.jpg", kind: "photo" as const, type: "image/jpeg" }];
+  drafts.change(conversationKey(project), {
+    text: "Try this one",
+    media,
+    reply: { id: "1", from: "chex", text: "Which flower?" },
+  });
+  drafts.adopt(draftKey(current));
+  assert.deepEqual(drafts.read(conversationKey(current)), {
+    text: "Try this one",
+    media,
+    reply: null,
+  });
+  assert.deepEqual(saved, { [conversationKey(current)]: "Try this one" });
 });
 
 test("a single poll serves two readers and stops when both are hidden, retaining the mounted view's snapshot", async () => {

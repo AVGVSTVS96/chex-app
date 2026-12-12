@@ -3,10 +3,9 @@ import { contentShape, frame, onTapGesture, padding, shapes } from "@expo/ui/swi
 import type { ReactNode } from "react";
 
 import { Composer } from "@/components/thread/composer";
-import type { Idle } from "@/components/thread/composer";
+import type { Idle, Send } from "@/components/thread/composer";
 import { draftKey, useReply } from "@/hooks/use-draft";
 import { useField } from "@/hooks/use-field";
-import type { Picked } from "@/live/media";
 import type { TaskItem } from "@/live/task-list";
 import type { ReplyTarget } from "@/live/tasks";
 import { gaps, mask, metrics } from "@/ui/tokens";
@@ -27,7 +26,7 @@ export const Conversation = ({
   foot: number;
   idle?: Idle | undefined;
   status?: ReactNode;
-  onSend: (text: string, media: Picked[], replyTo?: ReplyTarget) => void;
+  onSend: Send | undefined;
   children: (onReply: (quote: ReplyTarget) => void) => ReactNode;
 }) => {
   const field = useField();
@@ -75,9 +74,7 @@ export const Conversation = ({
             onUnquote={() => {
               setReplying(null);
             }}
-            onSend={(text, media) => {
-              onSend(text, media, replying ?? undefined);
-            }}
+            onSend={onSend}
           />
         </Column>
       </ConversationView>

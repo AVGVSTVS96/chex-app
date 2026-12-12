@@ -1,5 +1,5 @@
 import type { Picked } from "./media";
-import { conversationKey } from "./read";
+import { conversationKey, previousKey } from "./read";
 import type { TaskItem } from "./task-list";
 import type { ReplyTarget } from "./tasks";
 
@@ -10,7 +10,9 @@ export const draftKey = (item: TaskItem) => {
 
   return {
     scope: conversationKey(item),
-    previous: item.kind === "general" ? `channel:${item.id}` : `thread:${item.session}`,
+    previous:
+      previousKey(item) ??
+      (item.kind === "general" ? `channel:${item.id}` : `thread:${item.session}`),
   };
 };
 
@@ -65,9 +67,9 @@ export const createDrafts = (
     },
     adopt: ({ scope, previous }: DraftKey) => {
       if (previous !== null && drafts.has(previous)) {
-        const { text } = read(previous);
+        const { text, media } = read(previous);
         drafts.delete(previous);
-        change(scope, { text: read(scope).text || text });
+        change(scope, drafts.get(scope) ?? { text, media });
       }
     },
     subscribe: (listener: () => void) => {
