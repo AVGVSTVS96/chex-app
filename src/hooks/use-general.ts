@@ -1,22 +1,12 @@
-import { chex } from "@/chex";
-import { useChannels } from "@/hooks/use-channels";
-import { useKept } from "@/hooks/use-kept";
-import { useSends } from "@/hooks/use-sends";
-import { useWatch } from "@/hooks/use-watch";
-import { generalOf } from "@/live/channels";
-import { Chat } from "@/live/tasks";
+import { useChannels, useConversation } from "@/hooks/use-channels";
+import { useSidebar } from "@/hooks/use-sidebar";
+import { selectionOf } from "@/live/sidebar";
 
-export const useGeneral = (open: boolean) => {
-  const { channels, offline } = useChannels(open, true);
-  const general = channels && generalOf(channels);
-  const id = general?.id ?? null;
-  const [chat, keep] = useKept("general-chat", Chat);
-  useWatch(
-    open ? id : null,
-    async (after, signal, channel) => await chex.channels.chat(channel, after, signal),
-    keep,
-  );
-  const sends = useSends(id, chat);
+export const useChat = (open: boolean) => {
+  const { channels, offline } = useChannels(open);
+  const { selected } = useSidebar();
+  const { channel } = selectionOf(channels ?? [], selected);
+  const { offline: disconnected, ...conversation } = useConversation(channel, open);
 
-  return { channels, general, chat, offline, ...sends };
+  return { channels, channel, offline: offline || disconnected, ...conversation };
 };

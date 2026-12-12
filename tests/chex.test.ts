@@ -8,12 +8,13 @@ import { RefusedError, createClient } from "../src/chex/client";
 import { AgentActivity } from "../src/live/agents";
 import { AskId } from "../src/live/asks";
 import { CallId, CallList, CallRecord, timeline } from "../src/live/calls";
-import { ChannelId, generalOf } from "../src/live/channels";
+import { ChannelId, generalOf, hasTasks, sidebarChannelsOf } from "../src/live/channels";
 import { MediaId } from "../src/live/media";
 import { Talk } from "../src/live/talk";
 import { TaskId } from "../src/live/tasks";
 import { follow } from "../src/live/watch";
 import type { Following } from "../src/live/watch";
+import { WorkId } from "../src/live/work";
 import { nth } from "./nth";
 
 const chexUrl = "https://chex.example:8790";
@@ -378,7 +379,7 @@ test("chex's channels are read where the App API keeps them, and General is the 
     seen,
   ).channels.list(7);
 
-  await answering(chat, seen).channels.chat(general, 4);
+  await answering(chat, seen).chat.read(general, 4);
   assert.equal(generalOf(channels)?.session, "hs_1");
   assert.deepEqual(
     seen.map(({ url }) => url.slice(url.indexOf("/", 8))),
@@ -390,11 +391,11 @@ test("writing into a channel, stopping it and answering its question go to the c
   const seen: { url: string; init: RequestInit | undefined }[] = [];
   const chex = answering(null, seen);
   const channel = ChannelId.parse("ch_2");
-  await chex.channels.send(channel, "Ship it", "app-1");
-  await chex.channels.stop(channel);
-  await chex.channels.answer(channel, "app-2", "ask_1", ["Warm"]);
-  await chex.channels.send(channel, "Warm", "app-3", [], "7");
-  await chex.channels.dismiss(channel, "7");
+  await chex.chat.send(channel, "Ship it", "app-1");
+  await chex.chat.stop(channel);
+  await chex.chat.answer(channel, "app-2", "ask_1", ["Warm"]);
+  await chex.chat.send(channel, "Warm", "app-3", [], "7");
+  await chex.chat.dismiss(channel, "7");
   assert.deepEqual(
     seen.map(({ url, init }) =>
       `${init?.method} ${url.slice(url.indexOf("/", 8))} ${sentTextIfAny(init)}`.trim(),
@@ -427,7 +428,7 @@ test("a channel is made, renamed, closed and reopened where chex keeps it, and c
   };
 
   const chex = answering(made, seen);
-  const { id } = await chex.channels.create({ prompt: "Fix the porch lamp", key: "app-3" });
+  const { id } = await chex.channels.create({ name: "Porch lamp" });
   assert.equal(id, "ch_3");
   await chex.channels.rename(channel, "Porch");
   await chex.channels.reopen(channel);
@@ -438,7 +439,7 @@ test("a channel is made, renamed, closed and reopened where chex keeps it, and c
       `${init?.method ?? "GET"} ${url.slice(url.indexOf("/", 8))} ${sentTextIfAny(init)}`.trim(),
     ),
     [
-      'POST /channels {"prompt":"Fix the porch lamp","key":"app-3"}',
+      'POST /channels {"name":"Porch lamp"}',
       'POST /channels/ch_3/rename {"name":"Porch"}',
       "POST /channels/ch_3/reopen",
       "POST /channels/ch_3/close",
@@ -589,4 +590,166 @@ test("how chex talks is read from and saved to its settings, by what changed", a
     ),
     ["GET /settings", 'PUT /settings {"personality":"friend","words":""}'],
   );
+});
+
+const project = {
+  id: "ch_project",
+  name: "Garden",
+  session: "hs_project",
+  kind: "channel",
+  archived: false,
+  bindings: [],
+  updatedAt: "2026-12-11T06:30:00Z",
+};
+
+const task = {
+  id: "tk_trip",
+  subject: "Plan a trip",
+  channelId: "ch_project",
+  sessionId: "hs_trip",
+  workspace: null,
+  status: "open",
+  runState: "working",
+  line: "Planning",
+  doing: null,
+  steps: [{ title: "Book flights", status: "in_progress" }],
+  preview: null,
+  createdAt: project.updatedAt,
+  updatedAt: project.updatedAt,
+  completedAt: null,
+  dismissedAt: null,
+  description: null,
+};
+
+test("a named channel with no workspace still belongs in Chat after the task split", async () => {
+  const channel = { ...project, workspace: null };
+
+  const { channels } = await answering({
+    version: 2,
+    channels: [channel, { ...project, id: "ch_closed", workspace: "closed", archived: true }],
+  }).channels.list();
+
+  assert.ok(hasTasks(channels));
+  assert.deepEqual(sidebarChannelsOf(channels), [channel]);
+  assert.deepEqual(await answering({ channel }).channels.create({ name: channel.name }), channel);
+
+  const detail = await answering({
+    version: 3,
+    channel,
+    workers: [],
+    steps: [],
+    files: [],
+    tasks: [task],
+  }).channels.get(ChannelId.parse(channel.id));
+
+  assert.deepEqual(detail.channel, channel);
+  const mirror = { id: task.id, kind: "ask", askId: "123" };
+
+  const chat = await answering({
+    version: 2,
+    total: 1,
+    sends: true,
+    waiting: [],
+    turns: [{ from: "chex", text: "Which airport?", task: mirror }],
+  }).chat.read(detail.channel.id);
+
+  assert.deepEqual(chat.turns[0]?.task, mirror);
+});
+
+test("New task determines the current protocol before writing and never falls back on a failed write", async () => {
+  const legacy = { ...project, status: null };
+  const current = { ...project, workspace: null };
+  const posts: string[] = [];
+
+  const create = async (channels: Json[], result: Response) =>
+    await chexAt(async (input, init) => {
+      if (init?.method === "POST") {
+        posts.push(`${new URL(urlOf(input)).pathname} ${sentText(init)}`);
+
+        return result;
+      }
+
+      assert.equal(urlOf(input), `${chexUrl}/channels`);
+
+      return Response.json({ version: 4, channels });
+    }).createTask(task.subject, "k");
+
+  assert.deepEqual(await create([legacy], Response.json({ channel: legacy })), legacy);
+  assert.deepEqual(await create([current], Response.json({ task })), task);
+  await assert.rejects(create([current], new Response("gone", { status: 404 })), RefusedError);
+  await assert.rejects(create([], new Response()), /determine/u);
+  assert.deepEqual(posts, [
+    '/channels {"prompt":"Plan a trip","key":"k"}',
+    '/v2/tasks {"subject":"Plan a trip","key":"k"}',
+    '/v2/tasks {"subject":"Plan a trip","key":"k"}',
+  ]);
+});
+
+test("a task keeps its identity across sessions and all its actions use task routes", async () => {
+  const seen: { url: string; init: RequestInit | undefined }[] = [];
+  const { tasks } = await answering({ version: 7, tasks: [task] }, seen).work.list(4);
+  const { id } = nth(tasks, 0);
+  assert.equal(ChannelId.safeParse(id).success, false);
+  assert.equal(WorkId.safeParse(task.sessionId).success, false);
+
+  const detail = await answering(
+    {
+      version: 9,
+      task: { ...task, sessionId: "hs_next" },
+      updates: [],
+      resources: [],
+      asks: [],
+      workers: [],
+      activity: [],
+    },
+    seen,
+  ).work.get(id, 7);
+
+  assert.equal(detail.task.sessionId, "hs_next");
+  const { work } = answering({ task }, seen);
+  await work.start(id);
+  await work.setDone(id, true);
+  await work.setDone(id, false);
+  await work.dismissTask(id);
+  await answering({ version: 1, turns: [], sends: true, total: 0, waiting: [] }, seen).chat.read(
+    id,
+    0,
+  );
+  const { chat } = answering(null, seen);
+  await chat.send(id, "Yes", "k", [], "1");
+  await chat.answer(id, "a", "2", ["Sure"]);
+  await chat.dismiss(id, "3");
+  await chat.stop(id);
+  assert.deepEqual(
+    seen.map(({ url, init }) =>
+      `${init?.method} ${url.slice(chexUrl.length)} ${sentTextIfAny(init)}`.trim(),
+    ),
+    [
+      "GET /v2/tasks?after=4",
+      "GET /v2/tasks/tk_trip?after=7",
+      "POST /v2/tasks/tk_trip/start",
+      'PATCH /v2/tasks/tk_trip {"status":"completed"}',
+      'PATCH /v2/tasks/tk_trip {"status":"open"}',
+      'PATCH /v2/tasks/tk_trip {"status":"dismissed"}',
+      "GET /v2/tasks/tk_trip/chat?after=0",
+      'POST /v2/tasks/tk_trip/chat {"text":"Yes","key":"k","replyTo":"1"}',
+      'POST /v2/tasks/tk_trip/answer {"key":"a","askId":"2","choices":["Sure"]}',
+      'POST /v2/tasks/tk_trip/dismiss {"askId":"3"}',
+      "POST /v2/tasks/tk_trip/stop",
+    ],
+  );
+});
+
+test("calls without the retired task board still list and open, and /activity stops polling", async () => {
+  const listed = await answering({
+    version: 2,
+    calls: [{ ...summary, seconds: 10, preview: "Hello" }],
+  }).calls.list();
+
+  const record = await answering({ ...summary, turns: [], moments: [] }).calls.get(live);
+  const noBoard = chexAt(async () => new Response(null, { status: 404 }));
+  const board = await noBoard.activity.watch(undefined, new AbortController().signal);
+  assert.equal(listed.calls[0]?.tasks, 0);
+  assert.deepEqual(record.tasks, []);
+  assert.equal(board.version, undefined);
 });

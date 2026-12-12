@@ -1,35 +1,83 @@
-import { createContext, use, useMemo } from "react";
+import { Column, Spacer } from "@expo/ui";
+import { animation, frame } from "@expo/ui/swift-ui/modifiers";
+import { useIsFocused } from "expo-router";
+import { useState } from "react";
 import type { ReactNode } from "react";
 import type { ColorValue } from "react-native";
 import { SafeAreaProvider, SafeAreaView, useSafeAreaInsets } from "react-native-safe-area-context";
-import type { Edge } from "react-native-safe-area-context";
 
-const SIDES: Edge[] = ["left", "right"];
+import { PageChrome } from "@/components/tasks/bar";
+import type { Back } from "@/components/tasks/bar";
+import { Showing } from "@/components/tasks/pages";
+import { motion, rowsKey } from "@/motion";
+import { useColumnBack, useDockFoot } from "@/screens/shell";
+import { theme } from "@/theme";
+import { Host } from "@/ui/host";
 
-const Bleed = createContext({ leading: 0, trailing: 0 });
+import { PagesView } from "../../modules/pages";
 
-export const useBleed = () => use(Bleed);
+// WHY: Calls and its sheets need their own local safe area after the side column.
+export const TabPage = ({ color, children }: { color: ColorValue; children: ReactNode }) => (
+  <SafeAreaView edges={["left", "right"]} style={{ flex: 1, backgroundColor: color }}>
+    <SafeAreaProvider>{children}</SafeAreaProvider>
+  </SafeAreaView>
+);
 
-// WHY: on iPhone Duo the tab bar sits in the side column, so each tab lays out beside it, in a safe area of its own, and says how far the window runs on under the column (`useBleed`) for what draws out to its edge.
-export const TabPage = ({
-  color,
-  edges = SIDES,
+interface Page {
+  active: boolean;
+  foot: number;
+}
+
+interface Detail {
+  id: string;
+  back: Back;
+  render: (page: Page) => ReactNode;
+}
+
+// WHY: SwiftUI sizes both panes in one pass. JS only needs visibility for focus and selection.
+export const AdaptivePages = ({
+  tab,
+  detail,
   children,
 }: {
-  color: ColorValue;
-  edges?: Edge[];
-  children: ReactNode;
+  tab: "chat" | "tasks";
+  detail: Detail | null;
+  children: (page: Page & { paired: boolean }) => ReactNode;
 }) => {
   const { left, right } = useSafeAreaInsets();
-  const leading = edges.includes("left") ? left : 0;
-  const trailing = edges.includes("right") ? right : 0;
-  const bleed = useMemo(() => ({ leading, trailing }), [leading, trailing]);
+  const foot = useDockFoot();
+  const focused = useIsFocused();
+  const [paired, setPaired] = useState(false);
+  const inColumn = useColumnBack(detail?.back);
+  const primary = focused && (!detail || paired);
+  const secondary = focused && !!detail;
 
   return (
-    <SafeAreaView mode="padding" edges={edges} style={{ flex: 1, backgroundColor: color }}>
-      <SafeAreaProvider>
-        <Bleed value={bleed}>{children}</Bleed>
-      </SafeAreaProvider>
+    <SafeAreaView
+      edges={["left", "right", "top"]}
+      style={{ flex: 1, backgroundColor: theme.sheet }}
+    >
+      <Host seedColor={theme.tint} avoids="keyboard" testID={`${tab}-page`} style={{ flex: 1 }}>
+        <PagesView
+          detailPresented={!!detail}
+          bleed={{ leading: left, trailing: right }}
+          onCapacityChange={setPaired}
+          modifiers={[fill, animation(motion.page, rowsKey([detail?.id ?? ""]))]}
+        >
+          <Column alignment="center" spacing={0} modifiers={[fill]}>
+            <Showing value={primary}>{children({ active: primary, paired, foot })}</Showing>
+          </Column>
+          <Column alignment="center" spacing={0} modifiers={[fill]}>
+            <PageChrome value={inColumn ? {} : { back: detail?.back }}>
+              <Showing value={secondary}>
+                {detail ? detail.render({ active: secondary, foot }) : <Spacer />}
+              </Showing>
+            </PageChrome>
+          </Column>
+        </PagesView>
+      </Host>
     </SafeAreaView>
   );
 };
+
+const fill = frame({ minHeight: 0, maxHeight: Infinity, maxWidth: Infinity, alignment: "top" });

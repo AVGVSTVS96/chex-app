@@ -1,9 +1,9 @@
 import assert from "node:assert/strict";
 import test from "node:test";
 
-import { arrange, stageOf } from "../src/calls/arrange";
-import { start, step } from "../src/calls/scene";
-import { captionOf, liveMeta, pastMeta, shownOf } from "../src/calls/words";
+import { arrange, settingsSplit, stageOf } from "../src/calls/arrange";
+import { sceneOf } from "../src/calls/scene";
+import { captionOf, liveMeta, pastMeta } from "../src/calls/words";
 import { CallId } from "../src/live/calls";
 import type { CallSummary } from "../src/live/calls";
 import type { Room } from "../src/screens/window";
@@ -68,31 +68,83 @@ test("where the words have a page of their own, the stage carries no caption", (
   assert.equal(stageOf(arrange(OPEN_SIDE, false), true).caption, undefined);
 });
 
-test("history and settings open one at a time, and picking a call closes history onto its words", () => {
-  const history = step(start(undefined), { to: "history", open: true });
-  assert.equal(history.history, true);
-  const settings = step(history, { to: "settings", open: true });
-  assert.deepEqual([settings.history, settings.settings], [false, true]);
-  const picked = step(history, { to: "pick", call: CallId.parse("a") });
-  assert.deepEqual(picked, { history: false, settings: false, viewing: "a" });
-  assert.equal(step(picked, { to: "open", open: "calls" }).viewing, "a");
-  assert.equal(start("settings").settings, true);
+test("settings follows the local fold and only shares a flat landscape screen proportionally", () => {
+  assert.equal(settingsSplit(OPEN, 44), arrange(OPEN, true).words?.x);
+  assert.equal(settingsSplit(room(810, 660, { x: 393 }), 44), 393);
+  assert.equal(settingsSplit(COVER_SIDE, 44), COVER_SIDE.size.width * 0.4);
+  assert.equal(settingsSplit(COVER, 44), undefined);
+  assert.equal(settingsSplit(OPEN_SIDE, 44), undefined);
 });
 
 const A = CallId.parse("a");
-const LIVE = CallId.parse("live");
+const LIVE = CallId.parse("live-id");
+const OTHER = CallId.parse("other");
 
-test("the words' page is never empty beside the call: the live call's, or before a call the newest one; alone it shows only what was asked for", () => {
-  const before = { on: false, live: undefined, newest: A };
-  assert.deepEqual(shownOf(null, { ...before, both: true }), { kind: "past", id: A });
-  assert.equal(shownOf(null, { ...before, both: false }), undefined);
-  assert.equal(shownOf(null, { ...before, both: true, newest: undefined }), undefined);
-  const during = { on: true, live: LIVE, newest: A };
-  assert.deepEqual(shownOf(null, { ...during, both: true }), { kind: "live", id: LIVE });
-  assert.equal(shownOf(null, { ...during, both: false }), undefined);
-  assert.deepEqual(shownOf("live", { ...during, both: false }), { kind: "live", id: LIVE });
-  assert.deepEqual(shownOf(A, { ...during, both: false }), { kind: "past", id: A });
-  assert.deepEqual(shownOf(LIVE, { ...during, both: false }), { kind: "live", id: LIVE });
+const past: CallSummary[] = [
+  {
+    id: A,
+    started: "2026-12-02T09:00:00",
+    from: "app",
+    seconds: 1,
+    tasks: 0,
+    preview: "",
+  },
+];
+
+const before = { on: false, live: undefined, past, both: false };
+const during = { ...before, on: true, live: LIVE };
+
+test("a transcript on the cover owns Back only while it can be shown", () => {
+  assert.deepEqual(sceneOf(undefined, A, during), {
+    shown: past[0],
+    covered: true,
+    back: "transcript",
+    viewing: A,
+    highlighted: A,
+  });
+  assert.deepEqual(sceneOf(undefined, A, { ...during, past: [] }), {
+    shown: undefined,
+    covered: false,
+    back: undefined,
+    viewing: null,
+    highlighted: "live",
+  });
+  assert.equal(sceneOf(undefined, null, before).shown, undefined);
+  assert.equal(sceneOf(undefined, null, during).shown, undefined);
+  assert.equal(sceneOf(undefined, "live", during).shown, "live");
+  assert.equal(sceneOf(undefined, LIVE, during).shown, "live");
+  assert.equal(sceneOf(undefined, "live", before).back, undefined);
+});
+
+test("a fold changes placement without losing a selection or selecting a fallback", () => {
+  const open = sceneOf(undefined, A, { ...during, both: true });
+  assert.deepEqual(open, {
+    shown: past[0],
+    covered: false,
+    back: undefined,
+    viewing: A,
+    highlighted: A,
+  });
+  assert.equal(sceneOf(undefined, open.viewing, during).back, "transcript");
+  const missing = sceneOf(undefined, OTHER, { ...before, both: true });
+  assert.deepEqual(missing, {
+    shown: past[0],
+    covered: false,
+    back: undefined,
+    viewing: null,
+    highlighted: A,
+  });
+  assert.equal(sceneOf(undefined, missing.viewing, before).shown, undefined);
+  assert.equal(sceneOf(undefined, OTHER, { ...during, both: true }).shown, "live");
+  assert.equal(sceneOf(undefined, null, { ...before, both: true, past: [] }).shown, undefined);
+});
+
+test("history, settings and voice each take precedence over the transcript until closed", () => {
+  for (const panel of ["calls", "settings", "voice"] as const) {
+    const scene = sceneOf(panel, A, during);
+    assert.equal(scene.back, panel);
+    assert.equal(sceneOf(undefined, scene.viewing, during).back, "transcript");
+  }
 });
 
 const said = (role: "user" | "assistant", text: string, startMs: number) => ({

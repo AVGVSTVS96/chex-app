@@ -1,11 +1,18 @@
-import { signOf } from "./channels";
+import { ChannelId, signOf } from "./channels";
 import type { Channel, ChannelDetail, ChannelLive, StatusStep } from "./channels";
+import { workSign } from "./task-list";
 import { agentsInOrder, clock, took } from "./tasks";
 import type { AgentTrail, ReplyFile, StepKind, TaskStep } from "./tasks";
+import { WorkId } from "./work";
+import type { WorkDetail } from "./work";
 
 export type Look = "done" | "running" | "asking" | "failed" | "paused" | "next";
 
+export type DrawerDetail = WorkDetail | ChannelDetail;
+
 type Live = ChannelLive | undefined;
+
+const liveOf = (detail: DrawerDetail) => ("task" in detail ? detail.live : detail.channel.live);
 
 // WHY: the server can leave a worker record working after its session has exited, so a session that failed counts as stopped whatever its state says.
 const exited = (live: Live) => live?.failed === true;
@@ -30,8 +37,23 @@ export const standingLine = (channel: Channel, now: Date) => {
   return [clock(new Date(standing === "needs" ? live.since : live.at), now)];
 };
 
-export const leadOf = ({ status, channel: { live } }: ChannelDetail) =>
-  status ? { text: status.summary, at: status.at } : live && { text: live.line, at: live.at };
+export const leadOf = (detail: DrawerDetail) => {
+  if ("task" in detail) {
+    const { task } = detail;
+    const text = task.description ?? task.line;
+
+    return text !== null && text !== "" ? { text, at: task.updatedAt } : undefined;
+  }
+
+  const {
+    status,
+    channel: { live },
+  } = detail;
+
+  return status
+    ? { text: status.summary, at: status.at }
+    : live && { text: live.line, at: live.at };
+};
 
 // WHY: a status is only what chex last wrote. Once its session is idle nothing is running, so a step it left in progress is drawn paused, beside when that status was written.
 export const stepLook = (state: StatusStep["state"], live: Live): Look => {
@@ -54,15 +76,27 @@ export const stepLook = (state: StatusStep["state"], live: Live): Look => {
   return live && live.state !== "idle" ? "running" : "paused";
 };
 
-export const progressOf = ({ status, channel }: ChannelDetail) => {
-  const steps = (status?.steps ?? []).map((step) => ({
+export const progressOf = (detail: DrawerDetail) => {
+  const live = liveOf(detail);
+  const done = "task" in detail ? workSign(detail.task) === "done" : detail.channel.archived;
+
+  const plan: StatusStep[] =
+    "task" in detail
+      ? detail.task.steps.map(({ status, title, note }) => ({
+          title,
+          note,
+          state: status === "completed" ? "done" : status,
+        }))
+      : (detail.status?.steps ?? []);
+
+  const steps = plan.map((step) => ({
     ...step,
-    look: stepLook(step.state, channel.live),
+    look: stepLook(step.state, live),
   }));
 
   return {
     steps,
-    bar: steps.map(({ look }) => (channel.archived ? "done" : look)),
+    bar: steps.map(({ look }) => (done ? "done" : look)),
     count: `${steps.filter((step) => step.state === "done").length} of ${steps.length}`,
   };
 };
@@ -94,7 +128,10 @@ const workerTime = ({ state, since, end }: AgentTrail, now: Date) => {
   return end === undefined || end === "" ? "" : clock(new Date(end), now);
 };
 
-export const workersOf = ({ workers, channel: { live } }: ChannelDetail, now: Date) => {
+export const workersOf = (detail: DrawerDetail, now: Date) => {
+  const live = liveOf(detail);
+  const { workers } = detail;
+
   const rows = agentsInOrder(workers).shown.map((worker) => ({
     id: worker.id,
     name: worker.label,
@@ -110,17 +147,31 @@ export const workersOf = ({ workers, channel: { live } }: ChannelDetail, now: Da
   return { rows, count: working ? `${working} working` : String(rows.length || "") };
 };
 
-export const updatesOf = ({ ask, steps }: ChannelDetail, now: Date) => [
-  ...(ask ? [{ id: ask.id, yours: true, text: ask.question, note: "Needs input" }] : []),
-  ...steps
-    .filter((step) => step.kind === "say")
-    .map((step) => ({
-      id: step.id ?? step.at,
-      yours: false,
-      text: step.text,
-      note: clock(new Date(step.at), now),
-    })),
-];
+export const updatesOf = (detail: DrawerDetail, now: Date) => {
+  const asks = "task" in detail ? detail.asks : [detail.ask].flatMap((ask) => ask ?? []);
+
+  const updates =
+    "task" in detail
+      ? [...detail.updates].reverse().map((entry) => ({
+          id: `update:${entry.id}`,
+          yours: entry.kind === "ask_answered",
+          text: entry.text,
+          note: clock(new Date(entry.at), now),
+        }))
+      : detail.steps
+          .filter((step) => step.kind === "say")
+          .map((step) => ({
+            id: step.id ?? step.at,
+            yours: false,
+            text: step.text,
+            note: clock(new Date(step.at), now),
+          }));
+
+  return [
+    ...asks.map((ask) => ({ id: ask.id, yours: true, text: ask.question, note: "Needs input" })),
+    ...updates,
+  ];
+};
 
 const FILE_KINDS: [RegExp, string][] = [
   [/^image\//u, "Image"],
@@ -153,6 +204,56 @@ export const fileNote = ({ mimeType, name, size }: ReplyFile) => {
 
 export const isPicture = ({ mimeType }: ReplyFile) => mimeType.startsWith("image/");
 
+export type Resource = WorkDetail["resources"][number] | ReplyFile;
+
+type Destination =
+  | { upload: string; picture: boolean }
+  | { drawer: ChannelId | WorkId }
+  | { url: string };
+
+const destination = (file: Resource): Destination | undefined => {
+  if ("mimeType" in file) {
+    return { upload: file.id, picture: isPicture(file) };
+  }
+
+  if (file.source === "upload" && file.url.startsWith("/uploads/")) {
+    return {
+      upload: file.url.slice("/uploads/".length),
+      picture: file.kind?.startsWith("image/") === true,
+    };
+  }
+
+  if (file.source === "link") {
+    if (/^https?:\/\//u.test(file.url)) {
+      return { url: file.url };
+    }
+
+    const channel = ChannelId.safeParse(file.url.replace(/^chex:\/\/channel\//u, ""));
+    const task = WorkId.safeParse(file.url.replace(/^chex:\/\/task\//u, ""));
+    const drawer = channel.data ?? task.data;
+
+    if (drawer) {
+      return { drawer };
+    }
+  }
+
+  // WHY: Attachments are session-only on chex. The app can preview uploads.
+  return undefined;
+};
+
+export const resourceOf = (file: Resource) => {
+  const target = destination(file);
+
+  return {
+    target,
+    name: "name" in file ? file.name : file.title,
+    note:
+      "name" in file
+        ? fileNote(file)
+        : (file.subtitle ?? (target ? (file.kind ?? file.url) : "Preview unavailable")),
+  };
+};
+
 const TOOLS: Record<StepKind, string> = {
   run: "Run",
   read: "Read",
@@ -182,7 +283,9 @@ const resultOf = ({ state, result }: TaskStep, active: boolean) => {
   return state === "failed" ? "failed" : "";
 };
 
-export const activityOf = ({ steps, channel: { live } }: ChannelDetail, shown: number) => {
+export const activityOf = (detail: DrawerDetail, shown: number) => {
+  const live = liveOf(detail);
+  const steps = "task" in detail ? detail.activity : detail.steps;
   const active = !!live && live.state !== "idle" && !exited(live);
   const acts = steps.filter((step) => TOOLS[step.kind] !== "");
   const failed = acts.filter((step) => step.state === "failed").length;

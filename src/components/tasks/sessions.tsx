@@ -1,118 +1,78 @@
-import { Spacer } from "@expo/ui";
-import { animation, frame } from "@expo/ui/swift-ui/modifiers";
-import type { ReactNode } from "react";
+import { useIsFocused, useLocalSearchParams, useNavigation } from "expo-router";
+import type { NavigationProp } from "expo-router/react-navigation";
 
-import { PageChrome } from "@/components/tasks/bar";
-import { PAGED, PageAt, upTo } from "@/components/tasks/page-at";
-import { Showing, spotOf } from "@/components/tasks/pages";
-import type { Level, Pages, Room } from "@/components/tasks/pages";
 import { TaskList } from "@/components/tasks/task-list";
-import { TaskThread } from "@/components/thread/task-thread";
-import { startTask, useChannels } from "@/hooks/use-channels";
-import { useTasks } from "@/hooks/use-tasks";
-import { taskIn } from "@/live/inbox";
-import { motion, rowsKey } from "@/motion";
-import { useColumnBack } from "@/screens/shell";
-import { useBleed } from "@/screens/tab-page";
-import { theme } from "@/theme";
+import { TaskThread, WaitingThread } from "@/components/thread/task-thread";
+import { useWorkDetail } from "@/hooks/use-channels";
+import { useTaskList, useTasks } from "@/hooks/use-tasks";
+import { taskFor } from "@/live/task-selection";
+import { WorkId } from "@/live/work";
+import { AdaptivePages } from "@/screens/tab-page";
 
-import { PagesView } from "../../../modules/pages";
+export const SessionTasks = () => {
+  const open = useIsFocused();
+  const { task, agent } = useLocalSearchParams<{ task?: string; agent?: string }>();
 
-export const SessionTasks = ({
-  open,
-  pages,
-  room,
-}: {
-  open: boolean;
-  pages: Pages;
-  room: Room;
-}) => {
-  const { channels, offline } = useChannels(open, true);
-  const chosen = useChosen(open, pages);
-  const bleed = useBleed();
-  const channel = channels?.find((one) => one.session === chosen);
+  const navigation =
+    useNavigation<
+      NavigationProp<{ tasks: { task?: string | undefined; agent?: string | undefined } }>
+    >();
 
-  // WHY: nothing opens by itself: with no task open the list is the only page, and takes the screen.
-  const levels: Level[] = ["list", ...pages.path];
-  const spot = (level: Level) => spotOf(level, { ...pages, levels }, room);
+  const list = useTaskList(open);
+  const lookup = task === undefined && agent !== undefined;
+  const legacy = useTasks(open && lookup);
+  const target = task ?? agent;
+  const listed = taskFor(list.items, { task, agent }, legacy.tasks);
+  const work = WorkId.safeParse(task).data;
+  const { detail, offline } = useWorkDetail(work ?? null, open && !listed);
+  const item = listed ?? detail?.task;
 
-  const back = pages.path.length
-    ? {
-        to: "Tasks",
-        onPress: () => {
-          pages.go({ to: "topic", id: null });
-        },
-      }
-    : undefined;
-
-  const inColumn = useColumnBack(back);
-
-  const page = (level: Level, children: ReactNode) => (
-    <PageAt key={level} paged>
-      <PageChrome.Provider value={level === "list" || inColumn ? {} : { back }}>
-        <Showing.Provider value={open && spot(level).shown}>{children}</Showing.Provider>
-      </PageChrome.Provider>
-    </PageAt>
-  );
+  const select = (id?: string) => {
+    navigation.setParams({ task: id, agent: undefined });
+  };
 
   return (
-    <PagesView
-      pages={["list", "topic"]}
-      one={levels}
-      two={levels}
-      columns={levels}
-      {...PAGED}
-      meet={room.meet ?? 0}
-      edge={theme.edge}
-      bleed={bleed}
-      onShape={pages.placed}
-      modifiers={[
-        frame({ maxWidth: Infinity, alignment: "top" }),
-        upTo(),
-        animation(motion.page, rowsKey([...pages.path, chosen ?? ""])),
-      ]}
+    <AdaptivePages
+      tab="tasks"
+      detail={
+        target !== undefined && target !== ""
+          ? {
+              id: target,
+              back: {
+                to: "Tasks",
+                onPress: () => {
+                  select();
+                },
+              },
+              render: ({ active, foot }) =>
+                item ? (
+                  <TaskThread key={item.id} item={item} open={active} foot={foot} />
+                ) : (
+                  <WaitingThread
+                    offline={offline || list.offline || (lookup && legacy.offline)}
+                    missing={!work && list.current && (!lookup || legacy.current)}
+                  />
+                ),
+            }
+          : null
+      }
     >
-      {[
-        page(
-          "list",
-          <TaskList
-            channels={channels}
-            failed={offline && !channels}
-            selected={pages.shape === "one" ? null : chosen}
-            alone={pages.shape !== "one" && !pages.path.length}
-            foot={spot("list").foot}
-            onOpen={(id) => {
-              pages.go({ to: "topic", id });
-            }}
-            onStart={async (prompt, key) => {
-              const made = await startTask(prompt, key);
-              pages.go({ to: "topic", id: made.session });
-            }}
-          />,
-        ),
-        page(
-          "topic",
-          channel ? (
-            <TaskThread
-              key={channel.id}
-              channel={channel}
-              open={open && spot("topic").shown}
-              foot={spot("topic").foot}
-            />
-          ) : (
-            <Spacer />
-          ),
-        ),
-      ]}
-    </PagesView>
+      {({ paired, foot }) => (
+        <TaskList
+          items={list.items}
+          failed={list.offline && !list.items}
+          selected={paired && item ? item.id : null}
+          alone={paired && target === undefined}
+          foot={foot}
+          onOpen={(selected) => {
+            select(selected.id);
+          }}
+          onStart={async (prompt, key) => {
+            const made = await list.start(prompt, key);
+            select(made.id);
+          }}
+        />
+      )}
+    </AdaptivePages>
   );
-};
-
-// WHY: a call's agent line names only its agent, and /channels lists no agents, so the session that ran it is still read from /tasks, and only then.
-const useChosen = (open: boolean, pages: Pages) => {
-  const named = pages.path.length ? taskIn(pages.task) : null;
-  const sought = pages.path.length && !named ? pages.agent : null;
-  const { tasks } = useTasks(open && sought !== null);
-
-  return named ?? tasks?.find((row) => row.agents.some((agent) => agent.id === sought))?.id ?? null;
 };

@@ -53,7 +53,6 @@ export const mask = {
   shown: "#000000",
   faint: "#00000038",
   hidden: "#00000000",
-  thread: { head: ["#00000033", "#000000B3"], foot: ["#0000002E", "#000000A8"] },
   chat: {
     head: ["#00000033", "#000000B3", "#000000"],
     foot: ["#000000", "#000000A8", "#0000002E"],
@@ -280,7 +279,6 @@ export const metrics = {
   },
   thread: {
     clear: 96,
-    fade: { head: { height: 88, turn: 0.55 }, foot: { height: 104, turn: 0.5 } },
     bubble: { x: 16, y: 11, share: 84 },
     under: {
       height: 24,
@@ -304,7 +302,7 @@ export const metrics = {
       page: { x: 9, y: 8, gap: 5, bar: 5, line: 4, widths: [30, 48, 36, 48, 28] },
       chevron: 16,
     },
-    quote: { bar: 2, line: 18, gap: space[2], strip: 28, room: 28 + space[2] },
+    quote: { bar: 2, line: 18, gap: space[2], strip: 28 },
     field: {
       height: 52,
       leading: 7,

@@ -6,10 +6,10 @@ Platform behaviors, upstream patches, and operational constraints that code, typ
 
 - **Xcode 27.1+ for iPhone Duo SDK (`modules/pose`):** Duo fold and side-column APIs require Xcode 27.1+. Simulator checks use `Xcode-beta` (iOS 27.1 for Duo) and `Xcode-27.3-beta` (iOS 27.3 for iPad); `scripts/ship-native` builds with Xcode 27.3 beta.
 - **No RN `transform` on a SwiftUI `Host`:** SwiftUI does not see React Native transforms, so accessibility and XCUITest keep the pre-transform frame. Move views containing a `Host` via layout, inside SwiftUI, or natively (`modules/sidebar` shifts layers under a stationary container while hiding the scrim-covered app from accessibility).
-- **Use `maxHeight`, never fixed height, inside keyboard-avoiding `Host`s:** When the keyboard shrinks `<Host avoids="keyboard">`, SwiftUI centers content taller than its frame halfway off the top. Page/container views use `upTo()` (`src/components/tasks/page-at.tsx`).
+- **Use `maxHeight`, never fixed height, inside keyboard-avoiding `Host`s:** When the keyboard shrinks `<Host avoids="keyboard">`, SwiftUI centers content taller than its frame halfway off the top.
 - **One-way sizing:** Avoid measuring a child to size its parent; circular measurement causes non-deterministic layout.
 - **Overlays on `bleed()` views:** Views drawn over a `bleed()` SwiftUI surface extend past safe areas and must inset themselves (e.g., `src/components/media/camera.tsx` reads the sheet's safe area through `SafeAreaProvider` in `src/components/media/add-media.tsx`).
-- **`patches/@expo+ui+58.0.27.patch`:** Drops `HostViewContentMarginsMitigation` in `HostView.swift` (without it, Expo UI adds an 84pt leading margin to SwiftUI scroll views and sheets in left-hand Split View on iPhone Duo), drops `resolvesChildPercentages` on `Column`/`Row` (avoids repeated child re-measurement that stalled rotation), and adds `BottomSheet.keepMounted`.
+- **`patches/@expo+ui+58.0.27.patch`:** Drops `HostViewContentMarginsMitigation` in `HostView.swift` (without it, Expo UI adds an 84pt leading margin to SwiftUI scroll views and sheets in left-hand Split View on iPhone Duo) and drops `resolvesChildPercentages` on `Column`/`Row` (avoids repeated child re-measurement that stalled rotation).
 - **Simulated Split View is React Native only:** iOS Split View cannot be launched natively on the simulator. On Calls (`/` in `src/app/index.tsx`), `?split=first|second` and `&share=<0..1>` shrink only the React Native window; SwiftUI sheets, safe area, and size class remain the full screen's.
 
 ## Hermes runtime

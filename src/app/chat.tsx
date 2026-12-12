@@ -1,138 +1,71 @@
-import { Spacer } from "@expo/ui";
-import { animation, frame } from "@expo/ui/swift-ui/modifiers";
 import { useIsFocused, useLocalSearchParams, useRouter } from "expo-router";
-import { useEffect, useMemo, useState } from "react";
-import { View } from "react-native";
-import { useSafeAreaInsets } from "react-native-safe-area-context";
+import { useEffect } from "react";
 
 import { useCall, useMicHeld } from "@/call/use-call";
 import { General } from "@/components/chat/general";
-import { PageChrome } from "@/components/tasks/bar";
-import { PAGED, PageAt, upTo } from "@/components/tasks/page-at";
-import { Showing } from "@/components/tasks/pages";
-import type { Shape } from "@/components/tasks/pages";
 import { Empty, Loading, UNREACHED } from "@/components/tasks/parts";
-import { TaskThread } from "@/components/thread/task-thread";
-import { useGeneral } from "@/hooks/use-general";
+import { TaskThread, WaitingThread } from "@/components/thread/task-thread";
+import { useWorkDetail } from "@/hooks/use-channels";
+import { useChat } from "@/hooks/use-general";
 import { openSidebar, useSidebarEdge } from "@/hooks/use-sidebar";
 import { useVoicePreference } from "@/hooks/use-voice-preference";
-import type { ChannelId } from "@/live/channels";
 import { linesOf } from "@/live/general";
-import { motion, rowsKey } from "@/motion";
-import { useColumnBack, useDockFoot } from "@/screens/shell";
-import { TabPage, useBleed } from "@/screens/tab-page";
-import { theme } from "@/theme";
-import { Host } from "@/ui/host";
-
-import { PagesView } from "../../modules/pages";
+import { WorkId } from "@/live/work";
+import { AdaptivePages } from "@/screens/tab-page";
 
 const Chat = () => {
-  const [width, setWidth] = useState<number>();
-
-  return (
-    <TabPage color={theme.sheet} edges={["top", "left", "right"]}>
-      <View
-        style={{ flex: 1 }}
-        onLayout={({ nativeEvent: { layout } }) => {
-          setWidth(layout.width);
-        }}
-      >
-        <Host seedColor={theme.tint} avoids="keyboard" testID="chat-page" style={{ flex: 1 }}>
-          {width === undefined ? null : <Pages width={width} />}
-        </Host>
-      </View>
-    </TabPage>
-  );
-};
-
-// WHY: a thread a message links opens here, not in Tasks: beside General where the open Duo stands upright, and in General's place elsewhere, with Back to it.
-const Pages = ({ width }: { width: number }) => {
   const open = useIsFocused();
-
-  const { thread: linked, sidebar } = useLocalSearchParams<{
-    thread?: string;
-    sidebar?: string;
-  }>();
-
-  const [opened, setOpened] = useState<string | null>(linked ?? null);
-  const [from, setFrom] = useState(linked);
-  const [shape, setShape] = useState<Shape>("one");
-  const { left, right } = useSafeAreaInsets();
-
-  const { channels, general, chat, offline, pending, send, answer, dismiss, retry } =
-    useGeneral(open);
-
-  const foot = useDockFoot();
-  const bleed = useBleed();
+  const { thread, sidebar } = useLocalSearchParams<{ thread?: string; sidebar?: string }>();
+  const navigation = useRouter();
+  const { channel, channels, chat, offline, pending, send, answer, dismiss, retry } = useChat(open);
   const callChex = useCallChex();
+  const work = WorkId.safeParse(thread).data;
+  const { detail, offline: disconnected } = useWorkDetail(work ?? null, open);
+  const linked = channels?.find((one) => one.id === thread && one.kind === "channel");
+  const item = work ? detail?.task : linked;
 
-  if (from !== linked) {
-    setFrom(linked);
-    setOpened(linked ?? null);
-  }
-
-  const thread = channels?.find((one) => one.id === opened && one.kind === "channel");
-  const meet = (right - left) / 2;
-  const beside = shape === "panes" && thread !== undefined;
-  const levels = thread ? ["chat", "thread"] : ["chat"];
-
-  const threaded = thread !== undefined;
-
-  useSidebarEdge(open && (!thread || beside));
-
-  // WHY: after the edge is on, which shuts the sidebar whenever it turns off.
-  useEffect(() => {
-    if (sidebar === "open") {
-      openSidebar();
-    }
-  }, [sidebar]);
-
-  const back = useMemo(
-    () =>
-      threaded
-        ? {
-            to: "Chat",
-            onPress: () => {
-              setOpened(null);
-            },
-          }
-        : undefined,
-    [threaded],
-  );
-
-  const inColumn = useColumnBack(back);
-  const chrome = useMemo(() => (inColumn ? {} : { back }), [inColumn, back]);
+  const select = (id?: string) => {
+    navigation.setParams({ thread: id });
+  };
 
   return (
-    <PagesView
-      pages={["chat", "thread"]}
-      one={levels}
-      two={levels}
-      columns={levels}
-      {...PAGED}
-      meet={meet}
-      edge={theme.edge}
-      bleed={bleed}
-      onShape={setShape}
-      modifiers={[
-        frame({ maxWidth: Infinity, alignment: "top" }),
-        upTo(),
-        animation(motion.page, rowsKey([thread?.id ?? ""])),
-      ]}
+    <AdaptivePages
+      tab="chat"
+      detail={
+        thread !== undefined && thread !== "" && thread !== channel?.id
+          ? {
+              id: thread,
+              back: {
+                to: channel?.name ?? "Chat",
+                onPress: () => {
+                  select();
+                },
+              },
+              render: ({ active, foot }) =>
+                item ? (
+                  <TaskThread key={item.id} item={item} open={active} foot={foot} />
+                ) : (
+                  <WaitingThread offline={disconnected || offline} missing={!work && !!channels} />
+                ),
+            }
+          : null
+      }
     >
-      <PageAt key="chat" paged>
-        <Showing.Provider value={open && (beside || !thread)}>
-          {general ? (
+      {({ active, paired, foot }) => (
+        <>
+          <MenuEdge active={active} show={sidebar === "open"} />
+          {channel ? (
             <General
-              id={general.id}
-              lines={linesOf(chat, channels ?? [], pending)}
-              width={beside ? width / 2 + meet : width}
+              key={channel.session}
+              channel={channel}
+              lines={linesOf(chat, channels?.filter((one) => one.id !== channel.id) ?? [], pending)}
               foot={foot}
-              beside={beside ? thread.id : null}
+              beside={paired ? (linked?.id ?? null) : null}
               call={{ label: "Call chex", testID: "chat-call", onPress: callChex }}
-              onOpen={({ id }: { id: ChannelId }) => {
-                setOpened(id);
+              onOpen={({ id }) => {
+                select(id);
               }}
+              onOpenTask={select}
               onSend={send}
               onAnswer={answer}
               onDismiss={dismiss}
@@ -141,21 +74,23 @@ const Pages = ({ width }: { width: number }) => {
           ) : (
             <Unready text={whyNot(!!channels, offline)} />
           )}
-        </Showing.Provider>
-      </PageAt>
-      <PageAt key="thread" paged>
-        <PageChrome.Provider value={chrome}>
-          <Showing.Provider value={open && thread !== undefined}>
-            {thread ? (
-              <TaskThread key={thread.id} channel={thread} open={open} foot={foot} />
-            ) : (
-              <Spacer />
-            )}
-          </Showing.Provider>
-        </PageChrome.Provider>
-      </PageAt>
-    </PagesView>
+        </>
+      )}
+    </AdaptivePages>
   );
+};
+
+const MenuEdge = ({ active, show }: { active: boolean; show: boolean }) => {
+  const navigation = useRouter();
+  useSidebarEdge(active);
+  useEffect(() => {
+    if (show && active) {
+      openSidebar();
+      navigation.setParams({ sidebar: undefined });
+    }
+  }, [show, active, navigation]);
+
+  return null;
 };
 
 const whyNot = (listed: boolean, offline: boolean) => {

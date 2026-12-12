@@ -8,6 +8,7 @@ import XCTest
 //                         keyboard up, in the middle of what shows of it above the keyboard
 //   tap-at <x> <y>        taps that point of the window
 //   swipe-back <query>    drags from that element across the screen, the way an edge swipe goes
+//   swipe-edge            drags right from just inside the window's left edge
 //   swipe-left <query>    swipes left across the row, pager or list holding that element: a row's swipe
 //                         actions, a pager's next page
 //   drag <query> <dx>     drags that element itself dx points sideways and lets go: a message's swipe to
@@ -28,6 +29,9 @@ import XCTest
 //   selected <query>      checks the element is selected; unselected checks it isn't
 //   type <query> <text>   taps the element and types the text on the software keyboard
 //   above-keyboard <query> checks the keyboard is up and the element shows whole above it
+//   above <id> <id>       checks the first element is visible above the second
+//   at-fold <id>          checks the rightmost visible scroll view with this id starts at the fold
+//                         on the fullscreen upright Duo
 //   apart <query> <query> checks the two elements don't overlap
 //   mark <query>          remembers the element's frame; still <query> checks it hasn't moved or resized
 //   swipe-down <query>    drags from the element down to the screen's foot, the way you pull a keyboard away
@@ -170,6 +174,12 @@ final class DuoTests: XCTestCase {
                         .press(forDuration: 0.05, thenDragTo: app.windows.firstMatch.coordinate(withNormalizedOffset: CGVector(dx: 0.6, dy: 0.5)))
                     settled = false
                 }
+            case "swipe-edge":
+                let middle = app.windows.firstMatch.coordinate(withNormalizedOffset: CGVector(dx: 0, dy: 0.5))
+                touch()
+                middle.withOffset(CGVector(dx: 8, dy: 0))
+                    .press(forDuration: 0.05, thenDragTo: middle.withOffset(CGVector(dx: 300, dy: 0)))
+                settled = false
             case "swipe-left":
                 element(argument).map { touch(); holder($0, rows: true).swipeLeft() }
                 settled = false
@@ -274,6 +284,18 @@ final class DuoTests: XCTestCase {
                     let focused = app.descendants(matching: .any).matching(NSPredicate(format: "hasKeyboardFocus == true")).firstMatch
                     XCTFail("\(argument.isEmpty ? "" : "\(argument): ")the keyboard is still up at \(keyboard.frame) in a \(app.windows.firstMatch.frame) window; focused: \(focused.exists ? focused.identifier : "nothing")")
                 }
+            case "above":
+                let names = argument.split(separator: " ").map(String.init)
+                guard let upper = element(names[0])?.frame, let lower = element(names[1])?.frame else { break }
+                XCTAssertTrue(app.windows.firstMatch.frame.contains(upper), "\(names[0]) is off screen at \(upper)")
+                XCTAssertLessThanOrEqual(upper.maxY, lower.minY, "\(names[0]) \(upper) reaches under \(names[1]) \(lower)")
+            case "at-fold":
+                // The full display is centered on the fold. The tab's content area isn't.
+                let screen = app.windows.firstMatch.frame
+                let panes = app.scrollViews.matching(identifier: argument).allElementsBoundByIndex
+                    .map(\.frame).filter { screen.contains(CGPoint(x: $0.midX, y: $0.midY)) }
+                let right = try XCTUnwrap(panes.max { $0.minX < $1.minX }, "No visible \(argument)")
+                XCTAssertEqual(right.minX, screen.midX, accuracy: 1, "\(argument) \(right) misses the fold in \(screen)")
             case "apart":
                 let names = argument.split(separator: " ").map(String.init)
                 guard let one = element(names[0])?.frame, let other = element(names[1])?.frame else { break }

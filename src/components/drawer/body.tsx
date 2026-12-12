@@ -15,14 +15,12 @@ import Animated, {
 
 import { Dot, LookMark } from "@/components/drawer/marks";
 import { Glyph } from "@/components/glyph";
-import { pictureOf, preview } from "@/hooks/use-drawer";
-import { useFailures } from "@/hooks/use-failures";
+import { openDrawer, pictureOf, preview } from "@/hooks/use-drawer";
+import { openURL, useFailures } from "@/hooks/use-failures";
 import { timeOfDay } from "@/live/calls";
-import type { ChannelDetail } from "@/live/channels";
 import {
   activityOf,
-  fileNote,
-  isPicture,
+  resourceOf,
   leadOf,
   plain,
   progressOf,
@@ -30,9 +28,8 @@ import {
   updatesOf,
   workersOf,
 } from "@/live/drawer";
-import type { Look } from "@/live/drawer";
+import type { DrawerDetail, Look, Resource as FileResource } from "@/live/drawer";
 import { clock, startOfDay } from "@/live/tasks";
-import type { ReplyFile } from "@/live/tasks";
 import { motion } from "@/motion";
 import { hairline, theme } from "@/theme";
 import { metrics, radius, space, textOf } from "@/ui/tokens";
@@ -46,10 +43,11 @@ export const DrawerBody = ({
   now,
   onActivity,
 }: {
-  detail: ChannelDetail;
+  detail: DrawerDetail;
   now: Date;
   onActivity: () => void;
 }) => {
+  const files = "task" in detail ? detail.resources : detail.files;
   const lead = leadOf(detail);
   const progress = progressOf(detail);
   const workers = workersOf(detail, now);
@@ -79,25 +77,27 @@ export const DrawerBody = ({
           ))}
         </Section>
       ) : null}
-      <Section name="Workers" count={workers.count}>
-        {workers.rows.length ? (
-          workers.rows.map((worker) => (
-            <Line key={worker.id} mark={<LookMark look={worker.look} />}>
-              <View style={styles.named}>
-                <Text style={[styles.line, styles.name]}>{worker.name}</Text>
-                <Text style={styles.note}>{worker.meta}</Text>
-              </View>
-              {worker.note ? (
-                <Text numberOfLines={3} style={styles.note}>
-                  {plain(worker.note)}
-                </Text>
-              ) : null}
-            </Line>
-          ))
-        ) : (
-          <Text style={styles.none}>None. chex is doing this itself.</Text>
-        )}
-      </Section>
+      {("channel" in detail || workers.rows.length > 0) && (
+        <Section name="Workers" count={workers.count}>
+          {workers.rows.length ? (
+            workers.rows.map((worker) => (
+              <Line key={worker.id} mark={<LookMark look={worker.look} />}>
+                <View style={styles.named}>
+                  <Text style={[styles.line, styles.name]}>{worker.name}</Text>
+                  <Text style={styles.note}>{worker.meta}</Text>
+                </View>
+                {worker.note ? (
+                  <Text numberOfLines={3} style={styles.note}>
+                    {plain(worker.note)}
+                  </Text>
+                ) : null}
+              </Line>
+            ))
+          ) : (
+            <Text style={styles.none}>None. chex is doing this itself.</Text>
+          )}
+        </Section>
+      )}
       {updates.length ? (
         <Section name="Decisions and updates" count={String(updates.length)}>
           {updates.map((update, i) => (
@@ -114,10 +114,10 @@ export const DrawerBody = ({
           ))}
         </Section>
       ) : null}
-      {detail.files.length ? (
-        <Section name="Resources" count={String(detail.files.length)}>
+      {files.length ? (
+        <Section name="Resources" count={String(files.length)}>
           <View style={styles.resources}>
-            {detail.files.map((file) => (
+            {files.map((file) => (
               <Resource key={file.id} file={file} />
             ))}
           </View>
@@ -244,24 +244,36 @@ const Breathing = ({ nth }: { nth: number }) => {
   return <Animated.View style={[styles.segment, styles.running, breathing]} />;
 };
 
-const Resource = ({ file }: { file: ReplyFile }) => {
+const Resource = ({ file }: { file: FileResource }) => {
+  const { name, note, target } = resourceOf(file);
   const tries = useFailures();
   const failed = tries.failed[file.id];
 
   return (
     <Pressable
-      accessibilityRole="button"
-      accessibilityLabel={`${file.name}, ${fileNote(file)}. Opens it`}
+      accessibilityRole={target ? "button" : "text"}
+      disabled={!target}
+      accessibilityLabel={`${name}, ${note}${target ? ". Opens it" : ""}`}
       testID={`resource-${file.id}`}
       onPress={() => {
         void tries.attempt(file.id, "Not opened", async () => {
-          await preview(file);
+          if (!target) {
+            return;
+          }
+
+          if ("drawer" in target) {
+            openDrawer(target.drawer);
+          } else if ("url" in target) {
+            await openURL(target.url);
+          } else {
+            await preview(target.upload, name);
+          }
         });
       }}
       style={({ pressed }) => [styles.resource, pressed && styles.pressed]}
     >
-      {isPicture(file) ? (
-        <Image source={pictureOf(file)} style={styles.thumb} />
+      {target && "upload" in target && target.picture ? (
+        <Image source={pictureOf(target.upload)} style={styles.thumb} />
       ) : (
         <View style={[styles.thumb, styles.tile]}>
           <Glyph name="doc.text" size={metrics.symbol.regular} color={theme.secondary} />
@@ -269,17 +281,17 @@ const Resource = ({ file }: { file: ReplyFile }) => {
       )}
       <View style={styles.words}>
         <Text numberOfLines={1} style={styles.line}>
-          {file.name}
+          {name}
         </Text>
         <Text numberOfLines={2} style={[styles.note, failed !== undefined && styles.failed]}>
-          {failed ?? fileNote(file)}
+          {failed ?? note}
         </Text>
       </View>
     </Pressable>
   );
 };
 
-const Activity = ({ detail, onOpen }: { detail: ChannelDetail; onOpen: () => void }) => {
+const Activity = ({ detail, onOpen }: { detail: DrawerDetail; onOpen: () => void }) => {
   const [open, setOpen] = useState(false);
   const { count, rows, earlier } = activityOf(detail, drawer.activity.shown);
 

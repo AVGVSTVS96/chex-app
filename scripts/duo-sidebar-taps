@@ -1,20 +1,30 @@
-# The channels sidebar opened by Chat's menu button and shut by a tap on what's left of the app and by
-# a drag back, checking the tab bar is off the Chat page each time the app is back in its place, in the
-# poses with a side column: POSES="cover-up cover-side open-up" scripts/duo tap <ref> scripts/duo-sidebar-taps
+# The menu and leading edge open the same sidebar. The side column stays outside Chat, while the
+# bottom bar overlaps its background and must clear the composer. Run with the fixture channels.
 launch chexapp:///chat
 wait 2
 shoot chat
-apart chat-tab chat-page
+cover: apart chat-tab chat-page
+open-up: apart chat-tab chat-page
+open-side: apart chat-tab thread-input
 tap chat-menu
 settle
+selected sidebar-channel-ch_general
 shoot open
 tap-at 440 300
 settle
+absent sidebar-scrim
 shoot shut
-apart chat-tab chat-page
-tap chat-menu
+cover: apart chat-tab chat-page
+open-up: apart chat-tab chat-page
+open-side: apart chat-tab thread-input
+swipe-edge
 settle
+selected sidebar-channel-ch_general
 drag sidebar -250
 settle
+absent sidebar-scrim
+absent thread-unquote
 shoot dragged-shut
-apart chat-tab chat-page
+cover: apart chat-tab chat-page
+open-up: apart chat-tab chat-page
+open-side: apart chat-tab thread-input

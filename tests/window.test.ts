@@ -155,8 +155,13 @@ test("an animated style styles only views that mount with the component making i
   );
 });
 
-test("Tasks’ rows and pages never take a width from JS", () => {
-  const found = files("src/components/tasks")
+test("Chat and Tasks never take a page width from JS", () => {
+  const found = [
+    ...files("src/components/tasks"),
+    ...files("src/components/chat"),
+    "src/app/chat.tsx",
+    "src/app/tasks.tsx",
+  ]
     .filter((file) => file.endsWith(".tsx"))
     .flatMap((file) => {
       const { lineOf, program, text } = parse(file);

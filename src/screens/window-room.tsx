@@ -7,33 +7,44 @@ import { roomOf } from "@/screens/window";
 import type { Room, Size } from "@/screens/window";
 
 import { PoseView } from "../../modules/pose";
-import type { Pose } from "../../modules/pose";
 
-export const WindowRoom = ({ children }: { children: (room: Room | undefined) => ReactNode }) => {
-  const [pose, setPose] = useState<Pose | undefined>(PoseView ? undefined : { regular: false });
+interface Props {
+  children: (room: Room | undefined) => ReactNode;
+}
+
+// WHY: A single UIKit layout pass supplies all three inputs, including during a fold.
+export const WindowRoom = ({ children }: Props) => {
+  const [room, setRoom] = useState<Room>();
+
+  if (!PoseView) {
+    return <PlainWindow>{children}</PlainWindow>;
+  }
+
+  return (
+    <View style={styles.window}>
+      <PoseView
+        style={StyleSheet.absoluteFill}
+        onPoseChange={({ nativeEvent }) => {
+          setRoom(roomOf(nativeEvent, nativeEvent.size, nativeEvent.insets));
+        }}
+      />
+      {children(room)}
+    </View>
+  );
+};
+
+const PlainWindow = ({ children }: Props) => {
   const [size, setSize] = useState<Size>();
   const insets = useSafeAreaInsets();
 
   return (
     <View
       style={styles.window}
-      onLayout={({ nativeEvent: { layout } }) => {
-        setSize((was) =>
-          was?.width === layout.width && was.height === layout.height
-            ? was
-            : { width: layout.width, height: layout.height },
-        );
+      onLayout={({ nativeEvent }) => {
+        setSize(nativeEvent.layout);
       }}
     >
-      {PoseView && (
-        <PoseView
-          style={StyleSheet.absoluteFill}
-          onPoseChange={({ nativeEvent }) => {
-            setPose(nativeEvent);
-          }}
-        />
-      )}
-      {children(pose && size && roomOf(pose, size, insets))}
+      {children(size && roomOf({ regular: false }, size, insets))}
     </View>
   );
 };

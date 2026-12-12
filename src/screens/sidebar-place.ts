@@ -15,7 +15,7 @@ export const sidebarPlace = ({ size, insets, bar }: Room): SidebarPlace => {
   const leading = bar === "left" ? insets.left : 0;
 
   return {
-    width: Math.min(most, Math.round(size.width * share)) + leading,
+    width: Math.min(most, Math.round((size.width - leading) * share)) + leading,
     top: insets.top,
     leading,
     bottom: insets.bottom,

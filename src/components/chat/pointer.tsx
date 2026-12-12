@@ -18,7 +18,8 @@ import {
 import { StyleSheet, View } from "react-native";
 
 import { SIGN_WORDS, signOf } from "@/live/channels";
-import type { Channel, Sign } from "@/live/channels";
+import type { Sign } from "@/live/channels";
+import type { PointerTarget } from "@/live/general";
 import { theme } from "@/theme";
 import { Arc } from "@/ui/arc";
 import { Text } from "@/ui/text";
@@ -26,7 +27,7 @@ import { metrics } from "@/ui/tokens";
 
 const { pointer, chip } = metrics.chat;
 
-const opens = (channel: Channel, onOpen: (channel: Channel) => void) => {
+const opens = (channel: PointerTarget, onOpen: (channel: PointerTarget) => void) => {
   const sign = flagOf(channel);
 
   return [
@@ -48,9 +49,9 @@ export const Pointer = ({
   lit,
   onOpen,
 }: {
-  channel: Channel;
+  channel: PointerTarget;
   lit: boolean;
-  onOpen: (channel: Channel) => void;
+  onOpen: (channel: PointerTarget) => void;
 }) => (
   <Row
     alignment="start"
@@ -75,8 +76,8 @@ export const Chips = ({
   channels,
   onOpen,
 }: {
-  channels: Channel[];
-  onOpen: (channel: Channel) => void;
+  channels: PointerTarget[];
+  onOpen: (channel: PointerTarget) => void;
 }) => (
   <ScrollView axes="horizontal" showsIndicators={false} modifiers={[scrollClipDisabled()]}>
     <Row alignment="center" spacing={chip.gap}>
@@ -101,12 +102,16 @@ export const Chips = ({
 );
 
 // WHY: lit while its thread is open beside Chat, where the line reads as text.
-const Named = ({ channel, lit = false }: { channel: Channel; lit?: boolean }) => {
+const Named = ({ channel, lit = false }: { channel: PointerTarget; lit?: boolean }) => {
   const sign = flagOf(channel);
 
   return (
     <Row alignment="center" spacing={pointer.gap} modifiers={[frame({ height: pointer.height })]}>
-      <Icon name="bubble" size={pointer.glyph} color={lit ? theme.text : theme.secondary} />
+      <Icon
+        name={"kind" in channel ? "bubble" : "checklist"}
+        size={pointer.glyph}
+        color={lit ? theme.text : theme.secondary}
+      />
       <Text numberOfLines={1} variant="note" tone={lit ? "text" : "secondary"}>
         {channel.name}
       </Text>
@@ -118,7 +123,11 @@ const Named = ({ channel, lit = false }: { channel: Channel; lit?: boolean }) =>
 // WHY: a pointer flags only a thread that wants him or is at work; idle and done say nothing.
 type Flag = Exclude<Sign, "idle" | "done">;
 
-export const flagOf = (channel: Channel): Flag | undefined => {
+export const flagOf = (channel: PointerTarget): Flag | undefined => {
+  if (!("kind" in channel)) {
+    return undefined;
+  }
+
   const sign = signOf(channel);
 
   return sign === "idle" || sign === "done" ? undefined : sign;

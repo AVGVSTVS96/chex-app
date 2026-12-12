@@ -14,8 +14,10 @@ import { StyleSheet, View } from "react-native";
 import type { SFSymbol } from "sf-symbols-typescript";
 
 import { useChrome } from "@/components/tasks/bar";
-import { signOf, whenOf } from "@/live/channels";
-import type { Channel, Sign as SignState } from "@/live/channels";
+import { isTaskTopic, whenOf } from "@/live/channels";
+import type { Sign as SignState } from "@/live/channels";
+import { SIGN_TONE, taskTitle } from "@/live/task-list";
+import type { TaskItem } from "@/live/task-list";
 import { circle, theme } from "@/theme";
 import { Arc } from "@/ui/arc";
 import { GlassButton, glass } from "@/ui/glass-button";
@@ -26,27 +28,18 @@ import type { Tone } from "@/ui/tokens";
 
 const { head } = metrics;
 
-const SAYS: Record<SignState, { word: string; tone: Tone }> = {
-  needs: { word: "Needs input", tone: "needs" },
-  working: { word: "Working", tone: "progress" },
-  failed: { word: "Stopped", tone: "danger" },
-  idle: { word: "Idle", tone: "secondary" },
-  done: { word: "Done", tone: "secondary" },
-};
-
 export const ThreadHeader = ({
   channel,
   onDrawer,
   onDone,
 }: {
-  channel: Channel;
+  channel: TaskItem;
   onDrawer?: (() => void) | undefined;
-  onDone: (done: boolean) => void;
+  onDone?: ((done: boolean) => void) | undefined;
 }) => {
   const { back } = useChrome();
-  const state = signOf(channel);
-  const says = SAYS[state];
-  const when = whenOf(channel);
+  const { name, sign: state, word } = taskTitle(channel);
+  const when = "kind" in channel ? whenOf(channel) : "";
   const done = state === "done";
 
   return (
@@ -69,7 +62,7 @@ export const ThreadHeader = ({
       <Pressed
         onPress={onDrawer}
         testID="thread-header"
-        label={`${channel.name}, ${says.word}${when ? `, ${when}` : ""}`}
+        label={`${name}, ${word}${when ? `, ${when}` : ""}`}
       >
         <Row
           alignment="center"
@@ -85,11 +78,11 @@ export const ThreadHeader = ({
           <Sign state={state} />
           <Column alignment="start" spacing={0}>
             <Text numberOfLines={1} variant="detail" weight="semibold">
-              {channel.name}
+              {name}
             </Text>
             <Row alignment="center" spacing={0}>
-              <Text numberOfLines={1} variant="caption" tone={says.tone}>
-                {says.word}
+              <Text numberOfLines={1} variant="caption" tone={SIGN_TONE[state]}>
+                {word}
               </Text>
               {when ? (
                 <Text numberOfLines={1} variant="caption" tone="secondary">
@@ -100,7 +93,7 @@ export const ThreadHeader = ({
           </Column>
         </Row>
       </Pressed>
-      {channel.kind === "general" ? null : (
+      {!onDone || ("kind" in channel && !isTaskTopic(channel)) ? null : (
         <Button
           onPress={() => {
             onDone(!done);

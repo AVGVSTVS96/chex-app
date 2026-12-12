@@ -1,10 +1,8 @@
-import { Column, Icon, RNHostView, Row, Spacer } from "@expo/ui";
+import { Column, Icon, Row, Spacer } from "@expo/ui";
 import {
-  ArrangementView,
   BottomSheet,
   Button as NativeButton,
   Group as SheetContent,
-  Rectangle,
   ScrollView,
   TextField,
   Toggle,
@@ -17,29 +15,25 @@ import {
   accessibilityIdentifier,
   accessibilityLabel,
   animation,
-  arrangementViewStyle,
   background,
   buttonBorderShape,
   buttonStyle,
   clipped,
   controlSize,
-  foregroundStyle,
   frame,
   labelsHidden,
   labelStyle,
   lineLimit,
   offset,
-  onGeometryChange,
   padding,
   presentationBackground,
   presentationDetents,
   presentationDragIndicator,
-  presentationSizing,
   tint,
 } from "@expo/ui/swift-ui/modifiers";
 import * as Haptics from "expo-haptics";
+import { useIsFocused } from "expo-router";
 import { useEffect, useRef, useState } from "react";
-import type { ReactNode } from "react";
 import { DynamicColorIOS, StyleSheet, View, useColorScheme } from "react-native";
 import Animated, {
   Extrapolation,
@@ -51,9 +45,8 @@ import Animated, {
   withSpring,
 } from "react-native-reanimated";
 import type { SharedValue } from "react-native-reanimated";
-import { useSafeAreaInsets } from "react-native-safe-area-context";
-import * as z from "zod/mini";
 
+import { settingsSplit } from "@/calls/arrange";
 import { Persona, preloadPersonas } from "@/components/persona";
 import { PersonaColors } from "@/components/persona-colors";
 import {
@@ -66,7 +59,6 @@ import {
 import type { PersonaVariant } from "@/components/persona/variants";
 import { SelectionCarousel } from "@/components/selection-carousel";
 import { Group, PickerRow, Separator, SettingRow, groupHeight } from "@/components/settings-list";
-import { useToolbarBack } from "@/components/toolbar-back";
 import { REACTIONS } from "@/hooks/use-call-preferences";
 import type { CallPreferences, Reaction } from "@/hooks/use-call-preferences";
 import type { TalkSettings } from "@/hooks/use-talk";
@@ -76,27 +68,20 @@ import type { Talk } from "@/live/talk";
 import { VOICES, isLiveVoice } from "@/live/voices";
 import type { LiveVoice } from "@/live/voices";
 import { heard, motion } from "@/motion";
-import type { Page } from "@/screens/layout";
-import type { Fold, Size } from "@/screens/window";
+import type { Room } from "@/screens/window";
 import { hairline, theme } from "@/theme";
 import { Host } from "@/ui/host";
 import { Text } from "@/ui/text";
-import { breakpoint, calls, material, metrics, radius, space } from "@/ui/tokens";
+import { calls, material, metrics, radius, space } from "@/ui/tokens";
 
 import { spanWindow } from "../../modules/sheet";
 
-type SettingsSheet = "phone" | "form" | "page";
-
-type Pane = "persona" | "rows" | "alone";
-
 interface Props {
-  sheet: SettingsSheet;
-  place?:
-    | { page: Page; fold?: Fold | undefined; shown: boolean; pane: SharedValue<number> }
-    | undefined;
-  height: number;
-  isPresented: boolean;
-  onDismiss: () => void;
+  page: "settings" | "voice" | undefined;
+  room: Room;
+  top: number;
+  pane: SharedValue<number>;
+  onVoice: () => void;
   voice: LiveVoice;
   onVoiceChange: (voice: LiveVoice) => void;
   voiceEnabled: boolean;
@@ -125,20 +110,10 @@ const PHRASE = [
 const { settings } = calls;
 const { hear } = settings;
 
-const PREVIEW_ORB = 160;
-
-const BESIDE = { height: 520, carousel: 300, preview: 260, orb: settings.orb.roomy };
-
 const SHORT_PREVIEW = settings.orb.cover + settings.orb.around;
-const SHEET_GAP = 24;
-
-const SHEET_TOP = space[6];
-const SHEET_BOTTOM = 26;
+const ROWS_TOP = space[6];
+const ROWS_BOTTOM = 26;
 const PERSONA_PAGE = 90;
-
-const FOLDED_PERSONA_SHARE = 0.4;
-const ORB = 190;
-const VOICE_CAROUSEL = PERSONA_PAGE;
 const HEADER_TOP = space[4];
 const HEADER = 44;
 
@@ -147,39 +122,7 @@ const PERSONA_PANE_BAR = 60;
 const ROWS =
   settings.swatch.row + groupHeight(1) + hairline + metrics.groupSpacing + groupHeight(3);
 
-const APPEARANCE_HEIGHT =
-  SHEET_TOP + PERSONA_PAGE + ORB + metrics.groupSpacing + ROWS + SHEET_BOTTOM;
-
-const NOTE = 18;
 const WORDS_SHEET = 260;
-
-const VOICE_HEIGHT =
-  HEADER_TOP +
-  HEADER +
-  hear.room +
-  VOICE_CAROUSEL +
-  metrics.groupSpacing +
-  groupHeight(3) +
-  metrics.groupSpacing +
-  NOTE +
-  SHEET_BOTTOM;
-
-const VoiceDetent = z.object({ height: z.literal(VOICE_HEIGHT) });
-
-interface Edges {
-  top: number;
-  leading: number;
-  trailing: number;
-  bottom: number;
-}
-
-interface Panes {
-  two: boolean;
-  edges: Edges;
-  personaPane: Size;
-  rowsPane: Size;
-  personaHeight: number;
-}
 
 const voiceSummary = (voice: string, talk: Talk | undefined) => {
   const personality = talk?.personalities.find(
@@ -191,84 +134,34 @@ const voiceSummary = (voice: string, talk: Talk | undefined) => {
     : voice;
 };
 
-const placePanes = (
-  { area, margin }: Page,
-  fold: Fold | undefined,
-  reported: Partial<Record<Pane, Size>>,
-): Panes => {
-  const two = area.width > area.height;
+const sizesOf = (room: Room, top: number) => {
+  const { size, fold, insets } = room;
+  const { bottom } = insets;
+  const height = size.height - top - bottom;
+  const split = settingsSplit(room, top);
+  const two = split !== undefined;
+  const width = size.width - (split ?? 0);
+  const rowsWidth = Math.min(width - 2 * metrics.rowInset, 480);
+  const carouselWidth = Math.min((split ?? size.width) - 2 * metrics.gutter, 380);
+  const stacked = fold && "y" in fold ? fold.y - top : height - ROWS - ROWS_TOP - ROWS_BOTTOM;
+  const personaHeight = two ? height : Math.max(0, stacked);
 
-  const edges = {
-    top: margin.top,
-    leading: margin.left,
-    trailing: margin.right,
-    bottom: margin.bottom,
-  };
-
-  const across = margin.left + area.width + margin.right;
-
-  const split = fold && "x" in fold ? fold.x : across / 2;
-
-  const personaPane = two
-    ? (reported.persona ?? { width: split - edges.leading, height: area.height })
-    : (reported.alone ?? { width: area.width, height: area.height });
-
-  const rowsPane = two
-    ? (reported.rows ?? { width: across - split - edges.trailing, height: area.height })
-    : personaPane;
-
-  const stacked =
-    fold && "y" in fold ? fold.y - edges.top : area.height - ROWS - SHEET_TOP - SHEET_BOTTOM;
-
-  const personaHeight = two ? personaPane.height : stacked;
-
-  return { two, edges, personaPane, rowsPane, personaHeight };
-};
-
-const sheetPreview = (beside: boolean, room: number) =>
-  beside
-    ? Math.min(BESIDE.preview, room - PERSONA_PAGE - 2 * SHEET_TOP)
-    : Math.max(SHORT_PREVIEW, Math.min(ORB, room - (APPEARANCE_HEIGHT - ORB)));
-
-const sizesOf = (width: number, room: number, panes: Panes | undefined) => {
-  const beside =
-    !panes &&
-    (width >= breakpoint.beside ||
-      (width >= breakpoint.besideShort && room < APPEARANCE_HEIGHT - ORB + SHORT_PREVIEW));
-
-  const contentWidth = Math.min(width - 2 * metrics.rowInset, 480);
-
-  const carouselWidth = panes
-    ? Math.min(panes.personaPane.width - 2 * metrics.gutter, BESIDE.carousel + 80)
-    : Math.min(BESIDE.carousel, (width - 3 * metrics.gutter) * 0.4);
-
-  const rowsWidth = beside ? width - carouselWidth - 3 * metrics.gutter : contentWidth;
-
-  const preview = panes
-    ? Math.max(
-        SHORT_PREVIEW,
-        Math.min(BESIDE.preview, panes.personaHeight - PERSONA_PAGE - PERSONA_PANE_BAR - SHEET_TOP),
-      )
-    : sheetPreview(beside, room);
-
-  const appearanceHeight = beside
-    ? Math.min(Math.max(BESIDE.height, VOICE_HEIGHT), room)
-    : APPEARANCE_HEIGHT - ORB + preview;
-
-  const orbSize = Math.min(
-    beside || panes ? BESIDE.orb : PREVIEW_ORB,
-    preview - settings.orb.around,
+  const preview = Math.max(
+    SHORT_PREVIEW,
+    Math.min(260, personaHeight - PERSONA_PAGE - PERSONA_PANE_BAR - ROWS_TOP),
   );
 
-  return { beside, contentWidth, carouselWidth, rowsWidth, preview, appearanceHeight, orbSize };
+  const orbSize = Math.min(settings.orb.roomy, preview - settings.orb.around);
+
+  return { width, rowsWidth, carouselWidth, personaHeight, preview, orbSize, split, two };
 };
 
 export const VoiceSettings = ({
-  sheet,
-  place,
-  height,
-  isPresented,
-  onDismiss,
+  page,
+  room,
+  top,
+  pane,
+  onVoice,
   voice,
   onVoiceChange,
   voiceEnabled,
@@ -279,19 +172,21 @@ export const VoiceSettings = ({
   preferences,
   talk,
 }: Props) => {
-  const phone = sheet === "phone";
+  const isPresented = page !== undefined;
+  const onVoicePage = page === "voice";
+  const focused = useIsFocused();
   const light = useColorScheme() === "light";
-  const insets = useSafeAreaInsets();
-  const [given, setGiven] = useState<number>();
-  const [reported, setReported] = useState<Partial<Record<Pane, Size>>>({});
-  const panes = place && placePanes(place.page, place.fold, reported);
-  const two = panes?.two === true;
-  const width = panes ? panes.rowsPane.width : (given ?? 0);
 
-  const { beside, contentWidth, carouselWidth, rowsWidth, preview, appearanceHeight, orbSize } =
-    sizesOf(width, height - insets.top - SHEET_GAP, panes);
+  const { width, rowsWidth, carouselWidth, personaHeight, preview, orbSize, split, two } = sizesOf(
+    room,
+    top,
+  );
 
-  const [onVoicePage, setOnVoicePage] = useState(false);
+  const {
+    size,
+    insets: { bottom },
+  } = room;
+
   const [take, setTake] = useState(0);
   const selectedVoice = VOICES.find((option) => option.id === voice) ?? VOICES[0];
   const reducedMotion = useReducedMotion();
@@ -312,29 +207,13 @@ export const VoiceSettings = ({
     tone.set(withSequence(...PHRASE.map((step) => withSpring(step.tone, motion.tone))));
   };
 
-  useVoicePreview(voice, isPresented && onVoicePage && voiceEnabled, take);
+  useVoicePreview(voice, focused && onVoicePage && voiceEnabled, take);
 
   const haptic = (enabled?: boolean) => {
     if (enabled ?? preferences.haptics) {
       void Haptics.selectionAsync();
     }
   };
-
-  const showVoices = (show: boolean) => {
-    haptic();
-    setOnVoicePage(show);
-  };
-
-  const back = onVoicePage
-    ? {
-        to: "Settings",
-        onPress: () => {
-          showVoices(false);
-        },
-      }
-    : { to: "Call", onPress: onDismiss };
-
-  const backInToolbar = useToolbarBack("settings", isPresented ? back : undefined, !!place);
 
   const slide = (shown: boolean, away: number, alignment: "top" | "center") => [
     frame({ maxWidth: Infinity, maxHeight: Infinity, alignment }),
@@ -349,17 +228,16 @@ export const VoiceSettings = ({
       preloadPersonas(PERSONA_VARIANTS.map((option) => option.id));
     }
   }, [isPresented]);
-  useEffect(() => {
-    if (!isPresented) {
-      setOnVoicePage(false);
-    }
-  }, [isPresented]);
+
+  const fade = useAnimatedStyle(() => ({
+    opacity: interpolate(pane.get(), [0.25, 1], [0, 1], Extrapolation.CLAMP),
+  }));
 
   const carousel = (
     <SelectionCarousel
       options={PERSONA_VARIANTS}
       value={persona}
-      width={beside || place ? carouselWidth : contentWidth}
+      width={carouselWidth}
       height={PERSONA_PAGE}
       preview={
         <Animated.View style={orbStyle}>
@@ -367,8 +245,7 @@ export const VoiceSettings = ({
             variant={persona}
             size={orbSize / calls.orb.drawn}
             state="idle"
-            paused={!isPresented}
-            drawn={!!place || isPresented}
+            paused={!isPresented || !focused}
             color={preferences.personaColor}
             palette={opalPaletteInput(preferences.opalPalette)}
           />
@@ -425,9 +302,7 @@ export const VoiceSettings = ({
           title="Voice"
           width={rowsWidth}
           label={`Voice, ${voiceLine}. Hear and change the voice and how it talks`}
-          onPress={() => {
-            showVoices(true);
-          }}
+          onPress={onVoice}
           testID="voice-row"
         >
           <Text tone="secondary" modifiers={[lineLimit(1)]}>
@@ -465,17 +340,13 @@ export const VoiceSettings = ({
 
   const voices = (
     <VoicePage
-      width={contentWidth}
-      backInToolbar={backInToolbar}
+      width={rowsWidth}
       tint={auraOf(persona, preferences, light)}
       voice={voice}
       enabled={voiceEnabled}
       locked={voiceLocked}
       talk={talk}
       onTalk={haptic}
-      onBack={() => {
-        showVoices(false);
-      }}
       onPress={() => {
         setTake((count) => count + 1);
       }}
@@ -492,202 +363,159 @@ export const VoiceSettings = ({
 
   const align = two ? "center" : "top";
 
-  const placed = place && panes && (
-    <SettingsPlace
-      shown={place.shown}
-      open={isPresented}
-      pane={place.pane}
-      two={two}
-      row={rowOf(panes, place.page, phone)}
-      edges={panes.edges}
-      persona={personaRoom(panes, onVoicePage)}
-      onPane={(pane, size) => {
-        setReported((now) =>
-          now[pane]?.width === size.width && now[pane]?.height === size.height
-            ? now
-            : { ...now, [pane]: { width: size.width, height: size.height } },
-        );
-      }}
-    >
-      {personaRoom(panes, onVoicePage) > 0 && carousel}
-      <ZStack
-        alignment="center"
-        modifiers={[frame({ maxWidth: Infinity, maxHeight: Infinity }), clipped()]}
-      >
-        <Column
-          alignment="center"
-          spacing={metrics.groupSpacing}
-          modifiers={[
-            ...(two ? [] : [padding({ top: SHEET_TOP })]),
-            ...slide(!onVoicePage, -width / 3, align),
-          ]}
-        >
-          {rows}
-        </Column>
-        <Column alignment="center" spacing={0} modifiers={slide(onVoicePage, width, align)}>
-          {voices}
-        </Column>
-      </ZStack>
-    </SettingsPlace>
-  );
+  // WHY: on one page Voice takes the persona’s place too. Beside the rows the persona stays.
+  const showPersona = two || !onVoicePage;
 
   return (
-    <>
-      {placed}
-      <Sheet
-        sheet={sheet}
-        placed={!!placed}
-        open={isPresented}
-        onVoicePage={onVoicePage}
-        width={width}
-        beside={beside}
-        appearanceHeight={appearanceHeight}
-        carousel={carousel}
-        rows={rows}
-        voices={voices}
-        onDismiss={onDismiss}
-        onLeaveVoices={() => {
-          showVoices(false);
-        }}
-        onClosed={() => {
-          setOnVoicePage(false);
-        }}
-        onWidth={setGiven}
-      />
-    </>
+    <Animated.View
+      testID="settings-place"
+      pointerEvents={isPresented ? "auto" : "none"}
+      accessibilityElementsHidden={!isPresented}
+      importantForAccessibility={isPresented ? "auto" : "no-hide-descendants"}
+      style={[StyleSheet.absoluteFill, fade]}
+    >
+      <Host seedColor={theme.tint} style={{ flex: 1 }}>
+        <ZStack
+          alignment="topLeading"
+          modifiers={[
+            frame({ maxWidth: Infinity, maxHeight: Infinity }),
+            padding({ top, bottom }),
+            accessibilityElement("contain"),
+            accessibilityIdentifier("voice-settings-sheet"),
+          ]}
+        >
+          {showPersona && (
+            <Column
+              alignment="center"
+              spacing={0}
+              modifiers={[frame({ width: split ?? size.width, height: personaHeight })]}
+            >
+              {carousel}
+            </Column>
+          )}
+          <ZStack
+            alignment="center"
+            modifiers={[
+              frame({ maxWidth: Infinity, maxHeight: Infinity }),
+              clipped(),
+              padding({ leading: split ?? 0, top: two || !showPersona ? 0 : personaHeight }),
+            ]}
+          >
+            <Column
+              alignment="center"
+              spacing={metrics.groupSpacing}
+              modifiers={[
+                ...(two ? [] : [padding({ top: ROWS_TOP })]),
+                ...slide(!onVoicePage, -width / 3, align),
+              ]}
+            >
+              {rows}
+            </Column>
+            <Column alignment="center" spacing={0} modifiers={slide(onVoicePage, width, align)}>
+              {voices}
+            </Column>
+          </ZStack>
+        </ZStack>
+      </Host>
+    </Animated.View>
   );
 };
 
-const rowOf = (panes: Panes, page: Page, phone: boolean) =>
-  panes.two && phone ? panes.edges.leading + page.area.width * FOLDED_PERSONA_SHARE : undefined;
-
-// WHY: on one page Voice takes the persona's place too; beside the rows the persona stays.
-const personaRoom = (panes: Panes, onVoicePage: boolean) =>
-  panes.two || !onVoicePage ? panes.personaHeight : 0;
-
 const VoicePage = ({
   width,
-  backInToolbar,
   tint: heardIn,
   voice,
   enabled,
   locked,
   talk: { talk, failure, change },
   onTalk,
-  onBack,
   onPress,
   onChange,
 }: {
   width: number;
-  backInToolbar: boolean;
   tint: string;
   voice: LiveVoice;
   enabled: boolean;
   locked: boolean;
   talk: TalkSettings;
   onTalk: () => void;
-  onBack: () => void;
   onPress: () => void;
   onChange: (next: string) => void;
 }) => (
-  <>
-    {backInToolbar ? null : (
-      <Row
-        alignment="center"
-        spacing={0}
-        style={{ width, height: HEADER }}
-        modifiers={[padding({ top: HEADER_TOP })]}
+  <ScrollView
+    showsIndicators={false}
+    modifiers={[frame({ maxWidth: Infinity, maxHeight: Infinity, alignment: "top" })]}
+  >
+    <Column alignment="center" spacing={0} modifiers={[padding({ bottom: space[6] })]}>
+      <SelectionCarousel
+        options={voiceOptions}
+        value={voice}
+        width={width}
+        height={PERSONA_PAGE}
+        preview={<Hear color={heardIn} />}
+        previewHeight={hear.room}
+        enabled={enabled}
+        disabledHint={locked ? "End the conversation to change voices." : "Loading your voice…"}
+        label="Voice"
+        testID="voice-carousel"
+        onPress={onPress}
+        onChange={onChange}
+      />
+      <Column
+        alignment="start"
+        spacing={metrics.groupSpacing}
+        modifiers={[padding({ top: metrics.groupSpacing })]}
       >
-        <NativeButton
-          label="Back"
-          systemImage="chevron.left"
-          onPress={onBack}
-          testID="voice-back"
-          modifiers={[
-            labelStyle("iconOnly"),
-            buttonStyle("glass"),
-            buttonBorderShape("circle"),
-            controlSize("large"),
-          ]}
-        />
-        <Spacer flexible />
-      </Row>
-    )}
-    <ScrollView
-      showsIndicators={false}
-      modifiers={[frame({ maxWidth: Infinity, maxHeight: Infinity, alignment: "top" })]}
-    >
-      <Column alignment="center" spacing={0} modifiers={[padding({ bottom: space[6] })]}>
-        <SelectionCarousel
-          options={voiceOptions}
-          value={voice}
-          width={width}
-          height={VOICE_CAROUSEL}
-          preview={<Hear color={heardIn} />}
-          previewHeight={hear.room}
-          enabled={enabled}
-          disabledHint={locked ? "End the conversation to change voices." : "Loading your voice…"}
-          label="Voice"
-          testID="voice-carousel"
-          onPress={onPress}
-          onChange={onChange}
-        />
-        <Column
-          alignment="start"
-          spacing={metrics.groupSpacing}
-          modifiers={[padding({ top: metrics.groupSpacing })]}
+        <Group width={width}>
+          <PickerRow
+            icon="face.smiling"
+            title="Personality"
+            width={width}
+            choices={talk?.personalities ?? []}
+            selection={talk?.settings.personality ?? UNSET.personality}
+            onChange={(next: string) => {
+              onTalk();
+              change({ personality: next });
+            }}
+            enabled={!!talk}
+            label="How chex comes across on calls"
+            testID="personality-picker"
+          />
+          <Separator />
+          <PickerRow
+            icon="speedometer"
+            title="Pace"
+            width={width}
+            choices={talk?.paces ?? []}
+            selection={talk?.settings.pace ?? UNSET.pace}
+            onChange={(next: string) => {
+              onTalk();
+              change({ pace: next });
+            }}
+            enabled={!!talk}
+            label="How fast chex talks on calls"
+            testID="pace-picker"
+          />
+          <Separator />
+          <Words
+            width={width}
+            words={talk?.settings.words}
+            enabled={!!talk}
+            onSave={(words) => {
+              change({ words });
+            }}
+          />
+        </Group>
+        <Text
+          variant="caption"
+          tone="secondary"
+          modifiers={[lineLimit(1), padding({ leading: metrics.rowInset })]}
         >
-          <Group width={width}>
-            <PickerRow
-              icon="face.smiling"
-              title="Personality"
-              width={width}
-              choices={talk?.personalities ?? []}
-              selection={talk?.settings.personality ?? UNSET.personality}
-              onChange={(next: string) => {
-                onTalk();
-                change({ personality: next });
-              }}
-              enabled={!!talk}
-              label="How chex comes across on calls"
-              testID="personality-picker"
-            />
-            <Separator />
-            <PickerRow
-              icon="speedometer"
-              title="Pace"
-              width={width}
-              choices={talk?.paces ?? []}
-              selection={talk?.settings.pace ?? UNSET.pace}
-              onChange={(next: string) => {
-                onTalk();
-                change({ pace: next });
-              }}
-              enabled={!!talk}
-              label="How fast chex talks on calls"
-              testID="pace-picker"
-            />
-            <Separator />
-            <Words
-              width={width}
-              words={talk?.settings.words}
-              enabled={!!talk}
-              onSave={(words) => {
-                change({ words });
-              }}
-            />
-          </Group>
-          <Text
-            variant="caption"
-            tone="secondary"
-            modifiers={[lineLimit(1), padding({ leading: metrics.rowInset })]}
-          >
-            {failure ?? "For every call, phone calls too."}
-          </Text>
-        </Column>
+          {failure ?? "For every call, phone calls too."}
+        </Text>
       </Column>
-    </ScrollView>
-  </>
+    </Column>
+  </ScrollView>
 );
 
 const auraOf = (persona: PersonaVariant, preferences: CallPreferences, light: boolean) => {
@@ -823,272 +651,6 @@ const Words = ({
         </SheetContent>
       </BottomSheet>
     </>
-  );
-};
-
-const Sheet = ({
-  sheet,
-  placed,
-  open,
-  onVoicePage,
-  width,
-  beside,
-  appearanceHeight,
-  carousel,
-  rows,
-  voices,
-  onDismiss,
-  onLeaveVoices,
-  onClosed,
-  onWidth,
-}: {
-  sheet: SettingsSheet;
-  placed: boolean;
-  open: boolean;
-  onVoicePage: boolean;
-  width: number;
-  beside: boolean;
-  appearanceHeight: number;
-  carousel: ReactNode;
-  rows: ReactNode;
-  voices: ReactNode;
-  onDismiss: () => void;
-  onLeaveVoices: () => void;
-  onClosed: () => void;
-  onWidth: (width: number) => void;
-}) => {
-  const phone = sheet === "phone";
-
-  const appearance = { height: appearanceHeight };
-  const voice = { height: VOICE_HEIGHT };
-  const detents = phone ? [appearance, voice] : [appearance];
-
-  const page = (shown: boolean, away: number, height: number) => [
-    frame({ height, alignment: "top" }),
-    frame({ maxWidth: Infinity }),
-    background(theme.sheet),
-    offset({ x: shown ? 0 : away }),
-    animation(motion.page, onVoicePage),
-    accessibilityHidden(!shown),
-  ];
-
-  return (
-    <Host seedColor={theme.tint} avoids="system" style={{ position: "absolute" }}>
-      <BottomSheet
-        keepMounted
-        isPresented={!placed && open}
-        onIsPresentedChange={(presented) => {
-          if (!presented && !placed) {
-            onDismiss();
-          }
-        }}
-        onDismiss={onClosed}
-      >
-        <SheetContent
-          modifiers={[
-            presentationDragIndicator("visible"),
-            presentationDetents(detents, {
-              selection: phone && onVoicePage ? voice : appearance,
-              onSelectionChange: (detent) => {
-                if (!phone) {
-                  return;
-                }
-
-                const voiceSized = VoiceDetent.safeParse(detent).success;
-
-                if (voiceSized === onVoicePage) {
-                  return;
-                }
-
-                if (onVoicePage) {
-                  onLeaveVoices();
-                } else {
-                  onDismiss();
-                }
-              },
-            }),
-            ...(phone
-              ? []
-              : [presentationSizing(sheet, { fitted: { horizontal: false, vertical: true } })]),
-            presentationBackground(theme.sheet),
-          ]}
-        >
-          <ZStack
-            alignment="bottom"
-            modifiers={[
-              ...(phone
-                ? [
-                    frame({
-                      maxWidth: Infinity,
-                      minHeight: 0,
-                      maxHeight: Infinity,
-                      alignment: "bottom",
-                    }),
-                    clipped(),
-                  ]
-                : [
-                    frame({ height: appearanceHeight }),
-                    frame({ maxWidth: Infinity }),
-                    clipped(),
-                    animation(motion.page, onVoicePage),
-                  ]),
-              accessibilityElement("contain"),
-              accessibilityIdentifier("voice-settings-sheet"),
-            ]}
-          >
-            <RNHostView>
-              <View
-                pointerEvents="none"
-                onLayout={({ nativeEvent }) => {
-                  if (!placed) {
-                    onWidth(nativeEvent.layout.width);
-                  }
-                }}
-                style={StyleSheet.absoluteFill}
-              />
-            </RNHostView>
-            {!placed &&
-              width > 0 &&
-              (beside ? (
-                <Row
-                  alignment="center"
-                  spacing={metrics.gutter}
-                  style={{ paddingHorizontal: metrics.gutter }}
-                  modifiers={page(!onVoicePage, -width / 3, appearanceHeight)}
-                >
-                  {carousel}
-                  <Column spacing={metrics.groupSpacing}>{rows}</Column>
-                </Row>
-              ) : (
-                <Column
-                  alignment="center"
-                  spacing={metrics.groupSpacing}
-                  style={{ paddingTop: SHEET_TOP }}
-                  modifiers={page(!onVoicePage, -width / 3, appearanceHeight)}
-                >
-                  {carousel}
-                  {rows}
-                </Column>
-              ))}
-            {!placed && width > 0 && (
-              <Column
-                alignment="center"
-                spacing={0}
-                modifiers={page(onVoicePage, width, phone ? VOICE_HEIGHT : appearanceHeight)}
-              >
-                {voices}
-              </Column>
-            )}
-          </ZStack>
-        </SheetContent>
-      </BottomSheet>
-    </Host>
-  );
-};
-
-const SettingsPlace = ({
-  shown,
-  open,
-  pane: opened,
-  two,
-  row,
-  edges: { top, leading, trailing, bottom },
-  persona: personaHeight,
-  onPane,
-  children: [persona, rows],
-}: {
-  shown: boolean;
-  open: boolean;
-  pane: SharedValue<number>;
-  two: boolean;
-  row?: number | undefined;
-  edges: { top: number; leading: number; trailing: number; bottom: number };
-  persona: number;
-  onPane: (pane: Pane, size: Size) => void;
-  children: [ReactNode, ReactNode];
-}) => {
-  const fade = useAnimatedStyle(() => ({
-    opacity: shown ? interpolate(opened.get(), [0.25, 1], [0, 1], Extrapolation.CLAMP) : 0,
-  }));
-
-  const pane = (name: Pane, sides: { leading: number; trailing: number }) => [
-    frame({ maxWidth: Infinity, maxHeight: Infinity, alignment: "top" }),
-    onGeometryChange((size) => {
-      onPane(name, size);
-    }),
-    padding({ top, bottom, ...sides }),
-  ];
-
-  const personaPane = (
-    <Column
-      alignment="center"
-      spacing={0}
-      modifiers={pane(two ? "persona" : "alone", { leading, trailing: two ? 0 : trailing })}
-    >
-      <Column
-        alignment="center"
-        spacing={0}
-        modifiers={[
-          two ? frame({ maxHeight: Infinity }) : frame({ height: personaHeight }),
-          frame({ maxWidth: Infinity }),
-        ]}
-      >
-        <Spacer flexible />
-        {persona}
-        <Spacer flexible />
-      </Column>
-      {two ? null : rows}
-    </Column>
-  );
-
-  const rowsPane = (
-    <Column alignment="center" spacing={0} modifiers={pane("rows", { leading: 0, trailing })}>
-      {rows}
-    </Column>
-  );
-
-  return (
-    <Animated.View
-      testID="settings-place"
-      pointerEvents={open ? "auto" : "none"}
-      accessibilityElementsHidden={!open}
-      importantForAccessibility={open ? "auto" : "no-hide-descendants"}
-      style={[StyleSheet.absoluteFill, fade]}
-    >
-      <Host seedColor={theme.tint} style={{ flex: 1 }}>
-        <ZStack
-          modifiers={[
-            frame({ maxWidth: Infinity, maxHeight: Infinity }),
-            accessibilityElement("contain"),
-            accessibilityIdentifier("voice-settings-sheet"),
-          ]}
-        >
-          <Rectangle
-            modifiers={[foregroundStyle(theme.sheet), padding({ top, leading, trailing, bottom })]}
-          />
-          {row === undefined ? (
-            <ArrangementView
-              modifiers={[
-                arrangementViewStyle("split", { axes: "horizontal" }),
-                frame({ maxWidth: Infinity, maxHeight: Infinity }),
-              ]}
-            >
-              <ArrangementView.Primary>{personaPane}</ArrangementView.Primary>
-              <ArrangementView.Secondary>
-                {two ? rowsPane : <Spacer flexible />}
-              </ArrangementView.Secondary>
-            </ArrangementView>
-          ) : (
-            <Row spacing={0} modifiers={[frame({ maxWidth: Infinity, maxHeight: Infinity })]}>
-              <Column spacing={0} modifiers={[frame({ width: row })]}>
-                {personaPane}
-              </Column>
-              {rowsPane}
-            </Row>
-          )}
-        </ZStack>
-      </Host>
-    </Animated.View>
   );
 };
 

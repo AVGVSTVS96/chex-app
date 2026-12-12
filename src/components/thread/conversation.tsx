@@ -1,0 +1,83 @@
+import { Column } from "@expo/ui";
+import { contentShape, frame, onTapGesture, padding, shapes } from "@expo/ui/swift-ui/modifiers";
+import type { ReactNode } from "react";
+
+import { useField } from "@/components/tasks/pages";
+import { Composer } from "@/components/thread/composer";
+import type { Idle } from "@/components/thread/composer";
+import { draftKey, useReply } from "@/hooks/use-draft";
+import type { Picked } from "@/live/media";
+import type { TaskItem } from "@/live/task-list";
+import type { ReplyTarget } from "@/live/tasks";
+import { gaps, mask, metrics } from "@/ui/tokens";
+
+import { ConversationView } from "../../../modules/pages/conversation";
+
+export const Conversation = ({
+  channel,
+  variant,
+  foot,
+  idle,
+  status,
+  onSend,
+  children,
+}: {
+  channel: TaskItem;
+  variant: "chat" | "thread";
+  foot: number;
+  idle?: Idle | undefined;
+  status?: ReactNode;
+  onSend: (text: string, media: Picked[], replyTo?: ReplyTarget) => void;
+  children: (onReply: (quote: ReplyTarget) => void) => ReactNode;
+}) => {
+  const field = useField();
+  const draft = draftKey(channel);
+  const [replying, setReplying] = useReply(draft);
+  const chat = variant === "chat";
+
+  return (
+    ConversationView && (
+      <ConversationView
+        key={draft.scope}
+        head={chat ? metrics.chat.head : metrics.head.under}
+        clearance={metrics.chat.foot}
+        headColors={mask.chat.head}
+        footColors={mask.chat.foot}
+      >
+        <Column
+          alignment="start"
+          spacing={gaps[variant]}
+          modifiers={[
+            padding({ horizontal: chat ? metrics.chat.gutter : 0 }),
+            frame({ maxWidth: Infinity, alignment: "leading" }),
+            contentShape(shapes.rectangle()),
+            onTapGesture(() => field.current?.blur()),
+          ]}
+        >
+          {children(setReplying)}
+        </Column>
+        <Column
+          alignment="start"
+          spacing={metrics.thread.workLine.above}
+          modifiers={[frame({ maxWidth: Infinity })]}
+        >
+          {status}
+          <Composer
+            input={field}
+            draft={draft}
+            placeholder={chat ? "Message chex" : "Add a reply"}
+            idle={idle}
+            foot={foot}
+            quote={replying ?? undefined}
+            onUnquote={() => {
+              setReplying(null);
+            }}
+            onSend={(text, media) => {
+              onSend(text, media, replying ?? undefined);
+            }}
+          />
+        </Column>
+      </ConversationView>
+    )
+  );
+};

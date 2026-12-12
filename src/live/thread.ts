@@ -1,10 +1,7 @@
 import { timeOfDay } from "./calls";
-import type { ChannelId } from "./channels";
-import type { Sending } from "./chat";
+import type { Sent } from "./chat";
 import type { AskTurn, Chat, ChatTurn } from "./tasks";
 import { startOfDay } from "./tasks";
-
-type Sent = Sending<ChannelId>;
 
 export interface Asked {
   turn: ChatTurn;

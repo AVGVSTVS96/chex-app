@@ -1,0 +1,13 @@
+import { requireNativeView } from "expo";
+import type { ReactElement } from "react";
+
+interface Props {
+  head: number;
+  clearance: number;
+  headColors: readonly string[];
+  footColors: readonly string[];
+  children: [messages: ReactElement, dock: ReactElement];
+}
+
+export const ConversationView =
+  process.env.EXPO_OS === "ios" ? requireNativeView<Props>("Pages", "ConversationView") : null;

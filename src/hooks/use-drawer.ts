@@ -1,15 +1,13 @@
 import { File, Paths } from "expo-file-system";
-import { useState, useSyncExternalStore } from "react";
+import { useSyncExternalStore } from "react";
 
 import { chex } from "@/chex";
-import { useWatch } from "@/hooks/use-watch";
-import type { ChannelDetail, ChannelId } from "@/live/channels";
-import type { ReplyFile } from "@/live/tasks";
+import type { TaskItem } from "@/live/task-list";
 
-let opened: ChannelId | null = null;
+let opened: TaskItem["id"] | null = null;
 const listeners = new Set<() => void>();
 
-const set = (channel: ChannelId | null) => {
+const set = (channel: TaskItem["id"] | null) => {
   opened = channel;
 
   for (const heard of listeners) {
@@ -17,7 +15,7 @@ const set = (channel: ChannelId | null) => {
   }
 };
 
-export const openDrawer = (channel: ChannelId) => {
+export const openDrawer = (channel: TaskItem["id"]) => {
   set(channel);
 };
 
@@ -35,30 +33,13 @@ const listen = (heard: () => void) => {
 
 export const useOpenDrawer = () => useSyncExternalStore(listen, () => opened);
 
-export const useChannelDetail = (id: ChannelId) => {
-  const [detail, setDetail] = useState<ChannelDetail>();
+export const pictureOf = (id: string) => chex.channels.upload(id);
 
-  const watching = useWatch(
-    id,
-    async (after, signal, channel) => await chex.channels.get(channel, after, signal),
-    (answer) => {
-      setDetail(answer);
-    },
-  );
-
-  return {
-    detail: detail?.channel.id === id ? detail : undefined,
-    offline: watching === "offline",
-  };
-};
-
-export const pictureOf = (file: ReplyFile) => chex.channels.upload(file.id);
-
-export const preview = async (file: ReplyFile) => {
-  const { uri, headers } = pictureOf(file);
-  const kept = new File(Paths.cache, `${file.id} ${file.name.replaceAll("/", " ")}`);
+export const preview = async (id: string, name: string) => {
+  const { uri, headers } = pictureOf(id);
+  const kept = new File(Paths.cache, `${encodeURIComponent(id)} ${name.replaceAll("/", " ")}`);
 
   await File.preview(await File.downloadFileAsync(uri, kept, { headers, idempotent: true }), {
-    title: file.name,
+    title: name,
   });
 };

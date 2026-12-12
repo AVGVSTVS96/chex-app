@@ -1,14 +1,16 @@
 import { Column, Icon, Row, ScrollView, TextInput } from "@expo/ui";
-import { HStack, Mask, Rectangle, ZStack } from "@expo/ui/swift-ui";
+import { HStack, Mask, ProgressView, Rectangle } from "@expo/ui/swift-ui";
 import {
   accessibilityLabel,
   background,
   clipShape,
   contentShape,
+  disabled,
   fixedSize,
   foregroundStyle,
   frame,
   glassEffect,
+  lineLimit,
   monospacedDigit,
   padding,
   scrollClipDisabled,
@@ -23,11 +25,11 @@ import { useField } from "@/components/tasks/pages";
 import { Empty, Failure, Loading, UNREACHED } from "@/components/tasks/parts";
 import { Meta } from "@/components/tasks/rows";
 import { failure } from "@/hooks/use-failures";
-import { SIGN_WORDS, previewOf, shareOf, tasksOf } from "@/live/channels";
-import type { Channel, Sign as SignState, TaskLine } from "@/live/channels";
+import type { Sign as SignState } from "@/live/channels";
 import { newKey } from "@/live/chat";
+import { tasksOf } from "@/live/task-list";
+import type { TaskItem, TaskLine } from "@/live/task-list";
 import { clock } from "@/live/tasks";
-import type { TaskId } from "@/live/tasks";
 import { motion } from "@/motion";
 import { useOnCover } from "@/screens/shell";
 import { theme } from "@/theme";
@@ -40,7 +42,7 @@ import { Press, Sign, Workers } from "../../../modules/rows";
 const { tasks: look } = metrics;
 
 export const TaskList = ({
-  channels,
+  items,
   failed,
   selected,
   alone,
@@ -48,12 +50,12 @@ export const TaskList = ({
   onOpen,
   onStart,
 }: {
-  channels: Channel[] | undefined;
+  items: TaskItem[] | undefined;
   failed: boolean;
-  selected: TaskId | null;
+  selected: TaskItem["id"] | null;
   alone: boolean;
   foot: number;
-  onOpen: (session: TaskId) => void;
+  onOpen: (item: TaskItem) => void;
   onStart: (prompt: string, key: string) => Promise<void>;
 }) => {
   const [typing, setTyping] = useState(false);
@@ -61,15 +63,16 @@ export const TaskList = ({
   const side = alone ? gutters.alone : 0;
 
   return (
-    <ZStack
-      alignment="bottom"
+    <Column
+      alignment="center"
+      spacing={0}
       modifiers={[
         padding({ leading: side, trailing: side }),
         frame({ maxWidth: Infinity, maxHeight: Infinity, alignment: "top" }),
       ]}
     >
-      {channels ? (
-        <Rows channels={channels} selected={selected} foot={foot} onOpen={onOpen} />
+      {items ? (
+        <Rows items={items} selected={selected} onOpen={onOpen} />
       ) : (
         <Column
           alignment="center"
@@ -80,39 +83,36 @@ export const TaskList = ({
         </Column>
       )}
       <NewTask foot={foot} onTyping={setTyping} onStart={onStart} />
-    </ZStack>
+    </Column>
   );
 };
 
 const Rows = ({
-  channels,
+  items,
   selected,
-  foot,
   onOpen,
 }: {
-  channels: Channel[];
-  selected: TaskId | null;
-  foot: number;
-  onOpen: (session: TaskId) => void;
+  items: TaskItem[];
+  selected: TaskItem["id"] | null;
+  onOpen: (item: TaskItem) => void;
 }) => {
   const cover = useOnCover();
-  const { now, earlier } = tasksOf(channels);
-  const under = foot + look.field.height;
+  const { now, earlier } = tasksOf(items);
 
   const rows = (lines: TaskLine[]) =>
     lines.map((line) => (
       <TaskRow
-        key={line.channel.id}
+        key={line.item.id}
         line={line}
-        selected={line.channel.session === selected}
+        selected={line.item.id === selected}
         onOpen={() => {
-          onOpen(line.channel.session);
+          onOpen(line.item);
         }}
       />
     ));
 
   return (
-    <Faded under={under + look.fade.solid}>
+    <Faded>
       <ScrollView
         showsIndicators={false}
         modifiers={[
@@ -129,7 +129,7 @@ const Rows = ({
               top: look.top[cover ? "cover" : "open"],
               leading: space[2],
               trailing: space[2],
-              bottom: under + look.end,
+              bottom: look.end,
             }),
             frame({ maxWidth: Infinity, alignment: "top" }),
           ]}
@@ -175,7 +175,7 @@ const band = (colors: string[], height: number) => (
 );
 
 // WHY: rows fade out under the top edge and are gone before they reach the field, which stays clear of them down to the foot.
-const Faded = ({ under, children }: { under: number; children: ReactNode }) => (
+const Faded = ({ children }: { children: ReactNode }) => (
   <Mask
     alignment="top"
     modifiers={[frame({ maxWidth: Infinity, maxHeight: Infinity, alignment: "top" })]}
@@ -196,7 +196,7 @@ const Faded = ({ under, children }: { under: number; children: ReactNode }) => (
         />
         {band([mask.shown, mask.faint], look.fade.clear)}
         {band([mask.faint, mask.hidden], look.fade.faint)}
-        {band([mask.hidden, mask.hidden], under)}
+        {band([mask.hidden, mask.hidden], look.fade.solid)}
       </Column>
     </Mask.Content>
   </Mask>
@@ -211,16 +211,14 @@ const TaskRow = ({
   selected: boolean;
   onOpen: () => void;
 }) => {
-  const { channel, sign } = line;
-  const preview = previewOf(line);
-  const workers = sign === "working" ? (channel.live?.agents.working ?? 0) : 0;
+  const { name, sign, word, preview, workers } = line;
 
   return (
     <Press
       scale={motion.press.row.scale}
       duration={motion.press.row.duration}
       onPress={onOpen}
-      modifiers={[accessibilityLabel(`${channel.name}, ${SIGN_WORDS[sign]}. Opens it`)]}
+      modifiers={[accessibilityLabel(`${name}, ${word}. Opens it`)]}
     >
       <Row
         alignment="start"
@@ -238,7 +236,7 @@ const TaskRow = ({
           contentShape(shapes.rectangle()),
         ]}
       >
-        <TaskSign sign={sign} share={shareOf(line)} />
+        <TaskSign sign={sign} share={line.share} />
         <Column
           alignment="start"
           spacing={0}
@@ -250,9 +248,9 @@ const TaskRow = ({
               variant="headline"
               modifiers={[frame({ maxWidth: Infinity, alignment: "leading" })]}
             >
-              {channel.name}
+              {name}
             </Text>
-            <Trailing line={line} workers={workers} />
+            <Trailing line={line} />
           </HStack>
           {preview ? (
             <Markdown
@@ -311,8 +309,8 @@ const TaskSign = ({ sign, share }: { sign: SignState; share: number }) => {
   );
 };
 
-const Trailing = ({ line, workers }: { line: TaskLine; workers: number }) => {
-  const { sign } = line;
+const Trailing = ({ line }: { line: TaskLine }) => {
+  const { sign, word, workers } = line;
 
   if (sign === "needs" || sign === "failed") {
     return (
@@ -322,7 +320,7 @@ const Trailing = ({ line, workers }: { line: TaskLine; workers: number }) => {
         tone={sign === "needs" ? "needs" : "danger"}
         modifiers={[fixedSize({ horizontal: true, vertical: false })]}
       >
-        {SIGN_WORDS[sign]}
+        {word}
       </Text>
     );
   }
@@ -353,6 +351,10 @@ const Trailing = ({ line, workers }: { line: TaskLine; workers: number }) => {
     );
   }
 
+  if ("subject" in line.item && (sign === "idle" || line.item.status === "dismissed")) {
+    return <Meta text={word} />;
+  }
+
   return <Meta text={sign === "working" ? "now" : clock(new Date(line.at))} />;
 };
 
@@ -368,27 +370,32 @@ const NewTask = ({
   const input = useField();
   const [text, setText] = useState("");
   const [failed, setFailed] = useState<string>();
+  const [busy, setBusy] = useState(false);
   const sending = useRef<{ prompt: string; key: string }>(undefined);
   const prompt = text.trim();
 
   const start = async () => {
-    if (!prompt) {
+    if (!prompt || busy) {
       return;
     }
 
     // WHY: a retry of the same words carries the same key, so chex starts one task, not two.
     const sent = sending.current?.prompt === prompt ? sending.current : { prompt, key: newKey() };
     sending.current = sent;
+    setBusy(true);
     setFailed(undefined);
 
     try {
       await onStart(sent.prompt, sent.key);
+      sending.current = undefined;
       setText("");
       input.current?.clear();
       input.current?.blur();
     } catch (error) {
       setFailed(failure("Not started", error));
     }
+
+    setBusy(false);
   };
 
   return (
@@ -411,6 +418,7 @@ const NewTask = ({
             top: look.field.trailing,
             bottom: look.field.trailing,
           }),
+          disabled(busy),
           frame({ minHeight: look.field.height }),
           frame({ maxWidth: Infinity }),
           glassEffect({
@@ -437,6 +445,7 @@ const NewTask = ({
           testID="new-task-input"
           modifiers={[
             foregroundStyle(theme.text),
+            lineLimit(metrics.thread.field.lines),
             frame({ maxWidth: Infinity, minHeight: touch.inner, alignment: "leading" }),
           ]}
         />
@@ -456,7 +465,11 @@ const NewTask = ({
               accessibilityLabel("Start task"),
             ]}
           >
-            <Icon name="arrow.up" size={metrics.symbol.bar} color={theme.onProminent} />
+            {busy ? (
+              <ProgressView />
+            ) : (
+              <Icon name="arrow.up" size={metrics.symbol.bar} color={theme.onProminent} />
+            )}
           </Row>
         ) : null}
       </Row>

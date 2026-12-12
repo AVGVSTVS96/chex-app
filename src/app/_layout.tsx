@@ -57,7 +57,7 @@ const RootLayout = () => {
 };
 
 const Tabs = () => {
-  const { needs } = useTaskCounts(undefined);
+  const { needs } = useTaskCounts();
   const onCall = useMicHeld();
 
   return (
