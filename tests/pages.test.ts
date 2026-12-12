@@ -3,6 +3,7 @@ import test from "node:test";
 
 import { Channel } from "../src/live/channels";
 import { taskFor, taskTarget } from "../src/live/task-selection";
+import { TaskRow } from "../src/live/tasks";
 import { Work } from "../src/live/work";
 
 const old = Channel.parse({
@@ -50,4 +51,25 @@ test("tabs open by ID, Calls can link by session and the task survives a restart
   assert.equal(resolve("ch_house"), undefined);
   const restarted = { ...task, sessionId: old.session };
   assert.equal(taskFor([restarted], taskTarget(task.id, undefined), undefined), restarted);
+});
+
+test("Calls can still open an old session or agent after the server separates channels from tasks", () => {
+  const migrated = { ...old, workspace: null };
+
+  const session = TaskRow.parse({
+    id: old.session,
+    app: "voice",
+    name: old.name,
+    place: "",
+    state: "idle",
+    running: false,
+    line: "",
+    since: "",
+    at: "",
+    track: [],
+    agents: [{ id: "a_seed", label: "Seeds", state: "done" }],
+  });
+
+  assert.equal(taskFor([task], taskTarget(old.session), undefined, [migrated]), migrated);
+  assert.equal(taskFor([task], taskTarget(undefined, "a_seed"), [session], [migrated]), migrated);
 });

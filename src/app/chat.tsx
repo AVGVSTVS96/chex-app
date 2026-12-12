@@ -4,13 +4,10 @@ import { useEffect } from "react";
 import { useCall, useMicHeld } from "@/call/use-call";
 import { General } from "@/components/chat/general";
 import { Empty, Loading, UNREACHED } from "@/components/tasks/parts";
-import { TaskThread, WaitingThread } from "@/components/thread/task-thread";
-import { useWorkDetail } from "@/hooks/use-channels";
 import { useChat } from "@/hooks/use-general";
 import { openSidebar, showThread, useSidebarEdge } from "@/hooks/use-sidebar";
 import { useVoicePreference } from "@/hooks/use-voice-preference";
 import { linesOf } from "@/live/general";
-import { WorkId } from "@/live/work";
 import { AdaptivePages } from "@/screens/tab-page";
 
 const Chat = () => {
@@ -27,10 +24,7 @@ const Chat = () => {
     useChat(open);
 
   const callChex = useCallChex();
-  const work = WorkId.safeParse(thread).data;
-  const { detail, offline: disconnected, missing } = useWorkDetail(work ?? null, open);
   const linked = channels?.find((one) => one.id === thread && one.kind === "channel");
-  const item = work ? detail?.task : linked;
 
   useEffect(() => {
     if (open && linkedId !== undefined) {
@@ -52,15 +46,9 @@ const Chat = () => {
                   showThread(null);
                 },
               },
-              render: ({ active, foot }) =>
-                item ? (
-                  <TaskThread key={item.id} item={item} open={active} foot={foot} />
-                ) : (
-                  <WaitingThread
-                    offline={disconnected || offline}
-                    missing={missing || (!work && !!channels)}
-                  />
-                ),
+              listed: linked,
+              offline,
+              loaded: !!channels,
             }
           : null
       }

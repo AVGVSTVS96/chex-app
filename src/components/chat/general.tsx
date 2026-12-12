@@ -1,6 +1,11 @@
 import { Row } from "@expo/ui";
 import { ZStack } from "@expo/ui/swift-ui";
-import { accessibilityAddTraits, frame, padding } from "@expo/ui/swift-ui/modifiers";
+import {
+  accessibilityAddTraits,
+  accessibilityIdentifier,
+  frame,
+  padding,
+} from "@expo/ui/swift-ui/modifiers";
 
 import { Lines } from "@/components/chat/lines";
 import { Orb } from "@/components/chat/orb";
@@ -68,9 +73,9 @@ export const General = ({
         variant="detail"
         weight="semibold"
         numberOfLines={1}
-        testID="chat-channel"
         modifiers={[
           accessibilityAddTraits(["isHeader"]),
+          accessibilityIdentifier("chat-channel"),
           padding({ horizontal: chat.gutter }),
           frame({ height: metrics.tool }),
           glass("capsule", { disabled: true }),

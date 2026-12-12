@@ -189,3 +189,22 @@ test("what you did in a thread reads as an event, and a voice message as your wo
     text: "(aside) done",
   });
 });
+
+test("an accepted answer stays settled through a delayed poll and cannot be sent twice", async () => {
+  let writes = 0;
+
+  const outbox = createOutbox(async () => {
+    writes += 1;
+
+    return writes > 1 ? failed : undefined;
+  });
+
+  const answer = { ...message, settles: { ask: "7", choices: ["Warm"] } };
+  await outbox.send(id, answer);
+  outbox.reconcile(id, chat([asked("open")]));
+  await outbox.send(id, answer);
+  assert.equal(writes, 1);
+  assert.equal(outbox.read(id).length, 1);
+  outbox.reconcile(id, chat([asked("answered")]));
+  assert.deepEqual(outbox.read(id), []);
+});

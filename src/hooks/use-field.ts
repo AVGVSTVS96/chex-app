@@ -1,13 +1,6 @@
 import type { TextInputRef } from "@expo/ui";
 import { createContext, useContext, useEffect, useRef } from "react";
 
-import type { TaskId } from "@/live/tasks";
-
-export interface TasksAt {
-  task?: TaskId | undefined;
-  agent?: string | undefined;
-}
-
 export const Showing = createContext(true);
 
 export const useField = () => {

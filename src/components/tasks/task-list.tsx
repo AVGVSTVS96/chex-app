@@ -21,10 +21,10 @@ import { useRef, useState } from "react";
 import type { ReactNode } from "react";
 
 import { Markdown } from "@/components/markdown";
-import { useField } from "@/components/tasks/pages";
 import { Empty, Failure, Loading, UNREACHED } from "@/components/tasks/parts";
 import { Meta } from "@/components/tasks/rows";
 import { failure } from "@/hooks/use-failures";
+import { useField } from "@/hooks/use-field";
 import type { Sign as SignState } from "@/live/channels";
 import { newKey } from "@/live/chat";
 import { tasksOf } from "@/live/task-list";

@@ -17,6 +17,7 @@ export const useTaskList = (open: boolean) => {
   const work = useWorkList(open && separate);
 
   return {
+    channels: list.channels,
     items: separate ? work.tasks : list.channels?.filter(isTaskTopic),
     offline: separate ? work.offline : list.offline,
     current: separate ? work.current : list.current,

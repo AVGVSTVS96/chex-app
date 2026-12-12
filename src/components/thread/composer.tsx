@@ -17,9 +17,9 @@ import type { RefObject } from "react";
 
 import { AddMedia } from "@/components/media/add-media";
 import { Waiting } from "@/components/media/waiting";
-import { Showing } from "@/components/tasks/pages";
 import { Quoted } from "@/components/thread/quote";
 import { useDraft } from "@/hooks/use-draft";
+import { Showing } from "@/hooks/use-field";
 import type { DraftKey } from "@/live/drafts";
 import { MOST } from "@/live/media";
 import type { Picked } from "@/live/media";

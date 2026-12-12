@@ -12,8 +12,7 @@ still thread-header
 open-up: pose cover-up
 open-up: settle
 open-up: shoot folded
-open-up: tree folded
-open-up: absent chat-menu
+open-up: inactive chat-menu
 open-up: frame thread-header
 open-up: pose open-up
 open-up: settle
@@ -44,7 +43,7 @@ absent thread-header
 shoot missing
 tap back
 settle
-absent back
+inactive back
 frame new-task-input
 tap Garden plan, Working
 settle

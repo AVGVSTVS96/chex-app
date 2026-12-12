@@ -7,8 +7,9 @@ import type { ColorValue } from "react-native";
 import { SafeAreaProvider, SafeAreaView, useSafeAreaInsets } from "react-native-safe-area-context";
 
 import { PageChrome } from "@/components/tasks/bar";
-import type { Back } from "@/components/tasks/bar";
-import { Showing } from "@/components/tasks/pages";
+import { ThreadDetail } from "@/components/thread/task-thread";
+import type { ThreadSelection } from "@/components/thread/task-thread";
+import { Showing } from "@/hooks/use-field";
 import { motion, rowsKey } from "@/motion";
 import { useColumnBack, useDockFoot } from "@/screens/shell";
 import { theme } from "@/theme";
@@ -28,12 +29,6 @@ interface Page {
   foot: number;
 }
 
-interface Detail {
-  id: string;
-  back: Back;
-  render: (page: Page) => ReactNode;
-}
-
 // WHY: SwiftUI sizes both panes in one pass. JS only needs visibility for focus and selection.
 export const AdaptivePages = ({
   tab,
@@ -41,7 +36,7 @@ export const AdaptivePages = ({
   children,
 }: {
   tab: "chat" | "tasks";
-  detail: Detail | null;
+  detail: ThreadSelection | null;
   children: (page: Page & { paired: boolean }) => ReactNode;
 }) => {
   const { left, right } = useSafeAreaInsets();
@@ -70,7 +65,11 @@ export const AdaptivePages = ({
           <Column alignment="center" spacing={0} modifiers={[fill]}>
             <PageChrome value={inColumn ? {} : { back: detail?.back }}>
               <Showing value={secondary}>
-                {detail ? detail.render({ active: secondary, foot }) : <Spacer />}
+                {detail ? (
+                  <ThreadDetail selection={detail} open={secondary} foot={foot} />
+                ) : (
+                  <Spacer />
+                )}
               </Showing>
             </PageChrome>
           </Column>

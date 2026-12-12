@@ -37,6 +37,7 @@ import XCTest
 //   swipe-down <query>    drags from the element down to the screen's foot, the way you pull a keyboard away
 //   no-keyboard [name]    checks the keyboard has gone, naming the step in its failure
 //   tree <name>           keeps the accessibility tree as it is now, as <name>
+//   inactive <id>         checks that no element with this id accepts a tap, including mounted offscreen pages
 //   absent <id>           checks no element has that id
 //   chex down|up           has the stand-in drop every read from now on, as when chex can't be reached, or answer again
 //   system <label>        taps that button on a system alert, like a permission's Allow, if one shows
@@ -248,6 +249,11 @@ final class DuoTests: XCTestCase {
                 } else {
                     print("duo-frame no system alert with \(argument)")
                 }
+            case "inactive":
+                let matches = app.descendants(matching: .any).matching(identifier: argument)
+                XCTAssertTrue(waitUntil(timeout: 3, interval: 100_000) {
+                    !matches.allElementsBoundByIndex.contains { $0.isHittable && $0.isEnabled }
+                }, "\(argument) is still interactive")
             case "absent":
                 XCTAssertTrue(waitUntil(timeout: 3, interval: 100_000) { !app.descendants(matching: .any)[argument].exists }, "\(argument) is there")
             case "frame": element(argument).map { print("duo-frame \(argument) \($0.frame)") }

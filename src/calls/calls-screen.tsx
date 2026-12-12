@@ -19,7 +19,6 @@ import type { Words } from "@/calls/transcript-page";
 import { timeOf } from "@/calls/words";
 import type { PersonaVariant } from "@/components/persona/variants";
 import type { Back } from "@/components/tasks/bar";
-import type { TasksAt } from "@/components/tasks/pages";
 import { VoiceSettings } from "@/components/voice-settings";
 import { useAgentLine } from "@/hooks/use-agent-line";
 import { useCallActivity } from "@/hooks/use-call-activity";
@@ -36,6 +35,7 @@ import { useVoicePreference } from "@/hooks/use-voice-preference";
 import { activityOrb } from "@/live/activity-orb";
 import type { CallCard } from "@/live/agents";
 import type { CallId, CallSummary } from "@/live/calls";
+import type { TaskId } from "@/live/tasks";
 import type { LiveVoice } from "@/live/voices";
 import { motion } from "@/motion";
 import { useColumn, useColumnBack, useDockFoot } from "@/screens/shell";
@@ -58,7 +58,7 @@ export const CallsScreen = ({
   room: Room;
   opening: Opening;
   link: { open?: Opening } | undefined;
-  onTasks: (at: TasksAt) => void;
+  onTasks: (at: { task?: TaskId; agent?: string }) => void;
 }) => {
   const voices = useVoicePreference();
   const persona = usePersonaPreference();

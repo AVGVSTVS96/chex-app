@@ -31,6 +31,11 @@ export const createOutbox = (post: Post) => {
     const failed = await post(sent);
     const now = read(scope);
 
+    // WHY: a successful answer can beat the next poll. Keep its card settled until that poll catches up.
+    if (sent.settles && !failed) {
+      return;
+    }
+
     if (now.includes(sent)) {
       publish(
         scope,
@@ -79,7 +84,7 @@ export const createOutbox = (post: Post) => {
 
       const left = now.filter(({ key, settles }) =>
         settles
-          ? !chat.turns.some(({ ask }) => ask?.id === settles.ask && ask.state !== "open")
+          ? chat.turns.some(({ ask }) => ask?.id === settles.ask && ask.state === "open")
           : !chat.waiting.some((item) => item.key === `app:${key}`),
       );
 

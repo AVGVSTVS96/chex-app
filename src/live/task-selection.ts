@@ -1,3 +1,4 @@
+import type { Channel } from "./channels";
 import type { TaskItem } from "./task-list";
 import type { TaskRow } from "./tasks";
 
@@ -16,6 +17,7 @@ export const taskFor = (
   items: TaskItem[] | undefined,
   target: TaskTarget,
   legacy: TaskRow[] | undefined,
+  channels?: Channel[],
 ) => {
   const id =
     target?.kind === "agent"
@@ -24,7 +26,7 @@ export const taskFor = (
 
   return id === undefined
     ? undefined
-    : items?.find(
+    : (items?.find(
         (item) => item.id === id || ("sessionId" in item ? item.sessionId : item.session) === id,
-      );
+      ) ?? channels?.find((channel) => channel.kind === "channel" && channel.session === id));
 };

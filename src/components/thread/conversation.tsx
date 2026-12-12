@@ -2,10 +2,10 @@ import { Column } from "@expo/ui";
 import { contentShape, frame, onTapGesture, padding, shapes } from "@expo/ui/swift-ui/modifiers";
 import type { ReactNode } from "react";
 
-import { useField } from "@/components/tasks/pages";
 import { Composer } from "@/components/thread/composer";
 import type { Idle } from "@/components/thread/composer";
 import { draftKey, useReply } from "@/hooks/use-draft";
+import { useField } from "@/hooks/use-field";
 import type { Picked } from "@/live/media";
 import type { TaskItem } from "@/live/task-list";
 import type { ReplyTarget } from "@/live/tasks";
