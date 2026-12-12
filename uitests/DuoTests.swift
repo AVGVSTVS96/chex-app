@@ -38,6 +38,7 @@ import XCTest
 //   no-keyboard [name]    checks the keyboard has gone, naming the step in its failure
 //   tree <name>           keeps the accessibility tree as it is now, as <name>
 //   inactive <id>         checks that no element with this id accepts a tap, including mounted offscreen pages
+//   once <label>          checks exactly one element has that label
 //   absent <id>           checks no element has that id
 //   chex down|up           has the stand-in drop every read from now on, as when chex can't be reached, or answer again
 //   system <label>        taps that button on a system alert, like a permission's Allow, if one shows
@@ -254,6 +255,9 @@ final class DuoTests: XCTestCase {
                 XCTAssertTrue(waitUntil(timeout: 3, interval: 100_000) {
                     !matches.allElementsBoundByIndex.contains { $0.isHittable && $0.isEnabled }
                 }, "\(argument) is still interactive")
+            case "once":
+                let matches = app.descendants(matching: .any).matching(NSPredicate(format: "label == %@", argument))
+                XCTAssertTrue(waitUntil(timeout: 3) { matches.count == 1 }, "expected one \(argument), found \(matches.count)")
             case "absent":
                 XCTAssertTrue(waitUntil(timeout: 3, interval: 100_000) { !app.descendants(matching: .any)[argument].exists }, "\(argument) is there")
             case "frame": element(argument).map { print("duo-frame \(argument) \($0.frame)") }

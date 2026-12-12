@@ -90,33 +90,38 @@ export const createPendingTracker = (frame: () => Promise<void> = defaultNextFra
     });
   };
 
-  const settleStep = async (settleMs: number, deadline: number): Promise<void> => {
-    if (Date.now() >= deadline) {
-      return;
+  const settleStep = async (settleMs: number, deadline: number): Promise<boolean> => {
+    await waitZero(deadline);
+
+    if (Date.now() + settleMs >= deadline) {
+      return false;
     }
 
-    await waitZero(deadline);
     const mark = version;
-    const pause = Math.min(settleMs, Math.max(0, deadline - Date.now()));
 
-    if (pause > 0) {
-      await sleep(pause);
+    if (settleMs > 0) {
+      await sleep(settleMs);
     }
 
     await frame();
 
-    if (inflight === 0 && version === mark) {
-      return;
+    if (Date.now() >= deadline) {
+      return false;
     }
 
-    await settleStep(settleMs, deadline);
+    if (inflight === 0 && version === mark) {
+      return true;
+    }
+
+    return await settleStep(settleMs, deadline);
   };
 
   const waitSettled = async (settleMs = DEFAULT_SETTLE_MS) => {
     const deadline = Date.now() + MAX_WAIT_MS;
     await frame();
     await frame();
-    await settleStep(settleMs, deadline);
+
+    return await settleStep(settleMs, deadline);
   };
 
   return { track, frame, waitSettled };
@@ -127,7 +132,7 @@ interface BridgeConfig {
   token: string | undefined;
   fetch: typeof globalThis.fetch;
   reload: () => Promise<void>;
-  waitSettled: (settleMs?: number) => Promise<void>;
+  waitSettled: (settleMs?: number) => Promise<boolean>;
   onGo: (cmd: { href: string; remount: boolean }) => Promise<void>;
 }
 
@@ -166,11 +171,11 @@ export const startPeekBridge = ({ url, token, fetch, reload, waitSettled, onGo }
       }
 
       await onGo({ href: hrefOf(cmd.url ?? "/"), remount: cmd.remount ?? true });
-      await waitSettled(cmd.settleMs);
+      const settled = await waitSettled(cmd.settleMs);
       await fetch(`${origin}/__peek/ready`, {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ id: cmd.id }),
+        body: JSON.stringify({ id: cmd.id, settled }),
         signal,
       });
 

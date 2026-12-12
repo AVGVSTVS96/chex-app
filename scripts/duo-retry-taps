@@ -1,0 +1,15 @@
+# ANSWERS=scripts/duo-retry.json scripts/duo tap HEAD scripts/duo-retry-taps
+# The stand-in rejects the first send. Only retrying with its original key releases the live poll.
+launch chexapp:///chat
+frame Which flowers
+type thread-input Tulips
+tap thread-send
+absent thread-send
+above Not thread-input
+shoot failed-send
+tap Tap to try again
+above Ordered thread-input
+once Tulips
+absent Not sent · Tap to try again
+absent Sending
+shoot delivered

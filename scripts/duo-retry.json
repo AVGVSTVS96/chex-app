@@ -1,0 +1,14 @@
+{
+  "/channels/ch_general/chat": {
+    "version": 1,
+    "sends": true,
+    "total": 1,
+    "turns": [{ "from": "chex", "text": "Which flowers should I order?" }],
+    "waiting": []
+  },
+  "retry": {
+    "path": "/channels/ch_general/chat",
+    "text": "Tulips",
+    "reply": "Ordered a dozen tulips."
+  }
+}

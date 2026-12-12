@@ -202,8 +202,67 @@ const forward = async (request, url, response) => {
   }
 };
 
+const retryChat = () => {
+  if (!ownAnswers.retry) {
+    return;
+  }
+
+  const { path, text, reply } = JSON.parse(ownAnswers.retry);
+  const chat = JSON.parse(ownAnswers[path]);
+  let delivered = Promise.withResolvers();
+  let failedKey;
+
+  const read = async (url, response) => {
+    const after = url.searchParams.get("after");
+
+    if (after === null) {
+      // WHY: Each pose launches the app afresh against the same stand-in.
+      failedKey = undefined;
+      delivered = Promise.withResolvers();
+      replay(url, response);
+    } else if (after === String(chat.version)) {
+      await delivered.promise;
+
+      if (!response.destroyed) {
+        response.writeHead(200, { "content-type": "application/json" }).end(
+          JSON.stringify({
+            ...chat,
+            version: chat.version + 1,
+            total: chat.total + 2,
+            turns: [...chat.turns, { from: "me", text }, { from: "chex", text: reply }],
+          }),
+        );
+      }
+    }
+  };
+
+  const send = async (request, response) => {
+    const body = await jsonBodyOf(request);
+
+    if (body.text !== text || !body.key || (failedKey && failedKey !== body.key)) {
+      response.writeHead(400).end("Expected the same message and key");
+    } else if (failedKey === undefined) {
+      failedKey = body.key;
+      response.writeHead(503).end();
+    } else {
+      response.writeHead(204).end();
+      delivered.resolve();
+    }
+  };
+
+  return { path, read, send };
+};
+
+let retry = retryChat();
+
 const read = async (request, response) => {
   const url = new URL(request.url, "http://chex");
+
+  if (retry?.path === url.pathname) {
+    await retry.read(url, response);
+
+    return;
+  }
 
   if (CHANNELS.test(url.pathname)) {
     const archived = url.searchParams.get("include") === "archived" ? "?include=archived" : "";
@@ -377,10 +436,15 @@ const peekEnqueue = async (request, response) => {
 };
 
 const peekReady = async (request, response) => {
-  const { id } = await jsonBodyOf(request);
+  const { id, settled } = await jsonBodyOf(request);
 
   if (pendingCmd?.id === id) {
-    finishPending(pendingCmd, 200, { ok: true });
+    if (settled === true) {
+      finishPending(pendingCmd, 200, { ok: true });
+    } else {
+      finishPending(pendingCmd, 504, { error: "screen did not settle" });
+    }
+
     pendingCmd = undefined;
   }
 
@@ -395,6 +459,8 @@ const peekReset = async (request, response) => {
   if ("also" in spec) {
     ownAnswers = readJsonMap(spec.also);
   }
+
+  retry = retryChat();
 
   const channelFile =
     spec.channels && spec.channels !== ""
@@ -428,6 +494,12 @@ const handlePeek = async (request, url, response) => {
 const routeRequest = async (request, response) => {
   if ((request.url ?? "").startsWith("/__peek/")) {
     await handlePeek(request, new URL(request.url, "http://chex"), response);
+
+    return;
+  }
+
+  if (request.method === "POST" && retry?.path === request.url) {
+    await retry.send(request, response);
 
     return;
   }

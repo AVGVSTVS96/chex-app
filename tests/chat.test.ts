@@ -4,9 +4,11 @@ import test from "node:test";
 import { ChannelId } from "../src/live/channels";
 import { newKey, quoteOf, said } from "../src/live/chat";
 import type { Sent } from "../src/live/chat";
+import { linesOf } from "../src/live/general";
 import { createOutbox } from "../src/live/outbox";
 import { WorkId } from "../src/live/tasks";
 import type { Chat } from "../src/live/tasks";
+import { threadOf } from "../src/live/thread";
 
 const chat = (turns: Chat["turns"], waiting: Chat["waiting"] = [], total = turns.length): Chat => ({
   version: 1,
@@ -148,6 +150,58 @@ for (const choices of [["Warm"], null]) {
     assert.deepEqual(outbox.read(id), []);
   });
 }
+
+test("retrying a thread answer in Chat leaves one answered card in both views even if the retry times out", async () => {
+  const timeout = Promise.withResolvers<typeof failed>();
+  let attempts = 0;
+
+  const outbox = createOutbox(async () => {
+    attempts += 1;
+
+    return attempts === 1 ? failed : await timeout.promise;
+  });
+
+  const question = asked("open");
+  const open = chat([question]);
+  const [thread] = threadOf(open, []);
+  assert.ok(thread?.kind === "ask");
+  await outbox.send(id, {
+    id,
+    text: "Warm",
+    media: [],
+    settles: { ask: thread.ask.id, choices: ["Warm"] },
+  });
+
+  const [card] = linesOf(open, [], outbox.read(id));
+  assert.ok(card?.kind === "ask" && card.sent?.failed?.again === true);
+  const retry = outbox.retry(id, card.sent);
+  const [sending] = threadOf(open, outbox.read(id));
+  assert.ok(sending?.kind === "ask" && sending.sent);
+  assert.equal(sending.sent.failed, undefined);
+  assert.equal(sending.sent.text, "Warm");
+
+  const answered = asked("answered");
+
+  const confirmed = chat([
+    { ...answered, ask: { ...answered.ask, choices: ["Warm"] } },
+    { from: "me", text: "Warm", replyTo: quoteOf(question) },
+  ]);
+
+  outbox.reconcile(id, confirmed);
+  timeout.resolve(failed);
+  await retry;
+  assert.equal(attempts, 2);
+  const pending = outbox.read(id);
+
+  for (const view of [linesOf(confirmed, [], pending), threadOf(confirmed, pending)]) {
+    assert.equal(view.length, 1);
+    const [answer] = view;
+    assert.ok(answer?.kind === "ask");
+    assert.equal(answer.sent, undefined);
+    assert.equal(answer.ask.state, "answered");
+    assert.deepEqual(answer.ask.choices, ["Warm"]);
+  }
+});
 
 test("a turn is quoted on one line, an ask by its question, and only when chex gave it an id", () => {
   assert.deepEqual(quoteOf({ id: "in_1", from: "me", text: " two\n\n  lines " }), {

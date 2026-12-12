@@ -697,6 +697,7 @@ mac_fold() {
 
 repo=$(cd "$(dirname "$0")/.." && pwd)
 shots=$home/shots
+. "$repo/scripts/duo-source.sh"
 
 # Sets commit to the ref's, main's being origin/main as it is now. Skips network fetch for local refs.
 resolve() {
@@ -728,7 +729,7 @@ sync_harness() {
 sync_lane() {
   local target_lane=$1 target_folder=$2 target_js=$3
   sync_harness "$target_lane" "$target_folder"
-  rsync -a --delete "$target_js/" "$mac:$target_folder/js/"
+  rsync -a --checksum --delete "$target_js/" "$mac:$target_folder/js/"
 }
 
 place_lane_bundle() {
@@ -740,17 +741,51 @@ place_lane_bundle() {
 
 stage_bundle() {
   local srcdir=$1 out_js=$2 minify=$3 log=$4 label=$5
-  rm -rf "$out_js" && mkdir -p "$out_js"
-  (cd "$srcdir" && EXPO_PUBLIC_CHEX_URL=https://127.0.0.1:$PLACEHOLDER_PORT EXPO_PUBLIC_CHEX_TOKEN=check \
+  # Local .env files differ between a checkout and prepare-wt. Only use the stand-in.
+  (cd "$srcdir" && EXPO_NO_DOTENV=1 EXPO_PUBLIC_CHEX_URL=https://127.0.0.1:$PLACEHOLDER_PORT EXPO_PUBLIC_CHEX_TOKEN=check \
     npx expo export:embed --platform ios --dev false --minify "$minify" \
     --entry-file node_modules/expo-router/entry.js --bundle-output "$out_js/main.jsbundle" \
     --assets-dest "$out_js") >"$log" 2>&1 || {
     tail -20 "$log" >&2
     die "$label didn't bundle"
   }
+  [ -s "$out_js/main.jsbundle" ] || die "$label did not produce a JS bundle"
   (set -a && . "$release/.env.local" &&
     ! grep -qF -e "$EXPO_PUBLIC_CHEX_TOKEN" -e "$EXPO_PUBLIC_CHEX_URL" "$out_js/main.jsbundle") ||
     die "$label's bundle can reach chex itself, so it isn't checked"
+}
+
+# Share the unpatched, stand-in-only export between working trees and checks.
+# A run owns its stage even while waiting for a lane or after cache eviction.
+cached_bundle() {
+  local dir=$1 minify=$2 log=$3 label=$4 cache=$home/bundle-cache src_sha key stale
+  src_sha=$(dir_source_sha "$dir")
+  key=$({
+    printf '%s\n' "$src_sha" "$minify" "$PLACEHOLDER_PORT"
+    declare -f stage_bundle
+    env | LC_ALL=C sort | grep -E '^(EXPO_|NODE_ENV=|CHEX_UPDATES_URL=)' || true
+    if [ -f "$dir/node_modules/.package-lock.json" ]; then
+      jq -c .packages "$dir/node_modules/.package-lock.json"
+    fi
+  } | git hash-object --stdin)
+  mkdir -p "$cache"
+  stage_js=$(mktemp -d "$home/js-stage-XXXXXXXX")
+  trap 'rm -rf "$stage_js"' EXIT
+  exec 4>"$cache/$key.lock"
+  flock 4
+  if [ ! -d "$cache/$key" ]; then
+    stage_bundle "$dir" "$stage_js" "$minify" "$log" "$label"
+  fi
+  [ "$(dir_source_sha "$dir")" = "$src_sha" ] || die "$label changed while bundling, run again"
+  [ -d "$cache/$key" ] || mv "$stage_js" "$cache/$key"
+  touch "$cache/$key"
+  cp -al "$cache/$key/." "$stage_js"
+  flock -u 4
+  # Skip entries another check is copying. No partially built exports live here.
+  find "$cache" -ignore_readdir_race -mindepth 1 -maxdepth 1 -type d -printf '%T@ %f\n' |
+    sort -rn | tail -n +7 | while read -r _ stale; do
+      flock -n "$cache/$stale.lock" rm -rf "$cache/$stale" || true
+    done
 }
 
 ensure_native_build() {
@@ -781,8 +816,6 @@ prepare_ref() {
   local ref=${1:-} minify=${MINIFY:-false} prep_wt=$home/prepare-wt
   resolve "$ref"
   title=$(git -C "$repo" log --oneline -1 "$commit" | cut -c1-80)
-  stage_js=$home/js-stage-$$
-  trap 'rm -rf "$stage_js"' EXIT
   has_peek=
   ! git -C "$repo" cat-file -e "$commit:src/chex/peek.ts" 2>/dev/null || has_peek=1
   exec 5>"$home/prepare.lock"
@@ -797,7 +830,7 @@ prepare_ref() {
   cp "$release/.env.local" "$prep_wt/.env.local"
   (cd "$prep_wt" && install_modules)
   runtime=$(runtime_version "$prep_wt")
-  stage_bundle "$prep_wt" "$stage_js" "$minify" "$home/js.log" "$title"
+  cached_bundle "$prep_wt" "$minify" "$home/js.log" "$title"
   local needs_build=0
   ssh "$mac" "test -d Developer/chex-app-sim/apps/$runtime.app" || needs_build=1
   if [ "$needs_build" = 1 ]; then
@@ -845,7 +878,7 @@ collect() {
     wait
   fi
   [ -z "$notes" ] || echo "$notes"
-  echo "shots: $out"
+  [ -n "${staging_shoot:-}" ] || echo "shots: $out"
 }
 
 # Runs mac <subcmd> (shoot or tap) reading stdin, borrowing the second Duo lane when it is idle and
@@ -952,23 +985,42 @@ run_taps() {
 }
 
 shoot() {
-  local states=${1:-} status=0 content
-  [ -n "$states" ] || [ ! -f "$out/done" ] || {
-    echo "$title was already shot: $out"
-    return
-  }
+  local states=${1:-} status=0 content pose appearance name file fresh staging_shoot=1
   echo "shooting $title"
   content=$(if [ -n "$states" ]; then cat "$states"; else
     git -C "$repo" show "$commit:scripts/duo-states" 2>/dev/null || cat "$repo/scripts/duo-states"
   fi)
+  content=$(awk 'NF && $1 !~ /^#/' <<<"$content")
+  [ -n "$content" ] || die "no states to shoot"
+  # A scoped shoot and the full matrix share $out. Build sheets and check coverage
+  # from this run alone, keeping the other states and tap suites in a batch.
+  mkdir -p "$out"
+  fresh=$(mktemp -d "$out/.shoot.XXXXXXXX")
+  rm -f "$out/done"
   if [ -n "${has_peek:-}" ] && [ -z "${COLD:-}" ]; then
-    run_duo shoot "$out" <<<"$content" || status=$?
+    run_duo shoot "$fresh" <<<"$content" || status=$?
   else
-    awk '!/^#/ && NF { print "launch " $2; print "shoot " $1 }' <<<"$content" |
-      run_duo tap "$out" || status=$?
+    awk '{ print "launch " $2; print "shoot " $1 }' <<<"$content" |
+      run_duo tap "$fresh" || status=$?
   fi
+  rm -f "$out/notes.txt"
+  for pose in $POSES; do
+    rm -f "$out/sheet-$pose.png"
+    for appearance in $APPEARANCES; do
+      while read -r name _; do
+        file=$pose-$name-$appearance.png
+        if [ ! -s "$fresh/$file" ]; then
+          rm -f "$out/$file" "$fresh/$file"
+          echo "missing screenshot: $file" >>"$fresh/notes.txt"
+          status=1
+        fi
+      done <<<"$content"
+    done
+  done
+  mv "$fresh"/* "$out/"
+  rmdir "$fresh"
+  echo "shots: $out"
   [ "$status" = 0 ] || die "a state didn't open on $title, see $out/notes.txt"
-  echo "$title" >"$out/done"
 }
 
 # A tap script's line that starts "duo: " or "ipad: " plays only on that device, and one that starts
@@ -992,19 +1044,6 @@ dir_runtime() {
   else
     (set -a && . "$release/.env.local" && set +a && runtime_version "$dir")
   fi
-}
-
-dir_source_sha() {
-  local dir=$1
-  (
-    cd "$dir"
-    git rev-parse HEAD 2>/dev/null || true
-    git status --porcelain -uall -- src app.json app.config.* assets 2>/dev/null || true
-    git status --porcelain -uall -- src app.json app.config.* assets 2>/dev/null |
-      awk '{ print $NF }' | while IFS= read -r path; do
-        [ -f "$path" ] && git hash-object "$path"
-      done
-  ) | git hash-object --stdin
 }
 
 ensure_metro() {
@@ -1062,7 +1101,6 @@ peek() {
     lines+="${lines:+$nl}$name $url"
   done
   runtime=$(dir_runtime "$dir")
-  src_sha=$(dir_source_sha "$dir")
   local avail
   case ${METRO:-auto} in
     1) ensure_native_build dev "$dir" "$runtime" "$(basename "$dir")"; mode=metro ;;
@@ -1079,22 +1117,9 @@ peek() {
   esac
   if [ "$mode" = bundle ]; then
     app_name=$runtime
-    local cache_root=$home/peek-cache
-    mkdir -p "$cache_root"
-    stage_js=$cache_root/$src_sha
-    if [ ! -f "$stage_js/.ready" ]; then
-      exec 4>"$cache_root/$src_sha.lock"
-      flock 4
-      if [ ! -f "$stage_js/.ready" ]; then
-        stage_bundle "$dir" "$stage_js.tmp.$$" false "$home/peek-js.log" "$(basename "$dir")"
-        rm -rf "$stage_js" && mv "$stage_js.tmp.$$" "$stage_js"
-        touch "$stage_js/.ready"
-        ls -1dt "$cache_root"/*/ 2>/dev/null | tail -n +7 | xargs rm -rf
-      fi
-      flock -u 4
-    fi
-    touch "$stage_js"
+    cached_bundle "$dir" false "$home/peek-js.log" "$(basename "$dir")"
   else
+    src_sha=$(dir_source_sha "$dir")
     app_name=dev-$runtime
   fi
   if [ -n "$PINNED_LANE" ]; then
@@ -1418,6 +1443,7 @@ usage() {
 Usage: scripts/duo <command> [args...]
 
 Commands:
+  check [--base ref] [--plan] [--fresh]  Check changed journeys on HEAD, reuse complete passes
   peek [dir] [url...]       Fast warm shot from a working tree (defaults: open-up, dark;
                             no commit or XCUITest; uses live Metro once dev-build exists)
   dev-build [dir]           Build cached Debug dev-client simulator app for live Metro
@@ -1431,6 +1457,7 @@ Commands:
   help                      Show this help
 
 Targeted checks by area:
+  Send failure and retry    ANSWERS=scripts/duo-retry.json POSES=open-up scripts/duo tap HEAD scripts/duo-retry-taps
   Layout, toolbar, poses    POSES=open-up scripts/duo tap <ref> scripts/duo-fold-taps
   Calls / Tasks / settings  scripts/duo tap <ref> scripts/duo-calls-taps
   Channels sidebar          POSES="cover-up cover-side open-up" scripts/duo tap <ref> scripts/duo-sidebar-taps
@@ -1454,6 +1481,10 @@ EOF
 }
 
 case ${1:-} in
+  check)
+    shift
+    exec python3 "$repo/scripts/duo_check.py" "$@"
+    ;;
   help | -h | --help)
     usage
     exit 0
@@ -1502,6 +1533,7 @@ case ${1:-} in
     [ "$DEVICE" = duo ] || out=$out/$DEVICE
     [ "$CHEX" = live ] || out=$out/$CHEX
     [ -z "${ANSWERS:-}" ] || out=$out/$(basename "$ANSWERS" .json)
+    out=${DUO_CHECK_DIR:-$out}
     case $1 in
       shoot) shoot "${3:-}" ;;
       tap) tap "${3:-}" ;;
