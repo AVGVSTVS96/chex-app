@@ -39,10 +39,10 @@ if [ "$native" = no ] && [ "$mode" = auto ] && [ -f "$home/published.json" ] &&
   exit 0
 fi
 base=$(jq -r '.commit // empty' "$home/published.json" 2>/dev/null || true)
-if [ -n "$base" ]; then
+if [ -n "$base" ] && git cat-file -e "$base^{commit}" 2>/dev/null; then
   scripts/duo check --base "$base"
 else
-  scripts/duo check
+  scripts/duo check --all
 fi
 rm -rf dist
 npx expo export --platform ios --output-dir dist >/dev/null

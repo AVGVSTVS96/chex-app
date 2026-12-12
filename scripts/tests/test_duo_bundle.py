@@ -22,10 +22,11 @@ class DuoBundle(unittest.TestCase):
         (self.home / "release/.env.local").write_text(
             "EXPO_PUBLIC_CHEX_URL=https://real.invalid\nEXPO_PUBLIC_CHEX_TOKEN=real-token\n")
         (self.repo / "src/chex").mkdir(parents=True)
-        (self.repo / "src/chex/peek.ts").touch()
+        (self.repo / "src/chex/peek.ts").write_text("settled")
         (self.repo / "uitests").mkdir()
         scripts = self.repo / "scripts"
         scripts.mkdir()
+        (scripts / "duo-sessions.json").write_text("{}")
         (scripts / "duo-states").write_text("# states\n\nchat /chat\n")
         for name in ("duo", "duo-source.sh", "duo_check.py", "release.sh"):
             shutil.copy(ROOT / "scripts" / name, scripts)
@@ -36,7 +37,7 @@ class DuoBundle(unittest.TestCase):
 runtime_version() { echo runtime; }
 install_modules() { :; }
 ssh() {
-  case $* in *" mac shoot "*|*" mac tap "*) cat >"$home/commands" ;; esac
+  case $* in *" mac peek "*|*" mac shoot "*|*" mac tap "*) cat >"$home/commands" ;; esac
 }
 rsync() {
   case $2 in
@@ -95,6 +96,25 @@ npx() {
         (self.repo / "package-lock.json").write_text("{}")
         self.commit()
         self.duo("check", "--base", "HEAD~3", CAPTURES="missing", success=False)
+
+    def test_pose_specific_shot_is_part_of_a_pass(self):
+        (self.repo / "scripts/duo-adaptive-taps").write_text(
+            "shoot linked\nopen-up: shoot folded\ncover: shoot hidden\n")
+        (self.repo / "scripts/duo-sessions.json").write_text("{}")
+        self.commit()
+        args = ["check", "--base", "HEAD^"]
+        self.duo(*args, CAPTURES="open-up-linked-dark", success=False)
+        self.duo(*args, CAPTURES="open-up-linked-dark open-up-folded-dark")
+        self.assertTrue(list((self.home / "checks").glob("*/passed")))
+
+    def test_peek_route_with_query_string_and_legacy_shoot(self):
+        self.duo("peek", "chexapp:///chat?thread=garden", CAPTURES="open-up-chat-thread-garden-dark")
+        self.assertEqual((self.home / "commands").read_text().strip(),
+                         "chat-thread-garden chexapp:///chat?thread=garden")
+        (self.repo / "src/chex/peek.ts").write_text("old bridge")
+        self.commit()
+        self.duo("shoot", "HEAD", CAPTURES="open-up-chat-dark")
+        self.assertEqual((self.home / "commands").read_text(), "launch /chat\nshoot chat\n")
 
     def test_plan_does_not_need_a_mac_or_create_evidence(self):
         (self.repo / "modules/sidebar").mkdir(parents=True)
@@ -161,3 +181,25 @@ npx() {
         self.assertFalse((out / "open-up-chat-dark.png").exists())
         self.assertFalse((out / "sheet-open-up.png").exists())
         self.assertIn("open-up-chat-dark.png", (out / "notes.txt").read_text())
+
+    def test_check_plan_selects_all_changed_areas(self):
+        for filename in ("duo-taps", "duo-retry-taps", "duo-adaptive-taps", "duo-sidebar-taps",
+                         "duo-reply-taps", "duo-calls-taps"):
+            (self.repo / "scripts" / filename).write_text("shoot example\n")
+        self.commit()
+        for filename in ("app/_layout.tsx", "live/outbox.ts", "hooks/use-sidebar.ts"):
+            path = self.repo / "src" / filename
+            path.parent.mkdir(exist_ok=True)
+            path.touch()
+        self.commit()
+        def plan(*flags):
+            return subprocess.check_output(["scripts/duo", "check", "--plan", *flags],
+                                           cwd=self.repo, env=self.env, text=True)
+        selection = plan("--base", "HEAD^")
+        for suite in ("duo-taps", "duo-retry-taps", "duo-sidebar-taps"):
+            self.assertIn(suite, selection)
+        self.assertNotIn("duo-calls-taps", selection)
+        self.assertIn("duo-calls-taps", plan("--all"))
+        (self.repo / "README.md").write_text("A documentation edit")
+        self.commit()
+        self.assertIn("No app changes", plan("--base", "HEAD^"))

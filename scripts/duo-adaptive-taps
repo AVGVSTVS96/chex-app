@@ -6,14 +6,11 @@ mark thread-header
 open-up: at-fold thread-messages
 shoot linked
 tap back
-settle
 absent thread-header
 open chexapp:///chat?thread=ch_garden
-settle
 still thread-header
 tap tasks-tab
 tap chat-tab
-settle
 still thread-header
 open-up: pose cover-up
 open-up: settle
@@ -26,7 +23,6 @@ open-up: frame chat-menu
 open-up: still thread-header
 open-up: at-fold thread-messages
 tap back
-settle
 absent thread-header
 frame chat-menu
 launch chexapp:///tasks?task=hs_garden
@@ -35,17 +31,13 @@ still thread-header
 open-up: at-fold thread-messages
 shoot task
 tap back
-settle
 absent thread-header
 open chexapp:///tasks?task=hs_garden
-settle
 still thread-header
 tap chat-tab
 tap tasks-tab
-settle
 still thread-header
 tap back
-settle
 absent thread-header
 frame new-task-input
 # Even when the detail has no content and no side column carries Back, the list is reachable.
@@ -54,10 +46,8 @@ selected tasks-tab
 absent thread-header
 shoot missing
 tap back
-settle
 inactive back
 frame new-task-input
 tap Garden plan, Working
-settle
 still thread-header
 open-up: at-fold thread-messages

@@ -11,31 +11,47 @@ import time
 
 # These are the same fixtures used by the individual XCUITest scripts.
 SUITES = {
-    "sidebar": ("channels", ("modules/sidebar/", "src/screens/sidebar", "src/components/chat/sidebar")),
-    "adaptive": ("sessions", ("modules/pages/", "modules/pose/", "src/screens/window", "src/screens/tab-page",
-                              "src/screens/shell", "src/app/chat", "src/app/tasks", "src/components/tasks/")),
+    "sidebar": ("channels", ("modules/sidebar/", "src/screens/sidebar", "src/components/chat/sidebar",
+                             "src/hooks/use-sidebar", "src/live/sidebar", "src/motion")),
+    "adaptive": ("sessions", ("modules/pages/", "modules/pose/", "src/screens/window",
+                               "src/screens/shell", "src/app/chat", "src/app/tasks", "src/components/tasks/",
+                               "src/live/task", "src/hooks/use-tasks", "src/hooks/use-thread")),
+    "tabs": ("sessions", ("src/app/_layout", "src/screens/tab-", "scripts/duo-taps")),
     "retry": ("retry", ("src/live/outbox", "src/live/chat", "src/hooks/use-sends", "src/chex/client",
-                         "src/chex/api", "src/components/thread/", "scripts/duo-retry.json")),
-    "calls": ("calls", ("src/call/", "src/calls/", "src/components/voice-settings", "src/live/calls")),
-    "reply": ("channels", ("modules/rows/",)),
+                         "src/chex/api", "src/components/thread/", "src/components/chat/general",
+                         "src/hooks/use-general", "src/live/general")),
+    "calls": ("calls", ("src/call/", "src/calls/", "src/components/voice-settings", "src/live/call",
+                        "src/hooks/use-call", "src/components/call-", "modules/voice-tone/")),
+    "reply": ("channels", ("modules/rows/", "src/components/thread/quote", "src/components/thread/ask-card")),
 }
 
 
-def select(paths):
-    suites = {name for name, (_, prefixes) in SUITES.items() if any(
-        path.startswith(prefixes) or path == f"scripts/duo-{name}-taps" for path in paths
-    )}
-    if any(path.startswith(("src/", "assets/", "modules/", "patches/", "plugins/"))
-           or path in {"package.json", "package-lock.json", "app.json", "app.config.ts",
-                       "metro.config.js", "scripts/duo", "scripts/duo-taps", "uitests/DuoTests.swift",
-                       "scripts/duo-chex.mjs", "scripts/duo-sessions.json"} for path in paths):
-        if not suites or "src/chex/peek.ts" in paths:
-            suites.add("tabs")
+def select(paths, all_suites=False):
     groups = {}
-    for name in sorted(suites):
-        fixture = "sessions" if name == "tabs" else SUITES[name][0]
-        groups.setdefault(fixture, []).append("duo-taps" if name == "tabs" else f"duo-{name}-taps")
+    for name, (fixture, prefixes) in SUITES.items():
+        taps = "duo-taps" if name == "tabs" else f"duo-{name}-taps"
+        triggers = (*prefixes, f"scripts/{taps}", f"scripts/duo-{fixture}.json")
+        if all_suites or any(path.startswith(triggers) for path in paths):
+            groups.setdefault(fixture, []).append(taps)
+    # A change outside the known areas still gets a complete walk through the tabs.
+    needs_tabs = any(path.startswith(("src/ui/", "src/chex/peek", "src/app/_layout"))
+                     or path in {"app.json", "app.config.ts", "package.json", "package-lock.json"}
+                     for path in paths)
+    changed = any(path.startswith(("src/", "assets/", "modules/", "patches/", "plugins/", "uitests/"))
+                  or path in {"metro.config.js", "scripts/duo", "scripts/duo-chex.mjs"} for path in paths)
+    if needs_tabs or (changed and not groups):
+        tabs = groups.setdefault("sessions", [])
+        if "duo-taps" not in tabs:
+            tabs.append("duo-taps")
     return groups
+
+
+def captures(script):
+    for line in script.splitlines():
+        for prefix in ("duo: ", "open-up: ", "open: "):
+            line = line.removeprefix(prefix)
+        if line.startswith(("shoot ", "snap ")):
+            yield line.split()[1]
 
 
 def git(*args):
@@ -56,9 +72,8 @@ def check(fixture, suites, args, head):
     folder = Path(args.home) / "checks" / key
     passed = folder / "passed"
     label = ", ".join(suites) + f" ({answers}, open-up dark)"
-    expected = [folder / "tap" / name / f"open-up-{line.split()[1]}-dark.png"
-                for name in suites for line in Path("scripts", name).read_text().splitlines()
-                if line.startswith("shoot ")]
+    expected = [folder / "tap" / name / f"open-up-{shot}-dark.png"
+                for name in suites for shot in captures(Path("scripts", name).read_text())]
 
     def complete():
         return bool(expected) and all(path.is_file() and path.stat().st_size > 0 for path in expected)
@@ -78,7 +93,10 @@ def check(fixture, suites, args, head):
         passed.unlink(missing_ok=True)
         if (folder / "tap").exists():
             shutil.rmtree(folder / "tap")
-        env = dict(os.environ, DEVICE="duo", POSES="open-up", APPEARANCES="dark", CHEX="kept",
+        # A developer's one-off flags must not change what a release pass means.
+        env = {k: v for k, v in os.environ.items() if not k.startswith(("EXPO_", "PEEK_")) and k not in ("NODE_ENV", "CHEX_UPDATES_URL")}
+        env.update(DEVICE="duo", POSES="open-up", APPEARANCES="dark", CHEX="kept",
+                   MINIFY="false", VIDEO="", CLEAN="", COLD="", SIM_REPRO="",
                    ANSWERS=answers, FAST_FAIL="1", NO_SHEET="1", DUO_CHECK_DIR=str(folder))
         print("checking", label, flush=True)
         start = time.monotonic()
@@ -102,24 +120,30 @@ def dirty():
 
 def main():
     parser = argparse.ArgumentParser(prog="scripts/duo check", description=__doc__)
-    parser.add_argument("--base", help="compare HEAD with this revision")
+    scope = parser.add_mutually_exclusive_group()
+    scope.add_argument("--base", help="compare HEAD with this revision")
+    scope.add_argument("--all", action="store_true", help="run every focused suite")
     parser.add_argument("--plan", action="store_true", help="show selections without running a simulator")
     parser.add_argument("--fresh", action="store_true", help="ignore prior passes")
     args = parser.parse_args()
     args.home = os.environ.get("CHEX_APP_HOME", Path.home() / ".local/share/chex-app")
     os.chdir(Path(__file__).resolve().parents[1])
     head = git("rev-parse", "HEAD")
-    base = (git("rev-parse", "--verify", "--end-of-options", args.base + "^{commit}")
-            if args.base else git("merge-base", "origin/main", head))
-    if not args.base and head == base:
-        base = head + "^"
-    paths = git("diff", "--name-only", "--no-renames", base, head, "--").splitlines()
-    print(f"Duo {git('rev-parse', '--short', base)}..{head[:8]} · {len(paths)} changed paths", flush=True)
+    if args.all:
+        paths = []
+        print(f"Duo {head[:8]} · all focused checks", flush=True)
+    else:
+        base = (git("rev-parse", "--verify", "--end-of-options", args.base + "^{commit}")
+                if args.base else git("merge-base", "origin/main", head))
+        if not args.base and head == base:
+            base = head + "^"
+        paths = git("diff", "--name-only", "--no-renames", base, head, "--").splitlines()
+        print(f"Duo {git('rev-parse', '--short', base)}..{head[:8]} · {len(paths)} changed paths", flush=True)
     if dirty():
         if not args.plan:
             raise SystemExit("Commit app or harness edits before checking. Use scripts/duo peek for working changes.")
         print("Showing committed changes only.")
-    groups = select(paths)
+    groups = select(paths, args.all)
     if not groups:
         print("No app changes need simulator checks.")
     for fixture, suites in groups.items():

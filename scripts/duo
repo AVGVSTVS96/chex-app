@@ -406,8 +406,8 @@ place_turned() {
 
 # Waits until two screenshots 100 ms apart match, 3 s at most (the call's orb never stops).
 settle() {
-  local before= now i
-  for i in $(seq 15); do
+  local before= now deadline=$(( $(ms) + 3000 ))
+  while [ "$(ms)" -lt "$deadline" ]; do
     xcrun simctl io "$id" screenshot ${display:+--display=$display} build/settle.png >/dev/null 2>&1
     now=$(md5 -q build/settle.png)
     [ "$now" != "$before" ] || return 0
@@ -817,7 +817,8 @@ prepare_ref() {
   resolve "$ref"
   title=$(git -C "$repo" log --oneline -1 "$commit" | cut -c1-80)
   has_peek=
-  ! git -C "$repo" cat-file -e "$commit:src/chex/peek.ts" 2>/dev/null || has_peek=1
+  # Before the bridge reported whether a screen actually settled, use XCUITest.
+  ! git -C "$repo" grep -q 'settled' "$commit" -- src/chex/peek.ts || has_peek=1
   exec 5>"$home/prepare.lock"
   flock 5
   if [ ! -d "$prep_wt" ]; then
@@ -1095,6 +1096,7 @@ peek() {
   fi
   for item in "${targets[@]}"; do
     case $item in
+      chexapp://*|/*) url=$item name=$(peek_name_of "$item") ;;
       *=*) name=${item%%=*} url=${item#*=} ;;
       *) url=$item name=$(peek_name_of "$item") ;;
     esac
@@ -1443,7 +1445,7 @@ usage() {
 Usage: scripts/duo <command> [args...]
 
 Commands:
-  check [--base ref] [--plan] [--fresh]  Check changed journeys on HEAD, reuse complete passes
+  check [--base ref|--all] [--plan] [--fresh]  Check changed journeys on HEAD, reuse complete passes
   peek [dir] [url...]       Fast warm shot from a working tree (defaults: open-up, dark;
                             no commit or XCUITest; uses live Metro once dev-build exists)
   dev-build [dir]           Build cached Debug dev-client simulator app for live Metro

@@ -104,3 +104,29 @@ test ! -f "$HOME/interrupted"
                                 capture_output=True, text=True)
         self.assertNotEqual(result.returncode, 0)
         self.assertIn("refusing to publish a different commit", result.stderr)
+
+    def test_failure_stops_shipping_and_unknown_base_requires_all_suites(self):
+        repo = self.home / "release"
+        subprocess.run(["git", "init", "-q", "-b", "main", repo], check=True)
+        subprocess.run(["git", "-C", repo, "remote", "add", "origin", str(repo)], check=True)
+        (repo / "scripts").mkdir()
+        (repo / ".env.local").touch()
+        (repo / "package-lock.json").write_text("{}")
+        for file, body in [
+            (repo / "scripts/duo", 'echo "$@" > "$HOME/checked"; exit 17'),
+            (self.home / "npm", "mkdir -p node_modules"),
+            (self.home / "node", "echo '" + json.dumps({"runtimeVersion": "a" * 40}) + "'"),
+        ]:
+            file.write_text("#!/bin/sh\n" + body + "\n")
+            file.chmod(0o755)
+        subprocess.run(["git", "-C", repo, "add", "."], check=True)
+        subprocess.run(["git", "-C", repo, "-c", "user.name=Test", "-c", "user.email=test@example.invalid",
+                        "commit", "--no-gpg-sign", "-qm", "app"], check=True)
+        commit = subprocess.check_output(["git", "-C", repo, "rev-parse", "HEAD"], text=True).strip()
+        self.env["PATH"] = str(self.home) + os.pathsep + self.env["PATH"]
+        for base, expected in [("", "check --all"), ("missing", "check --all"), (commit, "check --base " + commit)]:
+            (self.home / "published.json").write_text(json.dumps({"commit": base}))
+            result = subprocess.run([ROOT / "scripts/ship", commit], env=self.env, capture_output=True, text=True)
+            self.assertEqual(result.returncode, 17, result.stderr)
+            self.assertEqual((self.home / "checked").read_text().strip(), expected)
+            self.assertFalse((self.home / "target").exists())
