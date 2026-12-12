@@ -1,19 +1,60 @@
-import { ChannelId, generalOf, sidebarChannelsOf } from "./channels";
+import { ChannelId, generalOf, isTaskTopic, sidebarChannelsOf } from "./channels";
 import type { Channel } from "./channels";
 import { WorkId } from "./tasks";
+import { isWorkId } from "./work";
 
 export type ThreadId = ChannelId | WorkId;
 
 export const threadId = (value: string) =>
   ChannelId.safeParse(value).data ?? WorkId.safeParse(value).data ?? null;
 
+export const threadRoute = (id: ThreadId) =>
+  isWorkId(id)
+    ? { pathname: "/tasks" as const, params: { task: id } }
+    : { pathname: "/chat" as const, params: { channel: id } };
+
+export const threadLink = (url: string): ThreadId | undefined => {
+  const match = /^chex:\/\/(?<kind>channel|task)\/(?<id>[^/?#\s]+)$/u.exec(url)?.groups;
+
+  if (!match) {
+    return undefined;
+  }
+
+  return match.kind === "channel"
+    ? ChannelId.safeParse(match.id).data
+    : WorkId.safeParse(match.id).data;
+};
+
+export const linkLabel = (url: string): string | undefined => {
+  const id = threadLink(url);
+
+  if (id) {
+    return isWorkId(id) ? "View task" : "View channel";
+  }
+
+  if (/^https?:\/\/\S+$/u.test(url)) {
+    try {
+      return new URL(url).host;
+    } catch {
+      return undefined;
+    }
+  }
+
+  return undefined;
+};
+
 export const selectionOf = (channels: Channel[], selected: ChannelId | null) => {
   const listed = sidebarChannelsOf(channels);
   const general = generalOf(listed);
   const named = listed.filter((channel) => channel.kind === "channel");
+
+  const archived = channels.filter(
+    (one) => one.kind === "channel" && one.archived && !isTaskTopic(one),
+  );
+
   const channel = named.find((one) => one.id === selected) ?? general;
 
-  return { general, named, channel };
+  return { general, named, archived, channel };
 };
 
 export interface Sidebar {
@@ -26,6 +67,7 @@ export type Action =
   | { to: "enable"; enabled: boolean }
   | { to: "show"; open: boolean }
   | { to: "thread"; id: ThreadId | null }
+  | { to: "archive"; id: ChannelId }
   | { to: "select"; id: ChannelId | null };
 
 export const step = (sidebar: Sidebar, action: Action): Sidebar => {
@@ -42,6 +84,14 @@ export const step = (sidebar: Sidebar, action: Action): Sidebar => {
 
     case "thread": {
       return { ...sidebar, thread: action.id === sidebar.selected ? null : action.id };
+    }
+
+    case "archive": {
+      return {
+        mode: sidebar.mode === "disabled" ? "disabled" : "closed",
+        selected: action.id === sidebar.selected ? null : sidebar.selected,
+        thread: action.id,
+      };
     }
 
     case "select": {

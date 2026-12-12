@@ -4,19 +4,20 @@ import { Pressable, StyleSheet, Text, View } from "react-native";
 import { Glyph } from "@/components/glyph";
 import { failure, openURL } from "@/hooks/use-failures";
 import type { Item } from "@/live/calls";
+import { linkLabel } from "@/live/sidebar";
 import { theme } from "@/theme";
 import { labelOf, radius, space, textOf } from "@/ui/tokens";
 
-const hostOf = (url: string) => url.replace(/^https?:\/\//u, "").split(/[/?#]/u)[0] ?? url;
-
 export const LinkCard = ({ item }: { item: Item }) => {
   const [failed, setFailed] = useState<string>();
+  const label = linkLabel(item.url);
 
   return (
     <Pressable
       accessibilityRole="link"
       accessibilityLabel={item.title}
-      accessibilityHint={hostOf(item.url)}
+      accessibilityHint={label}
+      disabled={label === undefined}
       onPress={async () => {
         setFailed(undefined);
 
@@ -33,7 +34,7 @@ export const LinkCard = ({ item }: { item: Item }) => {
           {item.title}
         </Text>
         <Text numberOfLines={1} style={[styles.host, failed !== undefined && styles.failed]}>
-          {failed ?? hostOf(item.url)}
+          {failed ?? label ?? "Link unavailable"}
         </Text>
       </View>
       <Glyph name="arrow.up.right" size={13} color={theme.secondary} />

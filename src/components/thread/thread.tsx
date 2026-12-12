@@ -78,7 +78,7 @@ const Messages = ({
       {chat?.total === 0 && !pending.length ? <Unread text="Nothing here yet" /> : null}
       {threadOf(chat, pending).map((entry) => {
         if (entry.kind === "stamp") {
-          return <Stamp key={entry.key} at={entry.at} />;
+          return <Stamp key={entry.key} text={entry.text} />;
         }
 
         return entry.kind === "ask" ? (

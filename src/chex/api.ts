@@ -4,8 +4,9 @@ import { AgentActivity } from "../live/agents";
 import { AskList, Check, Sent, Words } from "../live/asks";
 import type { AskId } from "../live/asks";
 import { CallId, CallList, CallRecord } from "../live/calls";
-import { ChannelDetail, ChannelList, Made, hasTasks } from "../live/channels";
+import { ChannelDetail, ChannelList, Made, hasTasks, isActiveProject } from "../live/channels";
 import type { ChannelId } from "../live/channels";
+import type { Conversation } from "../live/chat";
 import { Shared } from "../live/media";
 import type { MediaId, Picked } from "../live/media";
 import { Talk } from "../live/talk";
@@ -14,7 +15,7 @@ import { Chat, TaskCounts, TaskList, TaskOrPage } from "../live/tasks";
 import type { TaskId } from "../live/tasks";
 import type { SessionAPI } from "../live/types";
 import { Work, WorkDetail, WorkList, isWorkId } from "../live/work";
-import type { WorkId } from "../live/work";
+import type { AttachmentPath, WorkId } from "../live/work";
 import { RefusedError } from "./client";
 import type { Client } from "./client";
 
@@ -66,7 +67,7 @@ export const createChex = ({ request, send, source, upload }: Client) => {
     return task;
   };
 
-  const session: SessionAPI = {
+  const callSession: SessionAPI = {
     create: async (sdp, voice, about) => {
       const { session: opened, transport } = await request("/session", Opened, {
         method: "POST",
@@ -100,7 +101,7 @@ export const createChex = ({ request, send, source, upload }: Client) => {
   };
 
   return {
-    session,
+    session: callSession,
     media,
     talk: {
       get: async () => await request("/settings", Talk),
@@ -168,11 +169,15 @@ export const createChex = ({ request, send, source, upload }: Client) => {
         await request(`/channels/${enc(id)}`, ChannelDetail, { after, signal }),
     },
     // WHY: cached channels may predate the rollout. A legacy task write on new chex would create a Telegram topic.
-    createTask: async (prompt: string, key: string) => {
+    createTask: async (prompt: string, key: string, channelId?: ChannelId) => {
       const { channels } = await request("/channels", ChannelList);
 
+      if (channelId && !channels.some((one) => one.id === channelId && isActiveProject(one))) {
+        throw new Error("This project is unavailable. Choose another project or Standalone.");
+      }
+
       if (hasTasks(channels)) {
-        return await createWork(prompt, key);
+        return await createWork(prompt, key, channelId);
       }
 
       if (!channels.length || channels.some((channel) => channel.status === undefined)) {
@@ -182,6 +187,7 @@ export const createChex = ({ request, send, source, upload }: Client) => {
       return await madeBy("/channels", { prompt, key });
     },
     work: {
+      attachment: (path: AttachmentPath) => source(path),
       list: async (after?: number, signal?: AbortSignal) =>
         await request("/v2/tasks", WorkList, { after, signal }),
       get: async (id: WorkId, after?: number, signal?: AbortSignal) =>
@@ -200,24 +206,29 @@ export const createChex = ({ request, send, source, upload }: Client) => {
       read: async (id: ChannelId | WorkId, after?: number, signal?: AbortSignal) =>
         await request(`${threadPath(id)}/chat`, Chat, { after, signal }),
       send: async (
-        id: ChannelId | WorkId,
+        { id, session }: Conversation,
         text: string,
         key: string,
         picked: Picked[] = [],
         replyTo?: string,
       ) => {
         await send(`${threadPath(id)}/chat`, {
-          body: { text, key, replyTo, ...(await mediaOf(picked)) },
+          body: { text, key, replyTo, session, ...(await mediaOf(picked)) },
         });
       },
-      stop: async (id: ChannelId | WorkId) => {
-        await send(`${threadPath(id)}/stop`);
+      stop: async ({ id, session }: Conversation) => {
+        await send(`${threadPath(id)}/stop`, { body: { session } });
       },
-      answer: async (id: ChannelId | WorkId, key: string, askId: string, choices: string[]) => {
-        await send(`${threadPath(id)}/answer`, { body: { key, askId, choices } });
+      answer: async (
+        { id, session }: Conversation,
+        key: string,
+        askId: string,
+        choices: string[],
+      ) => {
+        await send(`${threadPath(id)}/answer`, { body: { key, askId, choices, session } });
       },
-      dismiss: async (id: ChannelId | WorkId, askId: string) => {
-        await send(`${threadPath(id)}/dismiss`, { body: { askId } });
+      dismiss: async ({ id, session }: Conversation, askId: string) => {
+        await send(`${threadPath(id)}/dismiss`, { body: { askId, session } });
       },
     },
     asks: {

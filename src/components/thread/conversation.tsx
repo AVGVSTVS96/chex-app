@@ -34,6 +34,7 @@ export const Conversation = ({
   const draft = draftKey(channel);
   const [replying, setReplying] = useReply(draft);
   const chat = variant === "chat";
+  const placeholder = chat ? "Message chex" : "Add a reply";
 
   return (
     ConversationView && (
@@ -65,7 +66,9 @@ export const Conversation = ({
           <Composer
             input={field}
             draft={draft}
-            placeholder={chat ? "Message chex" : "Add a reply"}
+            placeholder={
+              "archived" in channel && channel.archived ? "Reply to reopen" : placeholder
+            }
             idle={idle}
             foot={foot}
             quote={replying ?? undefined}

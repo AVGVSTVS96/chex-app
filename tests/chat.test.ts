@@ -6,7 +6,7 @@ import { newKey, quoteOf, said } from "../src/live/chat";
 import type { Sent } from "../src/live/chat";
 import { linesOf } from "../src/live/general";
 import { createOutbox } from "../src/live/outbox";
-import { WorkId } from "../src/live/tasks";
+import { SessionId, WorkId } from "../src/live/tasks";
 import type { Chat } from "../src/live/tasks";
 import { threadOf } from "../src/live/thread";
 
@@ -27,7 +27,8 @@ const asked = (state: "open" | "answered" | "dismissed") => ({
 
 const id = ChannelId.parse("ch_lamp");
 const other = ChannelId.parse("ch_trip");
-const message = { id, text: "ship it", media: [] };
+const session = SessionId.parse("hs_lamp");
+const message = { id, session, text: "ship it", media: [] };
 const failed = { why: "No connection", again: true };
 
 test("a write stays with its conversation through unmount and retires even when nobody is watching", async () => {
@@ -116,7 +117,7 @@ test("a retry preserves the same key and payload, even after leaving a thread, a
   });
 
   const photo = { uri: "file:///shot.jpg", kind: "photo" as const, type: "image/jpeg" };
-  await outbox.send(id, { id, text: "", media: [photo] });
+  await outbox.send(id, { id, session, text: "", media: [photo] });
   const [sent] = outbox.read(id);
   assert.ok(sent?.failed);
   await Promise.all([outbox.retry(id, sent), outbox.retry(id, sent)]);
@@ -134,6 +135,7 @@ for (const choices of [["Warm"], null]) {
 
     await outbox.send(id, {
       id,
+      session,
       text: choices?.join(", ") ?? "",
       media: [],
       settles: { ask: "7", choices },
@@ -167,6 +169,7 @@ test("retrying a thread answer in Chat leaves one answered card in both views ev
   assert.ok(thread?.kind === "ask");
   await outbox.send(id, {
     id,
+    session,
     text: "Warm",
     media: [],
     settles: { ask: thread.ask.id, choices: ["Warm"] },
@@ -219,6 +222,42 @@ test("a turn is quoted on one line, an ask by its question, and only when chex g
 
 test("app keys fit what chex takes", () => {
   assert.match(newKey(), /^app-[\w-]{8,60}$/u);
+});
+
+test("agent handoffs keep their sender and original words in Chat, threads and reply quotes", () => {
+  const turn = {
+    id: "in_1",
+    from: "me" as const,
+    text: "(plan) check the account",
+    via: { kind: "channel" as const, id: "ch_general", name: "General", forwarded: false },
+  };
+
+  const [line] = linesOf(chat([turn]), [], []);
+  assert.ok(line?.kind === "chex");
+  assert.equal(line.turn.via?.name, "General");
+  assert.deepEqual(said(turn), { kind: "chex", text: turn.text });
+  assert.equal(quoteOf(turn)?.from, "chex");
+  assert.equal(quoteOf({ ...turn, via: { ...turn.via, forwarded: true } })?.from, "me");
+});
+
+test("only the current question can be acted on when a reset reuses an ask ID", () => {
+  const history = { ...asked("open"), readOnly: true };
+  const current = asked("open");
+  const both = chat([history, current]);
+
+  assert.equal(quoteOf(history), undefined);
+  assert.equal(quoteOf(current)?.id, "7");
+
+  for (const view of [linesOf(both, [], []), threadOf(both, [])]) {
+    const cards = view.flatMap((entry) => (entry.kind === "ask" ? [entry.count] : []));
+    assert.deepEqual(cards, [{ index: 1, total: 1 }]);
+    assert.deepEqual(
+      view.flatMap((entry) => (entry.kind === "stamp" ? [entry.text] : [])),
+      ["Earlier messages · Read only", "Current session"],
+    );
+  }
+
+  assert.equal(threadOf(chat([history]), []).at(-1)?.kind, "stamp");
 });
 
 test("what you did in a thread reads as an event, and a voice message as your words", () => {

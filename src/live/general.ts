@@ -2,8 +2,8 @@ import type { Channel } from "./channels";
 import { said } from "./chat";
 import type { Sent } from "./chat";
 import type { Chat, ChatTurn } from "./tasks";
-import { asksIn } from "./thread";
-import type { Asked } from "./thread";
+import { threadOf } from "./thread";
+import type { Entry } from "./thread";
 import { WorkId } from "./work";
 
 export type Posted = Sent;
@@ -11,9 +11,8 @@ export type Posted = Sent;
 export type PointerTarget = Channel | { id: WorkId; name: string };
 
 export type Line =
-  | { kind: "stamp"; key: string; at: string }
+  | Exclude<Entry, { kind: "said" }>
   | { kind: "chex"; key: string; turn: ChatTurn; text: string; linked: PointerTarget[] }
-  | ({ kind: "ask"; key: string } & Asked)
   | {
       kind: "mine";
       key: string;
@@ -52,8 +51,18 @@ export const pointersIn = (text: string, channels: Channel[], task?: ChatTurn["t
   return { text: text.replaceAll(LINK, "$1"), linked: [...links.values()] };
 };
 
-const mine = (turn: ChatTurn, key: string): Line => {
+const lineOf = (entry: Entry, channels: Channel[]): Line => {
+  if (entry.kind !== "said") {
+    return entry;
+  }
+
+  const { turn, key } = entry;
   const one = said(turn);
+
+  if (one.kind === "chex") {
+    return { kind: "chex", key, turn, ...pointersIn(one.text, channels, turn.task) };
+  }
+
   const line: Line = { kind: "mine", key, turn, text: one.text };
 
   if (turn.via?.forwarded === true) {
@@ -63,45 +72,12 @@ const mine = (turn: ChatTurn, key: string): Line => {
   return one.kind === "event" ? { ...line, under: one.label } : line;
 };
 
-const STAMP_AFTER = 3_600_000;
-
-export const linesOf = (chat: Chat | undefined, channels: Channel[], sending: Posted[]): Line[] => {
-  const turns = chat?.turns ?? [];
-  const first = (chat?.total ?? 0) - turns.length;
-  const { echoes, asked } = asksIn(turns, sending);
-  const lines: Line[] = [];
-  let heard = 0;
-
-  for (const [i, turn] of turns.entries()) {
-    if (echoes(turn)) {
-      continue;
-    }
-
-    const key = `turn ${first + i}`;
-    const at = turn.at === undefined || turn.at === "" ? 0 : Date.parse(turn.at);
-
-    if (turn.at !== undefined && at - heard >= STAMP_AFTER) {
-      lines.push({ kind: "stamp", key: `stamp ${key}`, at: turn.at });
-    }
-
-    heard = at || heard;
-
-    if (turn.ask) {
-      lines.push({ kind: "ask", key, ...asked(turn, turn.ask) });
-    } else if (turn.from === "chex") {
-      lines.push({ kind: "chex", key, turn, ...pointersIn(turn.text, channels, turn.task) });
-    } else {
-      lines.push(mine(turn, key));
-    }
-  }
-
-  return [
-    ...lines,
-    ...sending.flatMap((sent): Line[] =>
-      sent.settles ? [] : [{ kind: "mine", key: sent.key, text: sent.text, sent }],
-    ),
-  ];
-};
+export const linesOf = (chat: Chat | undefined, channels: Channel[], sending: Posted[]): Line[] => [
+  ...threadOf(chat, sending).map((entry) => lineOf(entry, channels)),
+  ...sending.flatMap((sent): Line[] =>
+    sent.settles ? [] : [{ kind: "mine", key: sent.key, text: sent.text, sent }],
+  ),
+];
 
 export const sentNote = ({ failed }: Posted) => {
   if (!failed) {

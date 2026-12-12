@@ -9,6 +9,7 @@ import { AgentActivity } from "../src/live/agents";
 import { AskId } from "../src/live/asks";
 import { CallId, CallList, CallRecord, timeline } from "../src/live/calls";
 import { ChannelId, generalOf, hasTasks, sidebarChannelsOf } from "../src/live/channels";
+import { resourceOf } from "../src/live/drawer";
 import { MediaId } from "../src/live/media";
 import { Talk } from "../src/live/talk";
 import { TaskId } from "../src/live/tasks";
@@ -387,25 +388,27 @@ test("chex's channels are read where the App API keeps them, and General is the 
   );
 });
 
-test("writing into a channel, stopping it and answering its question go to the channel", async () => {
+test("channel writes carry the session shown, including replies routed by milestone ID", async () => {
   const seen: { url: string; init: RequestInit | undefined }[] = [];
   const chex = answering(null, seen);
-  const channel = ChannelId.parse("ch_2");
+  const channel = { id: ChannelId.parse("ch_2"), session: TaskId.parse("hs_2") };
   await chex.chat.send(channel, "Ship it", "app-1");
   await chex.chat.stop(channel);
   await chex.chat.answer(channel, "app-2", "ask_1", ["Warm"]);
   await chex.chat.send(channel, "Warm", "app-3", [], "7");
+  await chex.chat.send(channel, "Review it", "app-4", [], "task:seeds");
   await chex.chat.dismiss(channel, "7");
   assert.deepEqual(
     seen.map(({ url, init }) =>
       `${init?.method} ${url.slice(url.indexOf("/", 8))} ${sentTextIfAny(init)}`.trim(),
     ),
     [
-      'POST /channels/ch_2/chat {"text":"Ship it","key":"app-1"}',
-      "POST /channels/ch_2/stop",
-      'POST /channels/ch_2/answer {"key":"app-2","askId":"ask_1","choices":["Warm"]}',
-      'POST /channels/ch_2/chat {"text":"Warm","key":"app-3","replyTo":"7"}',
-      'POST /channels/ch_2/dismiss {"askId":"7"}',
+      'POST /channels/ch_2/chat {"text":"Ship it","key":"app-1","session":"hs_2"}',
+      'POST /channels/ch_2/stop {"session":"hs_2"}',
+      'POST /channels/ch_2/answer {"key":"app-2","askId":"ask_1","choices":["Warm"],"session":"hs_2"}',
+      'POST /channels/ch_2/chat {"text":"Warm","key":"app-3","replyTo":"7","session":"hs_2"}',
+      'POST /channels/ch_2/chat {"text":"Review it","key":"app-4","replyTo":"task:seeds","session":"hs_2"}',
+      'POST /channels/ch_2/dismiss {"askId":"7","session":"hs_2"}',
     ],
   );
 });
@@ -661,7 +664,7 @@ test("New task determines the current protocol before writing and never falls ba
   const current = { ...project, workspace: null };
   const posts: string[] = [];
 
-  const create = async (channels: Json[], result: Response) =>
+  const create = async (channels: Json[], result: Response, channelId?: ChannelId) =>
     await chexAt(async (input, init) => {
       if (init?.method === "POST") {
         posts.push(`${new URL(urlOf(input)).pathname} ${sentText(init)}`);
@@ -672,15 +675,31 @@ test("New task determines the current protocol before writing and never falls ba
       assert.equal(urlOf(input), `${chexUrl}/channels`);
 
       return Response.json({ version: 4, channels });
-    }).createTask(task.subject, "k");
+    }).createTask(task.subject, "k", channelId);
 
   assert.deepEqual(await create([legacy], Response.json({ channel: legacy })), legacy);
   assert.deepEqual(await create([current], Response.json({ task })), task);
+  const id = ChannelId.parse(current.id);
+  assert.deepEqual(await create([current], Response.json({ task }), id), task);
+  await assert.rejects(create([legacy], new Response(), id), /unavailable/u);
+  await assert.rejects(
+    create([{ ...current, archived: true }], new Response(), id),
+    /unavailable/u,
+  );
+  await assert.rejects(
+    create([{ ...current, kind: "general" }], new Response(), id),
+    /unavailable/u,
+  );
+  await assert.rejects(
+    create([{ ...current, id: "ch_other" }], new Response(), id),
+    /unavailable/u,
+  );
   await assert.rejects(create([current], new Response("gone", { status: 404 })), RefusedError);
   await assert.rejects(create([], new Response()), /determine/u);
   assert.deepEqual(posts, [
     '/channels {"prompt":"Plan a trip","key":"k"}',
     '/v2/tasks {"subject":"Plan a trip","key":"k"}',
+    '/v2/tasks {"subject":"Plan a trip","key":"k","channelId":"ch_project"}',
     '/v2/tasks {"subject":"Plan a trip","key":"k"}',
   ]);
 });
@@ -692,12 +711,24 @@ test("a task keeps its identity across sessions and all its actions use task rou
   assert.equal(ChannelId.safeParse(id).success, false);
   assert.equal(WorkId.safeParse(task.sessionId).success, false);
 
+  const attachment = "/sessions/hs_trip/attachments/photo%2F1%20copy";
+
   const detail = await answering(
     {
       version: 9,
       task: { ...task, sessionId: "hs_next" },
       updates: [],
-      resources: [],
+      resources: [
+        {
+          id: "attachment:photo/1 copy",
+          source: "attachment",
+          url: attachment,
+          title: "Map.png",
+          kind: "image/png",
+          subtitle: null,
+          at: task.createdAt,
+        },
+      ],
       asks: [],
       workers: [],
       activity: [],
@@ -706,6 +737,12 @@ test("a task keeps its identity across sessions and all its actions use task rou
   ).work.get(id, 7);
 
   assert.equal(detail.task.sessionId, "hs_next");
+  const { target } = resourceOf(nth(detail.resources, 0));
+  assert.ok(target && "attachment" in target);
+  assert.deepEqual(chexAt(fetch, "t").work.attachment(target.attachment), {
+    uri: `${chexUrl}${attachment}`,
+    headers: { Authorization: "Bearer t" },
+  });
   const { work } = answering({ task }, seen);
   await work.start(id);
   await work.setDone(id, true);
@@ -716,10 +753,11 @@ test("a task keeps its identity across sessions and all its actions use task rou
     0,
   );
   const { chat } = answering(null, seen);
-  await chat.send(id, "Yes", "k", [], "1");
-  await chat.answer(id, "a", "2", ["Sure"]);
-  await chat.dismiss(id, "3");
-  await chat.stop(id);
+  const conversation = { id, session: detail.task.sessionId };
+  await chat.send(conversation, "Yes", "k", [], "1");
+  await chat.answer(conversation, "a", "2", ["Sure"]);
+  await chat.dismiss(conversation, "3");
+  await chat.stop(conversation);
   assert.deepEqual(
     seen.map(({ url, init }) =>
       `${init?.method} ${url.slice(chexUrl.length)} ${sentTextIfAny(init)}`.trim(),
@@ -732,10 +770,10 @@ test("a task keeps its identity across sessions and all its actions use task rou
       'PATCH /v2/tasks/tk_trip {"status":"open"}',
       'PATCH /v2/tasks/tk_trip {"status":"dismissed"}',
       "GET /v2/tasks/tk_trip/chat?after=0",
-      'POST /v2/tasks/tk_trip/chat {"text":"Yes","key":"k","replyTo":"1"}',
-      'POST /v2/tasks/tk_trip/answer {"key":"a","askId":"2","choices":["Sure"]}',
-      'POST /v2/tasks/tk_trip/dismiss {"askId":"3"}',
-      "POST /v2/tasks/tk_trip/stop",
+      'POST /v2/tasks/tk_trip/chat {"text":"Yes","key":"k","replyTo":"1","session":"hs_next"}',
+      'POST /v2/tasks/tk_trip/answer {"key":"a","askId":"2","choices":["Sure"],"session":"hs_next"}',
+      'POST /v2/tasks/tk_trip/dismiss {"askId":"3","session":"hs_next"}',
+      'POST /v2/tasks/tk_trip/stop {"session":"hs_next"}',
     ],
   );
 });

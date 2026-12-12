@@ -2,6 +2,7 @@ import { File, Paths } from "expo-file-system";
 import { useSyncExternalStore } from "react";
 
 import { chex } from "@/chex";
+import type { Preview } from "@/live/drawer";
 import type { TaskItem } from "@/live/task-list";
 
 let opened: TaskItem["id"] | null = null;
@@ -33,11 +34,15 @@ const listen = (heard: () => void) => {
 
 export const useOpenDrawer = () => useSyncExternalStore(listen, () => opened);
 
-export const pictureOf = (id: string) => chex.channels.upload(id);
+export const sourceOf = (target: Preview) =>
+  "upload" in target
+    ? chex.channels.upload(target.upload)
+    : chex.work.attachment(target.attachment);
 
-export const preview = async (id: string, name: string) => {
-  const { uri, headers } = pictureOf(id);
-  const kept = new File(Paths.cache, `${encodeURIComponent(id)} ${name.replaceAll("/", " ")}`);
+export const preview = async (target: Preview, name: string) => {
+  const { uri, headers } = sourceOf(target);
+  const id = uri.slice(uri.lastIndexOf("/") + 1);
+  const kept = new File(Paths.cache, `${id} ${name.replaceAll("/", " ")}`);
 
   await File.preview(await File.downloadFileAsync(uri, kept, { headers, idempotent: true }), {
     title: name,

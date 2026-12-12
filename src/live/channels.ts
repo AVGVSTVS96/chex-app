@@ -1,6 +1,6 @@
 import * as z from "zod/mini";
 
-import { AgentTrail, ReplyFile, SessionId, TaskStep, taskTime } from "./tasks";
+import { AgentTrail, OpenAsk, ReplyFile, SessionId, TaskStep, taskTime } from "./tasks";
 
 export const ChannelId = z
   .string()
@@ -29,6 +29,7 @@ export const Channel = z.object({
   name: z.string(),
   kind: z.catch(z.enum(["general", "channel"]), "channel"),
   session: SessionId,
+  previousSessions: z.optional(z.array(SessionId)),
   status: z.optional(z.nullable(z.string())),
   workspace: z.optional(z.nullable(z.string())),
   archived: z.boolean(),
@@ -53,13 +54,7 @@ const StatusStep = z.object({
   note: z.optional(z.string()),
 });
 
-export const Ask = z.object({
-  id: z.string(),
-  question: z.string(),
-  options: z.array(z.string()),
-  multiple: z.boolean(),
-  pick: z.optional(z.string()),
-});
+export const Ask = OpenAsk;
 
 export type Ask = z.infer<typeof Ask>;
 
@@ -88,6 +83,9 @@ const separate = (channel: Channel) => channel.workspace !== undefined;
 export const hasTasks = (channels: Channel[]) => channels.some(separate);
 
 export const isTaskTopic = (channel: Channel) => channel.kind === "channel" && !separate(channel);
+
+export const isActiveProject = (channel: Channel) =>
+  channel.kind === "channel" && separate(channel) && !channel.archived;
 
 export const sidebarChannelsOf = (channels: Channel[]) =>
   channels.filter((channel) => !channel.archived && !isTaskTopic(channel));

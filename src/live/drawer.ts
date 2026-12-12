@@ -1,9 +1,11 @@
-import { ChannelId, signOf } from "./channels";
+import { signOf } from "./channels";
 import type { Channel, ChannelDetail, ChannelLive, StatusStep } from "./channels";
+import { threadLink } from "./sidebar";
+import type { ThreadId } from "./sidebar";
 import { workSign } from "./task-list";
 import { agentsInOrder, clock, took } from "./tasks";
 import type { AgentTrail, ReplyFile, StepKind, TaskStep } from "./tasks";
-import { WorkId } from "./work";
+import { AttachmentPath } from "./work";
 import type { WorkDetail } from "./work";
 
 export type Look = "done" | "running" | "asking" | "failed" | "paused" | "next";
@@ -206,21 +208,27 @@ export const isPicture = ({ mimeType }: ReplyFile) => mimeType.startsWith("image
 
 export type Resource = WorkDetail["resources"][number] | ReplyFile;
 
-type Destination =
+export type Preview =
   | { upload: string; picture: boolean }
-  | { drawer: ChannelId | WorkId }
-  | { url: string };
+  | { attachment: AttachmentPath; picture: boolean };
+
+type Destination = Preview | { drawer: ThreadId } | { url: string };
 
 const destination = (file: Resource): Destination | undefined => {
   if ("mimeType" in file) {
     return { upload: file.id, picture: isPicture(file) };
   }
 
+  const picture = file.kind?.startsWith("image/") === true;
+
   if (file.source === "upload" && file.url.startsWith("/uploads/")) {
-    return {
-      upload: file.url.slice("/uploads/".length),
-      picture: file.kind?.startsWith("image/") === true,
-    };
+    return { upload: file.url.slice("/uploads/".length), picture };
+  }
+
+  if (file.source === "attachment") {
+    const attachment = AttachmentPath.safeParse(file.url).data;
+
+    return attachment ? { attachment, picture } : undefined;
   }
 
   if (file.source === "link") {
@@ -228,16 +236,13 @@ const destination = (file: Resource): Destination | undefined => {
       return { url: file.url };
     }
 
-    const channel = ChannelId.safeParse(file.url.replace(/^chex:\/\/channel\//u, ""));
-    const task = WorkId.safeParse(file.url.replace(/^chex:\/\/task\//u, ""));
-    const drawer = channel.data ?? task.data;
+    const drawer = threadLink(file.url);
 
     if (drawer) {
       return { drawer };
     }
   }
 
-  // WHY: Attachments are session-only on chex. The app can preview uploads.
   return undefined;
 };
 

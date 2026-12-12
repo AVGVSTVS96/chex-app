@@ -7,7 +7,7 @@ import { useSends } from "@/hooks/use-sends";
 import { useActive } from "@/hooks/use-watch";
 import { Channel } from "@/live/channels";
 import type { ChannelId } from "@/live/channels";
-import { conversationKey, sharedRead } from "@/live/read";
+import { conversationKey, sessionOf, sharedRead } from "@/live/read";
 import type { SharedRead } from "@/live/read";
 import type { TaskItem } from "@/live/task-list";
 import { Chat } from "@/live/tasks";
@@ -101,12 +101,15 @@ export const useWorkDetail = (id: WorkId | null, open = true) => {
 };
 
 export const useConversation = (item: TaskItem | undefined, open: boolean) => {
-  const active = item && !("sessionId" in item && item.sessionId === null) ? item : undefined;
+  const session = item && sessionOf(item);
+  const active = session ? item : undefined;
   const id = active?.id ?? null;
   const key = active ? conversationKey(active) : null;
   const source = active && "kind" in active && active.kind === "general" ? general : chats;
-  const { value: chat, offline } = useRead(source, id, open, key);
-  const sends = useSends(id, chat, key);
+  const { value, offline } = useRead(source, id, open, key);
+  // WHY: A chat poll can observe a reset before the directory switches sessions.
+  const chat = value?.session === undefined || value.session === session ? value : undefined;
+  const sends = useSends(id && session ? { id, session } : null, chat, key);
 
   return { chat, offline, ...sends };
 };

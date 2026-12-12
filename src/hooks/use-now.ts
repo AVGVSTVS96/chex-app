@@ -1,9 +1,10 @@
 import { useEffect, useState } from "react";
 
-export const useNow = (ticking: boolean) => {
+export const useNow = (ticking: boolean, until = Infinity) => {
   const [now, setNow] = useState(() => new Date());
+  const running = ticking && now.getTime() < until;
   useEffect(() => {
-    if (!ticking) {
+    if (!running) {
       return;
     }
 
@@ -16,7 +17,7 @@ export const useNow = (ticking: boolean) => {
     return () => {
       clearInterval(timer);
     };
-  }, [ticking]);
+  }, [running]);
 
   return now;
 };

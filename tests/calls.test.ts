@@ -18,6 +18,7 @@ import {
   CallSummary,
 } from "../src/live/calls";
 import { MediaId } from "../src/live/media";
+import { linkLabel, threadLink, threadRoute } from "../src/live/sidebar";
 import { nth } from "./nth";
 
 test("a phone call’s turns read as the live transcript, each keeping its place as it grows", () => {
@@ -214,6 +215,41 @@ test("a link chex sent sits under the voice line that answered, live and after, 
     timeline(record).map((moment) => (moment.kind === "item" ? moment.item.title : moment.kind)),
     ["turn", "turn", "turn", "fix: retry", "turn"],
   );
+});
+
+test("voice links in live and saved calls open the matching task or channel in the app", () => {
+  const record = CallRecord.parse({
+    id: "live_3",
+    started: "2026-11-25T10:00:00.000Z",
+    from: "app",
+    turns: [],
+    moments: ["chex://task/tk_trip", "chex://channel/ch_garden"].map((url, at) => ({
+      at,
+      kind: "shown",
+      text: "Open",
+      item: { _tag: "link", title: "Open", url },
+    })),
+  });
+
+  const live = liveEntries(record).flatMap(({ item }) => item?.url ?? []);
+  const saved = timeline(record).flatMap((entry) => (entry.kind === "item" ? entry.item.url : []));
+  assert.deepEqual(live, saved);
+  assert.deepEqual(live.map(linkLabel), ["View task", "View channel"]);
+  assert.deepEqual(
+    live.map((url) => {
+      const id = threadLink(url);
+      assert.ok(id);
+
+      return threadRoute(id);
+    }),
+    [
+      { pathname: "/tasks", params: { task: "tk_trip" } },
+      { pathname: "/chat", params: { channel: "ch_garden" } },
+    ],
+  );
+  assert.equal(threadLink("https://example.com"), undefined);
+  assert.equal(threadLink("chex://task/ch_garden"), undefined);
+  assert.equal(threadLink("chex://channel/ch_garden/extra"), undefined);
 });
 
 test("before the voice answers, a link shows at the end, then moves under the answer", () => {

@@ -1,9 +1,13 @@
 import type { ChannelId } from "./channels";
 import type { Picked } from "./media";
-import type { ChatTurn, ReplyTarget, WorkId } from "./tasks";
+import type { ChatTurn, ReplyTarget, TaskId, WorkId } from "./tasks";
 
-export interface Sent {
+export interface Conversation {
   id: ChannelId | WorkId;
+  session: TaskId;
+}
+
+export interface Sent extends Conversation {
   key: string;
   text: string;
   media: Picked[];
@@ -12,12 +16,18 @@ export interface Sent {
   failed?: { why: string; again: boolean };
 }
 
+// WHY: Handoffs arrive as "me" in the recipient's inbox. Only forwards carry the user's words.
+const speaker = (turn: ChatTurn) => (turn.via?.forwarded === false ? "chex" : turn.from);
+
 export const quoteOf = (turn: ChatTurn): ReplyTarget | undefined =>
-  turn.id === undefined || turn.task !== undefined
+  turn.id === undefined ||
+  turn.readOnly === true ||
+  turn.ask?.state === "expired" ||
+  turn.ask?.state === "closed"
     ? undefined
     : {
         id: turn.id,
-        from: turn.from,
+        from: speaker(turn),
         text: (turn.ask?.question ?? turn.text).replaceAll(/\s+/gu, " ").trim(),
       };
 
@@ -31,11 +41,12 @@ export type Said =
 const EVENT = /^\((?<label>[^()\n]+)\)\s*(?<text>[\s\S]*)$/u;
 
 export const said = (turn: ChatTurn): Said => {
-  const event = turn.from === "me" ? EVENT.exec(turn.text)?.groups : undefined;
+  const from = speaker(turn);
+  const event = from === "me" ? EVENT.exec(turn.text)?.groups : undefined;
   const { label, text = "" } = event ?? {};
 
   if (label === undefined) {
-    return { kind: turn.from, text: turn.text };
+    return { kind: from, text: turn.text };
   }
 
   if (label === "voice message") {

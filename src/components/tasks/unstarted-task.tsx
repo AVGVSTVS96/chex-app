@@ -5,6 +5,7 @@ import { buttonStyle, controlSize, disabled, frame, padding } from "@expo/ui/swi
 import { Failure } from "@/components/tasks/parts";
 import { ThreadHeader } from "@/components/thread/thread-header";
 import { openDrawer } from "@/hooks/use-drawer";
+import { openChannel } from "@/hooks/use-sidebar";
 import { useUnstartedTask } from "@/hooks/use-tasks";
 import { workSign } from "@/live/task-list";
 import type { Work } from "@/live/work";
@@ -15,6 +16,7 @@ import { gutters, space } from "@/ui/tokens";
 export const UnstartedTask = ({ task, foot }: { task: Work; foot: number }) => {
   const { pending, failed, start, dismiss } = useUnstartedTask(task);
   const closed = workSign(task) === "done";
+  const { channelId } = task;
 
   return (
     <Column
@@ -41,6 +43,16 @@ export const UnstartedTask = ({ task, foot }: { task: Work; foot: number }) => {
           {task.description !== null && task.description !== "" ? (
             <Text paragraph>{task.description}</Text>
           ) : null}
+          {channelId ? (
+            <Button
+              testID="task-channel"
+              label="View conversation"
+              onPress={() => {
+                openChannel(channelId);
+              }}
+              modifiers={[buttonStyle("plain")]}
+            />
+          ) : null}
           {task.steps.map(({ title }, index) => (
             <Text key={index} tone="secondary">{`${index + 1}. ${title}`}</Text>
           ))}
@@ -51,7 +63,7 @@ export const UnstartedTask = ({ task, foot }: { task: Work; foot: number }) => {
               onPress={() => {
                 void start();
               }}
-              modifiers={[buttonStyle("glassProminent"), controlSize("large")]}
+              modifiers={[buttonStyle("glass"), controlSize("large")]}
             />
             {closed ? null : (
               <Button
@@ -60,7 +72,7 @@ export const UnstartedTask = ({ task, foot }: { task: Work; foot: number }) => {
                 onPress={() => {
                   void dismiss();
                 }}
-                modifiers={[buttonStyle("glass"), controlSize("large")]}
+                modifiers={[buttonStyle("plain")]}
               />
             )}
           </Row>

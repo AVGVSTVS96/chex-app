@@ -175,13 +175,19 @@ export type Quote = z.infer<typeof Quote>;
 
 export type ReplyTarget = Quote & { id: string };
 
-const AskTurn = z.object({
+export const OpenAsk = z.object({
   id: z.string(),
   question: z.string(),
   options: z.array(z.string()),
   multiple: z.boolean(),
   pick: z.optional(z.string()),
-  state: z.catch(z.enum(["open", "answered", "dismissed"]), "open"),
+  url: z.optional(z.string()),
+  expiresAt: z.optional(z.string()),
+});
+
+const AskTurn = z.object({
+  ...OpenAsk.shape,
+  state: z.catch(z.enum(["open", "answered", "dismissed", "expired", "closed"]), "closed"),
   choices: z.optional(z.array(z.string())),
   text: z.optional(z.string()),
 });
@@ -190,6 +196,7 @@ export type AskTurn = z.infer<typeof AskTurn>;
 
 const ChatTurn = z.object({
   id: z.optional(z.string()),
+  readOnly: z.optional(z.boolean()),
   from: Speaker,
   text: z.string(),
   at: z.optional(z.string()),
@@ -217,6 +224,7 @@ const ChatTurn = z.object({
 export type ChatTurn = z.infer<typeof ChatTurn>;
 
 export const Chat = z.object({
+  session: z.optional(SessionId),
   version: z.number(),
   sends: z.boolean(),
   total: z.number(),

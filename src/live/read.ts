@@ -2,8 +2,9 @@ import { RefusedError } from "../chex/client";
 import type { TaskItem } from "./task-list";
 import { follow } from "./watch";
 
-export const conversationKey = (item: TaskItem) =>
-  JSON.stringify([item.id, "session" in item ? item.session : item.sessionId]);
+export const sessionOf = (item: TaskItem) => ("session" in item ? item.session : item.sessionId);
+
+export const conversationKey = (item: TaskItem) => JSON.stringify([item.id, sessionOf(item)]);
 
 interface Snapshot<T> {
   value?: T;

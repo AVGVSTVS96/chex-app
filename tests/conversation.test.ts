@@ -51,6 +51,24 @@ test("selecting a project closes the sidebar and puts Chat and the selected row 
   assert.equal(step(away, { to: "enable", enabled: true }).mode, "closed");
 });
 
+test("archived topics open their own thread even if the last selected project was just archived", () => {
+  const archived = { ...project, archived: true };
+  const legacy = Channel.parse({ ...archived, id: "ch_old", workspace: undefined });
+  const channels = [general, archived, legacy];
+  const listed = selectionOf(channels, project.id);
+
+  assert.deepEqual(listed.archived, [archived]);
+  assert.deepEqual(listed.named, []);
+
+  const opened = step(
+    { mode: "open", selected: project.id, thread: null },
+    { to: "archive", id: archived.id },
+  );
+
+  assert.deepEqual(opened, { mode: "closed", selected: null, thread: archived.id });
+  assert.equal(channels.find((one) => one.id === opened.thread)?.session, project.session);
+});
+
 test("both composers share a draft, only text survives restart, and a fresh session starts empty", () => {
   let saved: Record<string, string> | undefined;
 

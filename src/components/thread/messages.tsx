@@ -20,7 +20,6 @@ import type { Sent } from "@/hooks/use-thread";
 import { quoteOf, said } from "@/live/chat";
 import type { Shown } from "@/live/media";
 import type { ChatTurn, ReplyTarget } from "@/live/tasks";
-import { stampOf } from "@/live/thread";
 import type { Asked as Ask } from "@/live/thread";
 import { motion } from "@/motion";
 import { theme } from "@/theme";
@@ -31,11 +30,18 @@ import { Swipe } from "../../../modules/rows";
 
 const { bubble, under, prose } = metrics.thread;
 
-export const Stamp = ({ at }: { at: string }) => (
+export const Stamp = ({ text }: { text: string }) => (
   <Text variant="caption" tone="tertiary" modifiers={[frame({ maxWidth: Infinity })]}>
-    {stampOf(at)}
+    {text}
   </Text>
 );
+
+export const Sender = ({ via }: Pick<ChatTurn, "via">) =>
+  via?.forwarded === false ? (
+    <Text variant="note" tone="secondary">
+      {`From ${via.name}`}
+    </Text>
+  ) : null;
 
 const REPLY = { label: "Reply", symbol: "arrow.turn.up.left", tint: theme.accent };
 const DISMISS = { label: "Dismiss", symbol: "eye.slash", tint: theme.secondary };
@@ -125,6 +131,7 @@ export const Said = ({
 
   return (
     <Chexs>
+      <Sender via={turn.via} />
       {quoted}
       <Media media={turn.media ?? []} size="turn" side="start" />
       {one.text ? <Prose>{one.text}</Prose> : null}

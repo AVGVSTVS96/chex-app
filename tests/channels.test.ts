@@ -53,16 +53,15 @@ test("a task's sign: archived is done, an open question next, and a failure show
   assert.equal(signOf(withLive({ state: "needs", failed: true }, true)), "done");
 });
 
-test("a working row says what it is doing, the rest their last line; the ring is the share of steps done", () => {
+test("a working row says what it is doing, the rest their last line, regardless of step counts", () => {
   const { now, earlier } = tasksOf(channels);
   const garden = nth(now, 2);
   const trip = nth(earlier, 1);
 
   assert.equal(garden.preview, "Laying out the beds");
-  assert.equal(garden.share, 1 / 3);
   assert.match(trip.preview, /^Booked Pine Hollow/u);
-  assert.equal(trip.share, 1);
-  assert.equal(nth(now, 0).share, 0);
+  assert.equal(garden.project, undefined);
+  assert.equal("share" in garden, false);
 });
 
 test("the sidebar lists General alone, none of the task topics", () => {

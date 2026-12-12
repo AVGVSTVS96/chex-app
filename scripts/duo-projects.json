@@ -10,7 +10,8 @@
         "workspace": null,
         "archived": false,
         "updatedAt": "2026-12-11T12:00:00Z",
-        "bindings": []
+        "bindings": [],
+        "previousSessions": ["hs_winter"]
       },
       {
         "id": "ch_garden",
@@ -21,22 +22,50 @@
         "archived": false,
         "updatedAt": "2026-12-11T12:00:00Z",
         "bindings": []
+      },
+      {
+        "id": "ch_winter",
+        "session": "hs_closed",
+        "kind": "channel",
+        "name": "Winter beds",
+        "workspace": null,
+        "archived": true,
+        "updatedAt": "2026-12-11T12:00:00Z",
+        "bindings": []
       }
     ]
   },
   "/channels/ch_general/chat": {
     "version": 1,
     "sends": true,
-    "total": 1,
+    "total": 3,
     "waiting": [],
     "turns": [
+      {
+        "id": "history:hs_winter:2",
+        "from": "chex",
+        "text": "The beds were ready in November.",
+        "at": "2026-11-20T10:00:00Z",
+        "readOnly": true
+      },
       {
         "id": "1",
         "from": "chex",
         "at": "2026-12-11T12:00:00Z",
         "text": "The plan is ready."
+      },
+      {
+        "id": "task:seeds",
+        "from": "chex",
+        "at": "2026-12-11T12:00:00Z",
+        "text": "Garden · [Order seeds](chex://task/tk_seeds) is ready for review.",
+        "task": {
+          "id": "tk_seeds",
+          "kind": "ready"
+        }
       }
-    ]
+    ],
+    "session": "hs_general"
   },
   "/channels/ch_garden/chat": {
     "version": 1,
@@ -75,6 +104,24 @@
         "createdAt": "2026-12-11T12:00:00Z",
         "updatedAt": "2026-12-11T12:00:00Z",
         "completedAt": null,
+        "dismissedAt": null
+      },
+      {
+        "id": "tk_winter",
+        "subject": "Prepare winter beds",
+        "sessionId": null,
+        "channelId": "ch_winter",
+        "workspace": null,
+        "description": "The beds were covered before the first frost.",
+        "status": "completed",
+        "runState": "none",
+        "line": "Covered before the first frost.",
+        "doing": null,
+        "steps": [],
+        "preview": null,
+        "createdAt": "2026-12-11T12:00:00Z",
+        "updatedAt": "2026-12-11T12:00:00Z",
+        "completedAt": "2026-11-21T10:00:00Z",
         "dismissedAt": null
       }
     ]
@@ -116,6 +163,21 @@
         "from": "chex",
         "at": "2026-12-11T12:00:00Z",
         "text": "Peas, dill and calendula."
+      }
+    ]
+  },
+  "/channels/ch_winter/chat": {
+    "version": 1,
+    "session": "hs_closed",
+    "sends": true,
+    "total": 1,
+    "waiting": [],
+    "turns": [
+      {
+        "id": "w1",
+        "from": "chex",
+        "text": "All beds covered.",
+        "at": "2026-11-21T10:00:00Z"
       }
     ]
   }

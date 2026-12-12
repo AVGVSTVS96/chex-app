@@ -97,7 +97,14 @@ test("a stamp leads the first message and each one an hour or more after the las
 });
 
 test("what you forwarded says where from, and what you're sending follows what was said", () => {
-  const sent = { id: general.id, key: "app-1", text: "ship it", media: [], total: 1 };
+  const sent = {
+    id: general.id,
+    session: general.session,
+    key: "app-1",
+    text: "ship it",
+    media: [],
+    total: 1,
+  };
 
   const forwarded: Turn = {
     from: "me",
@@ -146,6 +153,7 @@ test("a question is a card with what's on its way to it, and its picked answer i
 
   const answer = {
     id: general.id,
+    session: general.session,
     key: "app-2",
     text: "Yes",
     media: [],

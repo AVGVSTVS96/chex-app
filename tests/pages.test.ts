@@ -72,4 +72,14 @@ test("Calls can still open an old session or agent after the server separates ch
 
   assert.equal(taskFor([task], taskTarget(old.session), undefined, [migrated]), migrated);
   assert.equal(taskFor([task], taskTarget(undefined, "a_seed"), [session], [migrated]), migrated);
+
+  const fresh = Channel.parse({
+    ...migrated,
+    session: "hs_astra",
+    previousSessions: [old.session],
+  });
+
+  assert.equal(taskFor([], taskTarget(old.session), undefined, [fresh]), fresh);
+  assert.equal(taskFor([], taskTarget(undefined, "a_seed"), [session], [fresh]), fresh);
+  assert.equal(taskFor([], taskTarget("hs_unrelated"), undefined, [fresh]), undefined);
 });

@@ -6,9 +6,9 @@ import * as z from "zod/mini";
 
 import { ChannelDetail, ChannelId, signOf, whenOf, workOf } from "../src/live/channels";
 import { factsOf, picturedAs } from "../src/live/files";
-import { Chat } from "../src/live/tasks";
+import { Chat, SessionId } from "../src/live/tasks";
 import type { AskTurn, ChatTurn } from "../src/live/tasks";
-import { stampOf, threadOf } from "../src/live/thread";
+import { askAction, stampOf, threadOf } from "../src/live/thread";
 
 const read = (file: string) =>
   z.record(z.string(), z.unknown()).parse(JSON.parse(readFileSync(file, "utf-8")));
@@ -52,6 +52,26 @@ test("a thread is its messages in order, stamped at its start and after each gap
   ]);
 });
 
+test("an ask link expires at its deadline while the other answers remain available", () => {
+  const now = new Date(2026, 11, 12, 10);
+  const expires = new Date(2026, 11, 12, 11);
+  const url = "https://accounts.example/sign-in?token=opaque";
+  const question = asking("7", "Connect?", { url, expiresAt: expires.toISOString() });
+  const decoded = Chat.parse({ ...talk([question]), session: "hs_lamp" });
+  assert.equal(decoded.session, "hs_lamp");
+  const [entry] = threadOf(decoded, []);
+  assert.ok(entry?.kind === "ask");
+  const { ask } = entry;
+  assert.deepEqual(ChannelDetail.parse({ ...detail("ch_lamp"), ask }).ask?.url, url);
+  assert.deepEqual(askAction(ask, now).link, { url, label: "accounts.example" });
+  assert.match(askAction(ask, now).note ?? "", /^Expires Today 11:00/u);
+  assert.deepEqual(askAction(ask, expires), { note: "Link expired" });
+  assert.equal(ask.state, "open");
+  assert.deepEqual(ask.options, ["Yes", "No"]);
+  assert.equal(askAction({ ...ask, url: "chex://task/tk_trip" }, now).link?.label, "View task");
+  assert.equal(askAction({ ...ask, url: "file:///local" }, now).link, undefined);
+});
+
 test("each question is a card where it was asked, numbered among the open ones", () => {
   const entries = threadOf(
     talk([
@@ -93,6 +113,7 @@ test("an answer by options is the card's alone, and a typed one stays a reply", 
 test("what's on its way to a question rides on its card", () => {
   const answer = {
     id: lamp,
+    session: SessionId.parse("hs_lamp"),
     key: "app-1",
     text: "Yes",
     media: [],

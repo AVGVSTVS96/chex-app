@@ -6,19 +6,26 @@ import { useCall, useMicHeld } from "@/call/use-call";
 import { General } from "@/components/chat/general";
 import { Empty, Loading, UNREACHED } from "@/components/tasks/parts";
 import { useChat } from "@/hooks/use-general";
-import { openSidebar, showThread, useSidebarEdge } from "@/hooks/use-sidebar";
+import {
+  openSidebar,
+  selectArchived,
+  selectChannel,
+  showThread,
+  useSidebarEdge,
+} from "@/hooks/use-sidebar";
 import { useVoicePreference } from "@/hooks/use-voice-preference";
+import { ChannelId, sidebarChannelsOf } from "@/live/channels";
 import { linesOf } from "@/live/general";
 import { threadId } from "@/live/sidebar";
 import { AdaptivePages } from "@/screens/tab-page";
 
-type Params = Partial<Record<"thread" | "sidebar", string | undefined>>;
+type Params = Partial<Record<"channel" | "thread" | "sidebar", string | undefined>>;
 
 type ChatNavigation = NavigationProp<{ chat: Params }>;
 
 const Chat = () => {
   const open = useIsFocused();
-  const { thread: linkedId, sidebar } = useLocalSearchParams<Params>();
+  const { channel: requested, thread: linkedId, sidebar } = useLocalSearchParams<Params>();
   const navigation = useNavigation<ChatNavigation>();
 
   const { channel, channels, thread, chat, offline, pending, send, answer, dismiss, retry } =
@@ -26,6 +33,21 @@ const Chat = () => {
 
   const callChex = useCallChex();
   const linked = channels?.find((one) => one.id === thread && one.kind === "channel");
+
+  useEffect(() => {
+    if (open && requested !== undefined && channels) {
+      const id = ChannelId.safeParse(requested).data;
+      const target = sidebarChannelsOf(channels).find((one) => one.id === id);
+
+      if (target) {
+        selectChannel(target.kind === "general" ? null : target.id);
+      } else if (id) {
+        selectArchived(id);
+      }
+
+      navigation.setParams({ channel: undefined });
+    }
+  }, [open, requested, channels, navigation]);
 
   useEffect(() => {
     if (open && linkedId !== undefined) {

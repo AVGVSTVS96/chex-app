@@ -1,5 +1,6 @@
 import { timeOfDay } from "./calls";
 import type { Sent } from "./chat";
+import { linkLabel } from "./sidebar";
 import type { AskTurn, Chat, ChatTurn } from "./tasks";
 import { startOfDay } from "./tasks";
 
@@ -11,17 +12,18 @@ export interface Asked {
 }
 
 export type Entry =
-  | { kind: "stamp"; key: string; at: string }
+  | { kind: "stamp"; key: string; text: string }
   | { kind: "said"; key: string; turn: ChatTurn }
   | ({ kind: "ask"; key: string } & Asked);
 
-export const asksIn = (turns: ChatTurn[], sending: Sent[]) => {
-  const asks = turns.flatMap((turn) => turn.ask ?? []);
+const asksIn = (turns: ChatTurn[], sending: Sent[]) => {
+  const asks = turns.flatMap((turn) => (turn.readOnly === true ? [] : (turn.ask ?? [])));
   const open = asks.filter((ask) => ask.state === "open");
 
   return {
     // WHY: an answer by options comes back as a "me" turn too, which the answered card already says.
     echoes: (turn: ChatTurn) =>
+      turn.readOnly !== true &&
       turn.from === "me" &&
       asks.some((ask) => ask.id === turn.replyTo?.id && ask.choices?.join(", ") === turn.text),
     asked: (turn: ChatTurn, ask: AskTurn): Asked => {
@@ -45,28 +47,48 @@ export const threadOf = (chat: Chat | undefined, sending: Sent[]): Entry[] => {
   const first = (chat?.total ?? 0) - turns.length;
   const { echoes, asked } = asksIn(turns, sending);
   let last: number | undefined;
+  const entries: Entry[] = [];
+  let history = false;
 
-  return turns.flatMap((turn, i): Entry[] => {
+  for (const [i, turn] of turns.entries()) {
     if (echoes(turn)) {
-      return [];
+      continue;
     }
 
     const key = `turn ${first + i}`;
 
-    const said: Entry = turn.ask
-      ? { kind: "ask", key, ...asked(turn, turn.ask) }
-      : { kind: "said", key, turn };
-
-    if (turn.at === undefined || turn.at === "") {
-      return [said];
+    if (history !== (turn.readOnly === true)) {
+      history = !history;
+      entries.push({
+        kind: "stamp",
+        key: `session ${key}`,
+        text: history ? "Earlier messages · Read only" : "Current session",
+      });
+      last = undefined;
     }
 
-    const at = Date.parse(turn.at);
-    const gapped = last === undefined || at - last >= GAP;
-    last = at;
+    if (turn.at !== undefined && turn.at !== "") {
+      const at = Date.parse(turn.at);
 
-    return gapped ? [{ kind: "stamp", key: `stamp ${first + i}`, at: turn.at }, said] : [said];
-  });
+      if (last === undefined || at - last >= GAP) {
+        entries.push({ kind: "stamp", key: `stamp ${key}`, text: stampOf(turn.at) });
+      }
+
+      last = at;
+    }
+
+    entries.push(
+      turn.ask && !history
+        ? { kind: "ask", key, ...asked(turn, turn.ask) }
+        : { kind: "said", key, turn },
+    );
+  }
+
+  if (history) {
+    entries.push({ kind: "stamp", key: "current", text: "Current session" });
+  }
+
+  return entries;
 };
 
 const dayOf = (at: string, now: Date) => {
@@ -85,3 +107,21 @@ const dayOf = (at: string, now: Date) => {
 };
 
 export const stampOf = (at: string, now = new Date()) => `${dayOf(at, now)} ${timeOfDay(at)}`;
+
+export const askAction = ({ url, expiresAt }: AskTurn, now = new Date()) => {
+  const expires = Date.parse(expiresAt ?? "");
+  const expired = expires <= now.getTime();
+  const label = url === undefined ? undefined : linkLabel(url);
+
+  if (url !== undefined && (label === undefined || expired)) {
+    return { note: expired ? "Link expired" : "Link unavailable" };
+  }
+
+  const when =
+    Number.isFinite(expires) && expiresAt !== undefined ? stampOf(expiresAt, now) : expiresAt;
+
+  return {
+    ...(url !== undefined && label !== undefined && { link: { url, label } }),
+    ...(when !== undefined && { note: `${expired ? "Expired" : "Expires"} ${when}` }),
+  };
+};

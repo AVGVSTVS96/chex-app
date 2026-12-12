@@ -7,6 +7,16 @@ export { WorkId } from "./tasks";
 
 export const isWorkId = (id: ChannelId | WorkId): id is WorkId => id.startsWith("tk_");
 
+export const AttachmentPath = z
+  .string()
+  .check(
+    z.regex(/^\/sessions\/hs_[\w-]+\/attachments\/(?:[\w.!~*'()-]|%[\da-fA-F]{2})+$/u),
+    z.refine((path) => !/\/(?:\.|%2[eE]){1,2}$/u.test(path)),
+  )
+  .brand<"AttachmentPath">();
+
+export type AttachmentPath = z.infer<typeof AttachmentPath>;
+
 const Resource = z.object({
   id: z.string(),
   title: z.string(),

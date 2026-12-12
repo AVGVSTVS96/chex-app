@@ -28,5 +28,10 @@ export const taskFor = (
     ? undefined
     : (items?.find(
         (item) => item.id === id || ("sessionId" in item ? item.sessionId : item.session) === id,
-      ) ?? channels?.find((channel) => channel.kind === "channel" && channel.session === id));
+      ) ??
+        channels?.find(
+          (channel) =>
+            channel.session === id ||
+            channel.previousSessions?.some((session) => session === id) === true,
+        ));
 };

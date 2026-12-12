@@ -17,7 +17,7 @@ import { StyleSheet, View } from "react-native";
 import { OrbBall } from "@/components/chat/orb";
 import { flagOf, Signed } from "@/components/chat/pointer";
 import { useChannels } from "@/hooks/use-channels";
-import { selectChannel, useSidebar } from "@/hooks/use-sidebar";
+import { selectArchived, selectChannel, useSidebar } from "@/hooks/use-sidebar";
 import type { Channel } from "@/live/channels";
 import { selectionOf } from "@/live/sidebar";
 import { motion } from "@/motion";
@@ -38,8 +38,8 @@ const pick = (channel: Channel | undefined) => () => {
 
 export const ChannelSidebar = ({ place, open }: { place: SidebarPlace; open: boolean }) => {
   const { channels } = useChannels(open);
-  const { selected } = useSidebar();
-  const { general, named, channel: active } = selectionOf(channels ?? [], selected);
+  const { selected, thread } = useSidebar();
+  const { general, named, archived, channel: active } = selectionOf(channels ?? [], selected);
 
   return (
     <View
@@ -83,7 +83,7 @@ export const ChannelSidebar = ({ place, open }: { place: SidebarPlace; open: boo
                 onPress={pick(general)}
               >
                 <Icon name="square.3.layers.3d" size={row.icon} color={theme.accent} />
-                <Words name="General" about="All chat context across every channel" />
+                <Words name="General" about="Chat and updates across projects" />
               </ChannelRow>
               {named.map((channel) => (
                 <Branched
@@ -92,6 +92,31 @@ export const ChannelSidebar = ({ place, open }: { place: SidebarPlace; open: boo
                   selected={active === channel}
                   onPress={pick(channel)}
                 />
+              ))}
+              {archived.length ? (
+                <Text
+                  variant="caption"
+                  tone="secondary"
+                  modifiers={[
+                    accessibilityAddTraits(["isHeader"]),
+                    padding({ top: head.below, leading: row.side }),
+                  ]}
+                >
+                  Archived
+                </Text>
+              ) : null}
+              {archived.map((channel) => (
+                <ChannelRow
+                  key={channel.id}
+                  id={channel.id}
+                  selected={thread === channel.id}
+                  onPress={() => {
+                    selectArchived(channel.id);
+                  }}
+                >
+                  <Icon name="archivebox" size={row.icon} color={theme.secondary} />
+                  <Words name={channel.name} about={channel.workspace ?? undefined} />
+                </ChannelRow>
               ))}
             </Column>
           </ScrollView>

@@ -15,12 +15,11 @@ import { Chips, Pointer } from "@/components/chat/pointer";
 import { Markdown } from "@/components/markdown";
 import { Album } from "@/components/media/thumb";
 import { AskCard } from "@/components/thread/ask-card";
-import { Swiped, askKey } from "@/components/thread/messages";
+import { Sender, Stamp, Swiped, askKey } from "@/components/thread/messages";
 import { Quoted } from "@/components/thread/quote";
 import { sentNote } from "@/live/general";
 import type { Line, Posted, PointerTarget } from "@/live/general";
 import type { ReplyTarget } from "@/live/tasks";
-import { stampOf } from "@/live/thread";
 import { theme } from "@/theme";
 import { Text, textLook } from "@/ui/text";
 import { metrics, radius } from "@/ui/tokens";
@@ -54,16 +53,7 @@ export const Lines = ({
   <>
     {lines.map((line) => {
       if (line.kind === "stamp") {
-        return (
-          <Text
-            key={line.key}
-            variant="caption"
-            tone="tertiary"
-            modifiers={[frame({ maxWidth: Infinity })]}
-          >
-            {stampOf(line.at)}
-          </Text>
-        );
+        return <Stamp key={line.key} text={line.text} />;
       }
 
       if (line.kind === "ask") {
@@ -130,6 +120,7 @@ const Chex = ({
         frame({ maxWidth: Infinity, alignment: "leading" }),
       ]}
     >
+      <Sender via={turn.via} />
       {turn.replyTo ? (
         <Column alignment="start" spacing={0} modifiers={[padding({ bottom: under.gap })]}>
           <Quoted quote={turn.replyTo} />

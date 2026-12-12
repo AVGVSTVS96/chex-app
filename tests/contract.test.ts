@@ -17,6 +17,9 @@ import {
 } from "../src/live/calls";
 import { ChannelDetail, ChannelList } from "../src/live/channels";
 import { quoteOf } from "../src/live/chat";
+import { selectionOf } from "../src/live/sidebar";
+import { tasksOf } from "../src/live/task-list";
+import { taskFor, taskTarget } from "../src/live/task-selection";
 import { Chat, TaskCounts, TaskList, TaskOrPage } from "../src/live/tasks";
 import { WorkDetail, WorkList } from "../src/live/work";
 import { nth } from "./nth";
@@ -46,7 +49,7 @@ test("every answer chex gives today reads in this app", () => {
   }
 });
 
-test("a chat from a chex that gives turns no ids still reads, and one with a state it adds later is open", () => {
+test("turns without IDs still read, and expired questions stay closed", () => {
   const { turns } = Chat.parse({
     ...real("chat"),
     turns: [
@@ -61,7 +64,8 @@ test("a chat from a chex that gives turns no ids still reads, and one with a sta
   });
 
   assert.equal(nth(turns, 0).id, undefined);
-  assert.equal(nth(turns, 1).ask?.state, "open");
+  assert.equal(nth(turns, 1).ask?.state, "expired");
+  assert.equal(quoteOf(nth(turns, 1)), undefined);
 });
 
 test("an answer from before chex was renamed, which calls it hex, reads as chex's", () => {
@@ -195,7 +199,7 @@ test("an ask answered on a call says what its answer reached, and the undo that 
   assert.equal(timeline(record).filter((moment) => moment.kind === "mark").length, 0);
 });
 
-test("the project fixture opens a mirrored task without quoting its synthetic ID into the channel", () => {
+test("a reply to a project milestone uses its reference, separate from the task it opens", () => {
   const fixture = Answer.parse(
     JSON.parse(readFileSync(new URL("../scripts/duo-projects.json", import.meta.url), "utf-8")),
   );
@@ -204,9 +208,28 @@ test("the project fixture opens a mirrored task without quoting its synthetic ID
   const { tasks } = WorkList.parse(fixture["/v2/tasks"]);
   const { task } = WorkDetail.parse(fixture["/v2/tasks/tk_seeds"]);
   const mirror = nth(Chat.parse(fixture["/channels/ch_garden/chat"]).turns, 0);
-  assert.equal(quoteOf(mirror), undefined);
+  assert.equal(quoteOf(mirror)?.id, "task:seeds");
   assert.equal(mirror.task?.id, task.id);
   assert.equal(task.channelId, nth(channels, 1).id);
   assert.deepEqual(nth(tasks, 0), task);
   Chat.parse(fixture["/v2/tasks/tk_seeds/chat"]);
+});
+
+test("a fresh chat keeps its history and a closed task still points to its archived conversation", () => {
+  const fixture = Answer.parse(
+    JSON.parse(readFileSync(new URL("../scripts/duo-projects.json", import.meta.url), "utf-8")),
+  );
+
+  const { channels } = ChannelList.parse(fixture["/channels?include=archived"]);
+  const { tasks } = WorkList.parse(fixture["/v2/tasks"]);
+  const { turns } = Chat.parse(fixture["/channels/ch_general/chat"]);
+  const { general, archived } = selectionOf(channels, null);
+  const { earlier, now } = tasksOf(tasks, channels);
+
+  assert.equal(taskFor(tasks, taskTarget("hs_winter"), undefined, channels), general);
+  assert.equal(quoteOf(nth(turns, 0)), undefined);
+  assert.equal(nth(turns, 2).task?.id, nth(now, 0).item.id);
+  assert.equal(nth(earlier, 0).project, nth(archived, 0).name);
+  assert.equal(nth(tasks, 1).channelId, nth(archived, 0).id);
+  assert.equal(nth(tasks, 1).sessionId, null);
 });

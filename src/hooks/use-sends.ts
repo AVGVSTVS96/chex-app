@@ -3,28 +3,34 @@ import { useLayoutEffect, useSyncExternalStore } from "react";
 import { chex } from "@/chex";
 import { RefusedError } from "@/chex/client";
 import { failure } from "@/hooks/use-failures";
-import type { Sent } from "@/live/chat";
+import type { Conversation, Sent } from "@/live/chat";
 import type { Picked } from "@/live/media";
 import { createOutbox } from "@/live/outbox";
 import type { Chat, ReplyTarget } from "@/live/tasks";
 
 export type { Sent } from "@/live/chat";
 
-const outbox = createOutbox(async ({ id, key, text, media, settles, replyTo }) => {
+const outbox = createOutbox(async (sent) => {
+  const { key, text, media, settles, replyTo } = sent;
+
   try {
     if (!settles) {
-      await chex.chat.send(id, text, key, media, replyTo?.id);
+      await chex.chat.send(sent, text, key, media, replyTo?.id);
     } else if (settles.choices) {
-      await chex.chat.answer(id, key, settles.ask, settles.choices);
+      await chex.chat.answer(sent, key, settles.ask, settles.choices);
     } else {
-      await chex.chat.dismiss(id, settles.ask);
+      await chex.chat.dismiss(sent, settles.ask);
     }
   } catch (error) {
     return { why: failure("Not sent", error), again: !(error instanceof RefusedError) };
   }
 });
 
-export const useSends = (id: Sent["id"] | null, chat: Chat | undefined, scope: string | null) => {
+export const useSends = (
+  target: Conversation | null,
+  chat: Chat | undefined,
+  scope: string | null,
+) => {
   const pending = useSyncExternalStore(outbox.subscribe, () => outbox.read(scope));
 
   useLayoutEffect(() => {
@@ -34,8 +40,8 @@ export const useSends = (id: Sent["id"] | null, chat: Chat | undefined, scope: s
   }, [scope, chat]);
 
   const start = (what: Pick<Sent, "text" | "media" | "settles" | "replyTo">) => {
-    if (id !== null && scope !== null) {
-      void outbox.send(scope, { id, ...what });
+    if (target && scope !== null) {
+      void outbox.send(scope, { ...target, ...what });
     }
   };
 
@@ -51,7 +57,7 @@ export const useSends = (id: Sent["id"] | null, chat: Chat | undefined, scope: s
       start({ text: "", media: [], settles: { ask, choices: null } });
     },
     retry: (sent: Sent) => {
-      if (scope !== null && sent.id === id) {
+      if (scope !== null && sent.id === target?.id && sent.session === target.session) {
         void outbox.retry(scope, sent);
       }
     },

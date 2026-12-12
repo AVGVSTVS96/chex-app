@@ -15,7 +15,7 @@ import Animated, {
 
 import { Dot, LookMark } from "@/components/drawer/marks";
 import { Glyph } from "@/components/glyph";
-import { openDrawer, pictureOf, preview } from "@/hooks/use-drawer";
+import { openDrawer, preview, sourceOf } from "@/hooks/use-drawer";
 import { openURL, useFailures } from "@/hooks/use-failures";
 import { timeOfDay } from "@/live/calls";
 import {
@@ -266,14 +266,14 @@ const Resource = ({ file }: { file: FileResource }) => {
           } else if ("url" in target) {
             await openURL(target.url);
           } else {
-            await preview(target.upload, name);
+            await preview(target, name);
           }
         });
       }}
       style={({ pressed }) => [styles.resource, pressed && styles.pressed]}
     >
-      {target && "upload" in target && target.picture ? (
-        <Image source={pictureOf(target.upload)} style={styles.thumb} />
+      {target && "picture" in target && target.picture ? (
+        <Image source={sourceOf(target)} style={styles.thumb} />
       ) : (
         <View style={[styles.thumb, styles.tile]}>
           <Glyph name="doc.text" size={metrics.symbol.regular} color={theme.secondary} />

@@ -36,3 +36,18 @@ frame thread-header
 frame Peas, dill
 open-up: at-fold thread-messages
 shoot task
+tap back
+settle
+frame new-task-project
+tap Prepare winter beds, Done
+settle
+tap task-channel
+settle
+selected chat-tab
+frame All beds covered
+shoot archived
+tap back
+settle
+frame The beds were ready
+frame pointer-tk_seeds
+shoot history

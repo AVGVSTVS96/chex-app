@@ -60,6 +60,7 @@ const Tasks = () => {
       {({ paired, foot }) => (
         <TaskList
           items={list.items}
+          channels={list.channels ?? []}
           failed={list.offline && !list.items}
           selected={paired && listed ? listed.id : null}
           alone={paired && target === null}
@@ -67,8 +68,8 @@ const Tasks = () => {
           onOpen={(selected) => {
             select({ kind: "task", id: selected.id });
           }}
-          onStart={async (prompt, key) => {
-            const made = await list.start(prompt, key);
+          onStart={async (prompt, key, channelId) => {
+            const made = await list.start(prompt, key, channelId);
             select({ kind: "task", id: made.id });
           }}
         />

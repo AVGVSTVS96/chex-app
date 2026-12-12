@@ -1,5 +1,5 @@
 import { Column, Icon, Row } from "@expo/ui";
-import { Circle, HStack } from "@expo/ui/swift-ui";
+import { Button, Circle, HStack } from "@expo/ui/swift-ui";
 import {
   accessibilityIdentifier,
   accessibilityLabel,
@@ -16,9 +16,13 @@ import {
 import { useState } from "react";
 import type { ReactNode } from "react";
 
+import { Failure } from "@/components/tasks/parts";
+import { openURL, useFailures } from "@/hooks/use-failures";
+import { useNow } from "@/hooks/use-now";
 import type { Sent } from "@/hooks/use-sends";
 import { PICK } from "@/live/asks";
 import type { AskTurn } from "@/live/tasks";
+import { askAction } from "@/live/thread";
 import { motion } from "@/motion";
 import { hairline, theme } from "@/theme";
 import { Text } from "@/ui/text";
@@ -47,7 +51,7 @@ export const AskCard = ({ ask, count, sent, onAnswer, onRetry }: Props) => {
       <Settled
         question={ask.question}
         answer={sent.text}
-        dismissed={sent.settles?.choices === null}
+        state={sent.settles?.choices === null ? "dismissed" : "answered"}
         sending
       />
     );
@@ -58,11 +62,7 @@ export const AskCard = ({ ask, count, sent, onAnswer, onRetry }: Props) => {
   }
 
   return (
-    <Settled
-      question={ask.question}
-      answer={ask.choices?.join(", ") ?? ""}
-      dismissed={ask.state === "dismissed"}
-    />
+    <Settled question={ask.question} answer={ask.choices?.join(", ") ?? ""} state={ask.state} />
   );
 };
 
@@ -132,6 +132,7 @@ const Open = ({ ask, count, onAnswer }: Pick<Props, "ask" | "count" | "onAnswer"
         <Text variant="words" weight="medium">
           {ask.question}
         </Text>
+        {ask.url !== undefined || ask.expiresAt !== undefined ? <Action ask={ask} /> : null}
       </Column>
       <Column alignment="start" spacing={tile.gap}>
         {beside ? (
@@ -153,6 +154,37 @@ const Open = ({ ask, count, onAnswer }: Pick<Props, "ask" | "count" | "onAnswer"
         ) : null}
       </Column>
     </Card>
+  );
+};
+
+const Action = ({ ask }: { ask: AskTurn }) => {
+  const now = useNow(ask.expiresAt !== undefined, Date.parse(ask.expiresAt ?? ""));
+  const { link, note } = askAction(ask, now);
+  const { failed, attempt } = useFailures();
+
+  return (
+    <>
+      {link ? (
+        <Button
+          testID={`ask-link-${ask.id}`}
+          label={link.label}
+          systemImage="arrow.up.right"
+          onPress={() => {
+            if (askAction(ask).link) {
+              void attempt("link", "Not opened", async () => {
+                await openURL(link.url);
+              });
+            }
+          }}
+        />
+      ) : null}
+      {note === undefined ? null : (
+        <Text variant="note" tone="secondary">
+          {note}
+        </Text>
+      )}
+      <Failure text={failed.link} />
+    </>
   );
 };
 
@@ -224,12 +256,12 @@ const Tile = ({
 const Settled = ({
   question,
   answer,
-  dismissed,
+  state,
   sending = false,
 }: {
   question: string;
   answer: string;
-  dismissed: boolean;
+  state: Exclude<AskTurn["state"], "open">;
   sending?: boolean;
 }) => (
   <Card dim={sending}>
@@ -248,7 +280,7 @@ const Settled = ({
         <Text
           numberOfLines={answer ? 1 : 2}
           variant="detail"
-          tone={dismissed ? "tertiary" : "secondary"}
+          tone={state === "answered" ? "secondary" : "tertiary"}
         >
           {question}
         </Text>
@@ -258,12 +290,12 @@ const Settled = ({
           </Text>
         ) : null}
       </Column>
-      {dismissed ? (
-        <Text numberOfLines={1} variant="note" tone="tertiary">
-          Dismissed
-        </Text>
-      ) : (
+      {state === "answered" ? (
         <Icon name="checkmark" size={metrics.symbol.pick} color={theme.secondary} />
+      ) : (
+        <Text numberOfLines={1} variant="note" tone="tertiary">
+          {state.charAt(0).toUpperCase() + state.slice(1)}
+        </Text>
       )}
     </Row>
   </Card>

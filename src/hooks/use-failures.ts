@@ -1,5 +1,8 @@
+import { router } from "expo-router";
 import { useState } from "react";
 import { Linking } from "react-native";
+
+import { threadLink, threadRoute } from "@/live/sidebar";
 
 export const failure = (what: string, cause: unknown) =>
   `${what} · ${cause instanceof Error ? cause.message : String(cause)}`;
@@ -31,6 +34,18 @@ export const useFailures = () => {
 };
 
 export const openURL = async (url: string) => {
+  if (url.startsWith("chex:")) {
+    const id = threadLink(url);
+
+    if (!id) {
+      throw new Error("This chex link is invalid");
+    }
+
+    router.navigate(threadRoute(id));
+
+    return;
+  }
+
   await Linking.openURL(url).catch(() => {
     throw new Error("No app on this device opens this link");
   });
