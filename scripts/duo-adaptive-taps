@@ -5,8 +5,14 @@ selected chat-tab
 mark thread-header
 open-up: at-fold thread-messages
 shoot linked
+tap tasks-tab
+tap chat-tab
+settle
+still thread-header
 open-up: pose cover-up
 open-up: settle
+open-up: shoot folded
+open-up: tree folded
 open-up: absent chat-menu
 open-up: frame thread-header
 open-up: pose open-up
@@ -23,6 +29,10 @@ selected tasks-tab
 still thread-header
 open-up: at-fold thread-messages
 shoot task
+tap chat-tab
+tap tasks-tab
+settle
+still thread-header
 tap back
 settle
 absent thread-header

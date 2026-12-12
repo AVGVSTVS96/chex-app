@@ -4,13 +4,17 @@ import type { ChannelId } from "@/live/channels";
 import { step } from "@/live/sidebar";
 import type { Action, Sidebar } from "@/live/sidebar";
 
-let sidebar: Sidebar = { mode: "disabled", selected: null };
+let sidebar: Sidebar = { mode: "disabled", selected: null, thread: null };
 const listeners = new Set<() => void>();
 
 const send = (action: Action) => {
   const next = step(sidebar, action);
 
-  if (sidebar.mode === next.mode && sidebar.selected === next.selected) {
+  if (
+    sidebar.mode === next.mode &&
+    sidebar.selected === next.selected &&
+    sidebar.thread === next.thread
+  ) {
     return;
   }
 
@@ -29,6 +33,10 @@ export const openSidebar = () => {
   setSidebarOpen(true);
 };
 
+export const showThread = (id: string | null) => {
+  send({ to: "thread", id });
+};
+
 export const selectChannel = (id: ChannelId | null) => {
   send({ to: "select", id });
 };
@@ -42,9 +50,9 @@ const listen = (heard: () => void) => {
 };
 
 export const useSidebar = () => {
-  const { mode, selected } = useSyncExternalStore(listen, () => sidebar);
+  const { mode, selected, thread } = useSyncExternalStore(listen, () => sidebar);
 
-  return { open: mode === "open", enabled: mode !== "disabled", selected };
+  return { open: mode === "open", enabled: mode !== "disabled", selected, thread };
 };
 
 export const useSidebarEdge = (on: boolean) => {

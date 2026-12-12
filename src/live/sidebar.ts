@@ -13,11 +13,13 @@ export const selectionOf = (channels: Channel[], selected: ChannelId | null) => 
 export interface Sidebar {
   mode: "disabled" | "closed" | "open";
   selected: ChannelId | null;
+  thread: string | null;
 }
 
 export type Action =
   | { to: "enable"; enabled: boolean }
   | { to: "show"; open: boolean }
+  | { to: "thread"; id: string | null }
   | { to: "select"; id: ChannelId | null };
 
 export const step = (sidebar: Sidebar, action: Action): Sidebar => {
@@ -32,8 +34,16 @@ export const step = (sidebar: Sidebar, action: Action): Sidebar => {
         : { ...sidebar, mode: action.open ? "open" : "closed" };
     }
 
+    case "thread": {
+      return { ...sidebar, thread: action.id === sidebar.selected ? null : action.id };
+    }
+
     case "select": {
-      return { mode: sidebar.mode === "disabled" ? "disabled" : "closed", selected: action.id };
+      return {
+        mode: sidebar.mode === "disabled" ? "disabled" : "closed",
+        selected: action.id,
+        thread: null,
+      };
     }
 
     default: {

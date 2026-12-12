@@ -13,7 +13,7 @@ export interface Sent {
 }
 
 export const quoteOf = (turn: ChatTurn): ReplyTarget | undefined =>
-  turn.id === undefined
+  turn.id === undefined || turn.task !== undefined
     ? undefined
     : {
         id: turn.id,

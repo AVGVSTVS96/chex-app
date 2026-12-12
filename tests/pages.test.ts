@@ -2,7 +2,7 @@ import assert from "node:assert/strict";
 import test from "node:test";
 
 import { Channel } from "../src/live/channels";
-import { taskFor } from "../src/live/task-selection";
+import { taskFor, taskTarget } from "../src/live/task-selection";
 import { Work } from "../src/live/work";
 
 const old = Channel.parse({
@@ -35,7 +35,7 @@ const task = Work.parse({
   dismissedAt: null,
 });
 
-const resolve = (id?: string) => taskFor([old, task], { task: id, agent: undefined }, undefined);
+const resolve = (id?: string) => taskFor([old, task], taskTarget(id, undefined), undefined);
 
 test("no automatic selection, even when the screen can show two pages", () => {
   assert.equal(resolve(), undefined);
@@ -49,5 +49,5 @@ test("tabs open by ID, Calls can link by session and the task survives a restart
   assert.equal(resolve("hs_new"), task);
   assert.equal(resolve("ch_house"), undefined);
   const restarted = { ...task, sessionId: old.session };
-  assert.equal(taskFor([restarted], { task: task.id, agent: undefined }, undefined), restarted);
+  assert.equal(taskFor([restarted], taskTarget(task.id, undefined), undefined), restarted);
 });

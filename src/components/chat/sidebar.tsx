@@ -11,7 +11,6 @@ import {
   padding,
   shapes,
 } from "@expo/ui/swift-ui/modifiers";
-import { router } from "expo-router";
 import type { ReactNode } from "react";
 import { StyleSheet, View } from "react-native";
 
@@ -34,7 +33,6 @@ const { side, head, row, branch } = metrics.sidebar;
 const WIDE = frame({ maxWidth: Infinity, alignment: "leading" });
 
 const pick = (channel: Channel | undefined) => () => {
-  router.setParams({ thread: undefined });
   selectChannel(channel === undefined || channel.kind === "general" ? null : channel.id);
 };
 

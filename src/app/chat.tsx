@@ -7,7 +7,7 @@ import { Empty, Loading, UNREACHED } from "@/components/tasks/parts";
 import { TaskThread, WaitingThread } from "@/components/thread/task-thread";
 import { useWorkDetail } from "@/hooks/use-channels";
 import { useChat } from "@/hooks/use-general";
-import { openSidebar, useSidebarEdge } from "@/hooks/use-sidebar";
+import { openSidebar, showThread, useSidebarEdge } from "@/hooks/use-sidebar";
 import { useVoicePreference } from "@/hooks/use-voice-preference";
 import { linesOf } from "@/live/general";
 import { WorkId } from "@/live/work";
@@ -15,37 +15,51 @@ import { AdaptivePages } from "@/screens/tab-page";
 
 const Chat = () => {
   const open = useIsFocused();
-  const { thread, sidebar } = useLocalSearchParams<{ thread?: string; sidebar?: string }>();
+
+  const { thread: linkedId, sidebar } = useLocalSearchParams<{
+    thread?: string;
+    sidebar?: string;
+  }>();
+
   const navigation = useRouter();
-  const { channel, channels, chat, offline, pending, send, answer, dismiss, retry } = useChat(open);
+
+  const { channel, channels, thread, chat, offline, pending, send, answer, dismiss, retry } =
+    useChat(open);
+
   const callChex = useCallChex();
   const work = WorkId.safeParse(thread).data;
-  const { detail, offline: disconnected } = useWorkDetail(work ?? null, open);
+  const { detail, offline: disconnected, missing } = useWorkDetail(work ?? null, open);
   const linked = channels?.find((one) => one.id === thread && one.kind === "channel");
   const item = work ? detail?.task : linked;
 
-  const select = (id?: string) => {
-    navigation.setParams({ thread: id });
-  };
+  useEffect(() => {
+    if (open && linkedId !== undefined) {
+      showThread(linkedId);
+      navigation.setParams({ thread: undefined });
+    }
+  }, [open, linkedId, navigation]);
 
   return (
     <AdaptivePages
       tab="chat"
       detail={
-        thread !== undefined && thread !== "" && thread !== channel?.id
+        thread !== null && thread !== ""
           ? {
               id: thread,
               back: {
                 to: channel?.name ?? "Chat",
                 onPress: () => {
-                  select();
+                  showThread(null);
                 },
               },
               render: ({ active, foot }) =>
                 item ? (
                   <TaskThread key={item.id} item={item} open={active} foot={foot} />
                 ) : (
-                  <WaitingThread offline={disconnected || offline} missing={!work && !!channels} />
+                  <WaitingThread
+                    offline={disconnected || offline}
+                    missing={missing || (!work && !!channels)}
+                  />
                 ),
             }
           : null
@@ -63,9 +77,9 @@ const Chat = () => {
               beside={paired ? (linked?.id ?? null) : null}
               call={{ label: "Call chex", testID: "chat-call", onPress: callChex }}
               onOpen={({ id }) => {
-                select(id);
+                showThread(id);
               }}
-              onOpenTask={select}
+              onOpenTask={showThread}
               onSend={send}
               onAnswer={answer}
               onDismiss={dismiss}

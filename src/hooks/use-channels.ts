@@ -72,6 +72,7 @@ const useRead = <K extends string, T extends { version: number }>(
     value: snapshot.value,
     current: snapshot.state === "current" && active,
     offline: snapshot.state === "offline",
+    missing: snapshot.state === "missing",
   };
 };
 
@@ -88,15 +89,15 @@ export const useWorkList = (open: boolean) => {
 };
 
 export const useChannelDetail = (id: ChannelId | null, open = true) => {
-  const { value: detail, offline } = useRead(channels, id, open);
+  const { value: detail, offline, missing } = useRead(channels, id, open);
 
-  return { detail, offline };
+  return { detail, offline, missing };
 };
 
 export const useWorkDetail = (id: WorkId | null, open = true) => {
-  const { value: detail, offline } = useRead(tasks, id, open);
+  const { value: detail, offline, missing } = useRead(tasks, id, open);
 
-  return { detail, offline };
+  return { detail, offline, missing };
 };
 
 export const useConversation = (item: TaskItem | undefined, open: boolean) => {

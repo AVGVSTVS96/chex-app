@@ -1,3 +1,4 @@
+import { RefusedError } from "../chex/client";
 import type { TaskItem } from "./task-list";
 import { follow } from "./watch";
 
@@ -6,7 +7,7 @@ export const conversationKey = (item: TaskItem) =>
 
 interface Snapshot<T> {
   value?: T;
-  state: "waiting" | "current" | "offline";
+  state: "waiting" | "current" | "offline" | "missing";
 }
 
 interface Reading<T> {
@@ -40,7 +41,7 @@ export const sharedRead = <K extends string, T extends { version: number }>(
   const hydrate = async (key: string, reading: Reading<T>) => {
     const value = await cache?.load(key);
 
-    if (value !== undefined && !reading.snapshot.value) {
+    if (value !== undefined && !reading.snapshot.value && reading.snapshot.state !== "missing") {
       publish(reading, { ...reading.snapshot, value });
     }
   };
@@ -90,7 +91,14 @@ export const sharedRead = <K extends string, T extends { version: number }>(
           publish(reading, { value, state: "current" });
           cache?.save(key, value);
         },
-        () => {
+        (error) => {
+          if (error instanceof RefusedError && error.status === 404) {
+            request.abort();
+            publish(reading, { state: "missing" });
+
+            return;
+          }
+
           publish(reading, { ...reading.snapshot, state: "offline" });
         },
         { signal: request.signal, version: { current: undefined } },

@@ -1,47 +1,52 @@
-import { useIsFocused, useLocalSearchParams, useNavigation } from "expo-router";
-import type { NavigationProp } from "expo-router/react-navigation";
+import { useIsFocused, useLocalSearchParams, useRouter } from "expo-router";
+import { useEffect, useState } from "react";
 
 import { TaskList } from "@/components/tasks/task-list";
 import { TaskThread, WaitingThread } from "@/components/thread/task-thread";
 import { useWorkDetail } from "@/hooks/use-channels";
 import { useTaskList, useTasks } from "@/hooks/use-tasks";
-import { taskFor } from "@/live/task-selection";
+import type { TaskTarget } from "@/live/task-selection";
+import { taskFor, taskTarget } from "@/live/task-selection";
 import { WorkId } from "@/live/work";
 import { AdaptivePages } from "@/screens/tab-page";
 
 export const SessionTasks = () => {
   const open = useIsFocused();
-  const { task, agent } = useLocalSearchParams<{ task?: string; agent?: string }>();
 
-  const navigation =
-    useNavigation<
-      NavigationProp<{ tasks: { task?: string | undefined; agent?: string | undefined } }>
-    >();
+  const { task: requested, agent: caller } = useLocalSearchParams<{
+    task?: string;
+    agent?: string;
+  }>();
+
+  const router = useRouter();
+  const [target, select] = useState<TaskTarget>(null);
+
+  useEffect(() => {
+    if (open && (requested !== undefined || caller !== undefined)) {
+      select(taskTarget(requested, caller));
+      router.setParams({ task: undefined, agent: undefined });
+    }
+  }, [open, requested, caller, router]);
 
   const list = useTaskList(open);
-  const lookup = task === undefined && agent !== undefined;
+  const lookup = target?.kind === "agent";
   const legacy = useTasks(open && lookup);
-  const target = task ?? agent;
-  const listed = taskFor(list.items, { task, agent }, legacy.tasks);
-  const work = WorkId.safeParse(task).data;
-  const { detail, offline } = useWorkDetail(work ?? null, open && !listed);
+  const listed = taskFor(list.items, target, legacy.tasks);
+  const work = WorkId.safeParse(target?.kind === "task" ? target.id : undefined).data;
+  const { detail, offline, missing } = useWorkDetail(work ?? null, open && !listed);
   const item = listed ?? detail?.task;
-
-  const select = (id?: string) => {
-    navigation.setParams({ task: id, agent: undefined });
-  };
 
   return (
     <AdaptivePages
       tab="tasks"
       detail={
-        target !== undefined && target !== ""
+        target
           ? {
-              id: target,
+              id: target.id,
               back: {
                 to: "Tasks",
                 onPress: () => {
-                  select();
+                  select(null);
                 },
               },
               render: ({ active, foot }) =>
@@ -50,7 +55,7 @@ export const SessionTasks = () => {
                 ) : (
                   <WaitingThread
                     offline={offline || list.offline || (lookup && legacy.offline)}
-                    missing={!work && list.current && (!lookup || legacy.current)}
+                    missing={missing || (!work && list.current && (!lookup || legacy.current))}
                   />
                 ),
             }
@@ -62,14 +67,14 @@ export const SessionTasks = () => {
           items={list.items}
           failed={list.offline && !list.items}
           selected={paired && item ? item.id : null}
-          alone={paired && target === undefined}
+          alone={paired && target === null}
           foot={foot}
           onOpen={(selected) => {
-            select(selected.id);
+            select({ kind: "task", id: selected.id });
           }}
           onStart={async (prompt, key) => {
             const made = await list.start(prompt, key);
-            select(made.id);
+            select({ kind: "task", id: made.id });
           }}
         />
       )}

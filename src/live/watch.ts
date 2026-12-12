@@ -9,7 +9,7 @@ export interface Following {
 export const follow = async <T extends { version?: number | undefined }>(
   ask: (after: number | undefined, signal: AbortSignal) => Promise<T>,
   heard: (answer: T) => void,
-  lost: () => void,
+  lost: (error: Error | undefined) => void,
   { signal, version, retry = RETRY }: Following,
 ) => {
   while (!signal.aborted) {
@@ -28,12 +28,17 @@ export const follow = async <T extends { version?: number | undefined }>(
       }
 
       version.current = answer.version;
-    } catch {
+    } catch (error) {
       if (signal.aborted) {
         return;
       }
 
-      lost();
+      lost(error instanceof Error ? error : undefined);
+
+      if (signal.aborted) {
+        return;
+      }
+
       version.current = undefined;
       // oxlint-disable-next-line no-await-in-loop, promise/avoid-new -- waits before asking again; React Native's setTimeout has no promise form
       await new Promise<void>((resolve) => {

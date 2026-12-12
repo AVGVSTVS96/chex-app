@@ -100,7 +100,7 @@ const Sheet = ({
   const scroll = useRef<ScrollViewInstance>(null);
   const channel = useChannelDetail(isWorkId(id) ? null : id, open);
   const work = useWorkDetail(isWorkId(id) ? id : null, open);
-  const { detail, offline } = isWorkId(id) ? work : channel;
+  const { detail, offline, missing } = isWorkId(id) ? work : channel;
   const item = work.detail?.task ?? channel.detail?.channel;
 
   const now = useNow(
@@ -188,6 +188,7 @@ const Sheet = ({
               }}
             />
           ) : null}
+          {missing && <Text style={styles.status}>This thread is unavailable.</Text>}
           {!detail && offline ? <Text style={styles.status}>{UNREACHED}</Text> : null}
         </ScrollView>
       </Animated.View>

@@ -2,6 +2,7 @@ import assert from "node:assert/strict";
 import test from "node:test";
 import { setImmediate as settle } from "node:timers/promises";
 
+import { RefusedError } from "../src/chex/client";
 import { Channel } from "../src/live/channels";
 import { createDrafts, draftKey } from "../src/live/drafts";
 import { conversationKey, sharedRead } from "../src/live/read";
@@ -28,9 +29,18 @@ const project = Channel.parse({
 });
 
 test("selecting a project closes the sidebar and puts Chat and the selected row on one channel", () => {
-  const opened = step({ mode: "closed", selected: null }, { to: "show", open: true });
+  const opened = step(
+    { mode: "closed", selected: null, thread: "ch_trip" },
+    { to: "show", open: true },
+  );
+
   const chosen = step(opened, { to: "select", id: project.id });
   assert.equal(chosen.mode, "closed");
+  assert.equal(chosen.thread, null);
+  assert.equal(step(chosen, { to: "thread", id: project.id }).thread, null);
+  const linked = step(chosen, { to: "thread", id: "tk_garden" });
+  const hidden = step(linked, { to: "enable", enabled: false });
+  assert.equal(step(hidden, { to: "enable", enabled: true }).thread, linked.thread);
   assert.equal(selectionOf([general, project], chosen.selected).channel, project);
   assert.equal(
     selectionOf([general, { ...project, archived: true }], chosen.selected).channel,
@@ -132,4 +142,24 @@ test("a late cache read cannot roll back the server's current channel list", asy
   assert.deepEqual(read.snapshot("channels"), { value: { version: 2 }, state: "current" });
   stop?.();
   unmount();
+});
+
+test("missing linked tasks stop polling and cannot come back from a stale cache", async () => {
+  const cache = Promise.withResolvers<{ version: number }>();
+
+  const feed = sharedRead(
+    async (_id: string): Promise<{ version: number }> => {
+      throw new RefusedError("Gone", 404);
+    },
+    { load: async () => await cache.promise, save: () => {} },
+  );
+
+  const remove = feed.subscribe("tk_old", () => {});
+  const hide = feed.watch("tk_old", "tk_old");
+  await settle();
+  cache.resolve({ version: 1 });
+  await settle();
+  assert.deepEqual(feed.snapshot("tk_old"), { state: "missing" });
+  hide?.();
+  remove();
 });

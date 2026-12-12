@@ -1,0 +1,122 @@
+{
+  "/channels?include=archived": {
+    "version": 1,
+    "channels": [
+      {
+        "id": "ch_general",
+        "session": "hs_general",
+        "kind": "general",
+        "name": "General",
+        "workspace": null,
+        "archived": false,
+        "updatedAt": "2026-12-11T12:00:00Z",
+        "bindings": []
+      },
+      {
+        "id": "ch_garden",
+        "session": "hs_garden",
+        "kind": "channel",
+        "name": "Garden",
+        "workspace": "garden",
+        "archived": false,
+        "updatedAt": "2026-12-11T12:00:00Z",
+        "bindings": []
+      }
+    ]
+  },
+  "/channels/ch_general/chat": {
+    "version": 1,
+    "sends": true,
+    "total": 1,
+    "waiting": [],
+    "turns": [
+      {
+        "id": "1",
+        "from": "chex",
+        "at": "2026-12-11T12:00:00Z",
+        "text": "The plan is ready."
+      }
+    ]
+  },
+  "/channels/ch_garden/chat": {
+    "version": 1,
+    "sends": true,
+    "total": 1,
+    "waiting": [],
+    "turns": [
+      {
+        "id": "task:seeds",
+        "from": "chex",
+        "at": "2026-12-11T12:00:00Z",
+        "text": "[Order seeds](chex://task/tk_seeds) is ready for review.",
+        "task": {
+          "id": "tk_seeds",
+          "kind": "ready"
+        }
+      }
+    ]
+  },
+  "/v2/tasks": {
+    "version": 1,
+    "tasks": [
+      {
+        "id": "tk_seeds",
+        "subject": "Order seeds",
+        "sessionId": "hs_seeds",
+        "channelId": "ch_garden",
+        "workspace": "garden",
+        "description": "Find seeds for the spring garden.",
+        "status": "ready",
+        "runState": "idle",
+        "line": "The list is ready.",
+        "doing": null,
+        "steps": [],
+        "preview": null,
+        "createdAt": "2026-12-11T12:00:00Z",
+        "updatedAt": "2026-12-11T12:00:00Z",
+        "completedAt": null,
+        "dismissedAt": null
+      }
+    ]
+  },
+  "/v2/tasks/tk_seeds": {
+    "version": 1,
+    "task": {
+      "id": "tk_seeds",
+      "subject": "Order seeds",
+      "sessionId": "hs_seeds",
+      "channelId": "ch_garden",
+      "workspace": "garden",
+      "description": "Find seeds for the spring garden.",
+      "status": "ready",
+      "runState": "idle",
+      "line": "The list is ready.",
+      "doing": null,
+      "steps": [],
+      "preview": null,
+      "createdAt": "2026-12-11T12:00:00Z",
+      "updatedAt": "2026-12-11T12:00:00Z",
+      "completedAt": null,
+      "dismissedAt": null
+    },
+    "updates": [],
+    "resources": [],
+    "asks": [],
+    "workers": [],
+    "activity": []
+  },
+  "/v2/tasks/tk_seeds/chat": {
+    "version": 1,
+    "sends": true,
+    "total": 1,
+    "waiting": [],
+    "turns": [
+      {
+        "id": "1",
+        "from": "chex",
+        "at": "2026-12-11T12:00:00Z",
+        "text": "Peas, dill and calendula."
+      }
+    ]
+  }
+}
