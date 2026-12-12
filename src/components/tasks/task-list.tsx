@@ -1,13 +1,5 @@
 import { Column, Icon, Row, ScrollView, TextInput } from "@expo/ui";
-import {
-  Circle,
-  HStack,
-  Mask,
-  Picker,
-  ProgressView,
-  Rectangle,
-  Text as NativeText,
-} from "@expo/ui/swift-ui";
+import { Circle, HStack, Mask, ProgressView, Rectangle } from "@expo/ui/swift-ui";
 import {
   accessibilityLabel,
   background,
@@ -21,11 +13,9 @@ import {
   lineLimit,
   monospacedDigit,
   padding,
-  pickerStyle,
   scrollClipDisabled,
   scrollDismissesKeyboard,
   shapes,
-  tag,
 } from "@expo/ui/swift-ui/modifiers";
 import { useRef, useState } from "react";
 import type { ReactNode } from "react";
@@ -35,14 +25,16 @@ import { Empty, Failure, Loading, UNREACHED } from "@/components/tasks/parts";
 import { Meta } from "@/components/tasks/rows";
 import { failure } from "@/hooks/use-failures";
 import { useField } from "@/hooks/use-field";
-import { useSidebar } from "@/hooks/use-sidebar";
-import type { Channel, ChannelId, Sign as SignState } from "@/live/channels";
-import { taskAttempt, taskProjects, tasksOf } from "@/live/task-list";
-import type { Destination, TaskItem, TaskLine } from "@/live/task-list";
+import { openChannel } from "@/hooks/use-sidebar";
+import type { Channel, Sign as SignState } from "@/live/channels";
+import { newKey } from "@/live/chat";
+import { tasksOf } from "@/live/task-list";
+import type { TaskItem, TaskLine } from "@/live/task-list";
 import { clock } from "@/live/tasks";
 import { motion } from "@/motion";
 import { useOnCover } from "@/screens/shell";
 import { theme } from "@/theme";
+import { CollapsibleSection } from "@/ui/collapsible-section";
 import { Text } from "@/ui/text";
 import { gaps, gutters, labelOf, mask, metrics, radius, space, touch } from "@/ui/tokens";
 import type { Tone } from "@/ui/tokens";
@@ -51,7 +43,7 @@ import { Press, Sign, Workers } from "../../../modules/rows";
 
 const { tasks: look } = metrics;
 
-type Start = (prompt: string, key: string, channelId?: ChannelId) => Promise<void>;
+type Start = (prompt: string, key: string) => Promise<void>;
 
 export const TaskList = ({
   items,
@@ -96,7 +88,7 @@ export const TaskList = ({
           {failed ? <Empty text={UNREACHED} /> : <Loading />}
         </Column>
       )}
-      <NewTask channels={channels} foot={foot} onTyping={setTyping} onStart={onStart} />
+      <NewTask foot={foot} onTyping={setTyping} onStart={onStart} />
     </Column>
   );
 };
@@ -113,7 +105,7 @@ const Rows = ({
   onOpen: (item: TaskItem) => void;
 }) => {
   const cover = useOnCover();
-  const { now, earlier } = tasksOf(items, channels);
+  const { now, suggestions, earlier, history } = tasksOf(items, channels);
 
   const rows = (lines: TaskLine[]) =>
     lines.map((line) => (
@@ -150,25 +142,46 @@ const Rows = ({
             frame({ maxWidth: Infinity, alignment: "top" }),
           ]}
         >
-          {rows(now)}
-          {now.length && earlier.length ? (
-            <Text
-              variant="caption"
-              tone="secondary"
-              modifiers={[
-                padding({
-                  top: look.earlier.top,
-                  bottom: look.earlier.bottom,
-                  leading: look.row.side,
-                  trailing: look.row.side,
-                }),
-              ]}
-            >
-              Earlier
-            </Text>
+          {now.length ? <CollapsibleSection label="Active">{rows(now)}</CollapsibleSection> : null}
+          {suggestions.length ? (
+            <CollapsibleSection label="Suggested">{rows(suggestions)}</CollapsibleSection>
           ) : null}
-          {rows(earlier)}
-          {now.length || earlier.length ? null : <Empty text="No tasks yet" />}
+          {earlier.length ? (
+            <CollapsibleSection label="Earlier">{rows(earlier)}</CollapsibleSection>
+          ) : null}
+          {history.length ? (
+            <CollapsibleSection label="Earlier conversations">
+              {history.map(({ id, name }) => (
+                <Row
+                  key={id}
+                  alignment="center"
+                  spacing={look.row.gap}
+                  testID={`conversation-${id}`}
+                  onPress={() => {
+                    openChannel(id);
+                  }}
+                  modifiers={[
+                    padding({ leading: look.row.side, trailing: look.row.side }),
+                    frame({ maxWidth: Infinity, minHeight: touch.inner, alignment: "leading" }),
+                    contentShape(shapes.rectangle()),
+                  ]}
+                >
+                  <Icon name="bubble" size={metrics.symbol.regular} color={theme.secondary} />
+                  <Text
+                    variant="headline"
+                    numberOfLines={1}
+                    modifiers={[frame({ maxWidth: Infinity, alignment: "leading" })]}
+                  >
+                    {name}
+                  </Text>
+                  <Icon name="chevron.right" size={metrics.symbol.small} color={theme.tertiary} />
+                </Row>
+              ))}
+            </CollapsibleSection>
+          ) : null}
+          {now.length || earlier.length || suggestions.length || history.length ? null : (
+            <Empty text="No tasks yet" />
+          )}
         </Column>
       </ScrollView>
     </Faded>
@@ -254,7 +267,11 @@ const TaskRow = ({
           contentShape(shapes.rectangle()),
         ]}
       >
-        <TaskSign sign={sign} />
+        {"subject" in line.item && line.item.status === "suggested" ? (
+          <Icon name="lightbulb" size={look.sign} color={theme.secondary} />
+        ) : (
+          <TaskSign sign={sign} />
+        )}
         <Column
           alignment="start"
           spacing={0}
@@ -262,7 +279,7 @@ const TaskRow = ({
         >
           <HStack alignment={workers ? "center" : "firstTextBaseline"} spacing={look.row.trailing}>
             <Text
-              numberOfLines={1}
+              numberOfLines={2}
               variant="headline"
               modifiers={[frame({ maxWidth: Infinity, alignment: "leading" })]}
             >
@@ -334,6 +351,10 @@ const TaskSign = ({ sign }: { sign: SignState }) => {
 const Trailing = ({ line }: { line: TaskLine }) => {
   const { sign, word, workers } = line;
 
+  if ("subject" in line.item && line.item.status === "suggested") {
+    return null;
+  }
+
   if (sign === "needs" || sign === "failed") {
     return (
       <Text
@@ -381,45 +402,35 @@ const Trailing = ({ line }: { line: TaskLine }) => {
 };
 
 const NewTask = ({
-  channels,
   foot,
   onTyping,
   onStart,
 }: {
-  channels: Channel[];
   foot: number;
   onTyping: (on: boolean) => void;
-  onStart: Start;
+  onStart: (prompt: string, key: string) => Promise<void>;
 }) => {
   const input = useField();
-  const { selected } = useSidebar();
-  const [chosen, setChosen] = useState<Destination>();
-  const { projects, destination, unavailable } = taskProjects(channels, selected, chosen);
   const [text, setText] = useState("");
   const [failed, setFailed] = useState<string>();
   const [busy, setBusy] = useState(false);
-  const sending = useRef<ReturnType<typeof taskAttempt>>(undefined);
+  const sending = useRef<{ prompt: string; key: string }>(undefined);
   const prompt = text.trim();
 
   const start = async () => {
-    if (!prompt || busy || unavailable) {
+    if (!prompt || busy) {
       return;
     }
 
-    const sent = taskAttempt(
-      prompt,
-      destination === "standalone" ? undefined : destination,
-      sending.current,
-    );
-
+    // WHY: a retry of the same words carries the same key, so chex starts one task, not two.
+    const sent = sending.current?.prompt === prompt ? sending.current : { prompt, key: newKey() };
     sending.current = sent;
     setBusy(true);
     setFailed(undefined);
 
     try {
-      await onStart(sent.prompt, sent.key, sent.channelId);
+      await onStart(sent.prompt, sent.key);
       sending.current = undefined;
-      setChosen(undefined);
       setText("");
       input.current?.clear();
       input.current?.blur();
@@ -440,30 +451,6 @@ const NewTask = ({
       ]}
     >
       <Failure text={failed} modifiers={[padding({ leading: space[4], trailing: space[4] })]} />
-      {projects.length || unavailable ? (
-        <Picker<Destination>
-          label="Project"
-          testID="new-task-project"
-          selection={destination}
-          onSelectionChange={(next) => {
-            setChosen(next);
-            setFailed(undefined);
-          }}
-          modifiers={[pickerStyle("menu"), disabled(busy), padding({ leading: space[4] })]}
-        >
-          <NativeText modifiers={[tag("standalone")]}>Standalone</NativeText>
-          {projects.map(({ id, name }) => (
-            <NativeText key={id} modifiers={[tag(id)]}>
-              {name}
-            </NativeText>
-          ))}
-          {unavailable ? (
-            <NativeText modifiers={[tag(destination), disabled(true)]}>
-              Project unavailable
-            </NativeText>
-          ) : null}
-        </Picker>
-      ) : null}
       <Row
         alignment="end"
         spacing={look.field.gap}
@@ -490,13 +477,7 @@ const NewTask = ({
           placeholder="New task"
           placeholderTextColor={theme.secondary}
           cursorColor={theme.accent}
-          onChangeText={(next) => {
-            setText(next);
-
-            if (next.trim() && chosen === undefined) {
-              setChosen(destination);
-            }
-          }}
+          onChangeText={setText}
           onFocus={() => {
             onTyping(true);
           }}
@@ -511,7 +492,7 @@ const NewTask = ({
             frame({ maxWidth: Infinity, minHeight: touch.inner, alignment: "leading" }),
           ]}
         />
-        {prompt && !unavailable ? (
+        {prompt ? (
           <Row
             alignment="center"
             spacing={0}

@@ -3,6 +3,7 @@ import type { NavigationProp } from "expo-router/react-navigation";
 import { useEffect, useState } from "react";
 
 import { TaskList } from "@/components/tasks/task-list";
+import { openDrawer } from "@/hooks/use-drawer";
 import { useTaskList, useTasks } from "@/hooks/use-tasks";
 import type { TaskTarget } from "@/live/task-selection";
 import { taskFor, taskTarget } from "@/live/task-selection";
@@ -66,10 +67,14 @@ const Tasks = () => {
           alone={paired && target === null}
           foot={foot}
           onOpen={(selected) => {
-            select({ kind: "task", id: selected.id });
+            if ("sessionId" in selected && selected.sessionId === null) {
+              openDrawer(selected.id);
+            } else {
+              select({ kind: "task", id: selected.id });
+            }
           }}
-          onStart={async (prompt, key, channelId) => {
-            const made = await list.start(prompt, key, channelId);
+          onStart={async (prompt, key) => {
+            const made = await list.start(prompt, key);
             select({ kind: "task", id: made.id });
           }}
         />

@@ -15,7 +15,7 @@ import Animated, {
 
 import { Dot, LookMark } from "@/components/drawer/marks";
 import { Glyph } from "@/components/glyph";
-import { openDrawer, preview, sourceOf } from "@/hooks/use-drawer";
+import { closeDrawer, preview, sourceOf } from "@/hooks/use-drawer";
 import { openURL, useFailures } from "@/hooks/use-failures";
 import { timeOfDay } from "@/live/calls";
 import {
@@ -49,20 +49,26 @@ export const DrawerBody = ({
 }) => {
   const files = "task" in detail ? detail.resources : detail.files;
   const lead = leadOf(detail);
+  const suggested = "task" in detail && detail.task.status === "suggested";
   const progress = progressOf(detail);
   const workers = workersOf(detail, now);
   const updates = updatesOf(detail, now);
 
   return (
     <>
-      {lead ? <Lead text={lead.text} at={lead.at} now={now} /> : null}
+      {lead ? <Lead suggested={suggested} text={lead.text} at={lead.at} now={now} /> : null}
       {progress.steps.length ? (
-        <Section name="Progress" count={progress.count}>
-          <View style={styles.bar}>
-            {progress.bar.map((look, i) => (
-              <Segment key={i} look={look} nth={i} />
-            ))}
-          </View>
+        <Section
+          name={suggested ? "Suggested steps" : "Progress"}
+          count={suggested ? "" : progress.count}
+        >
+          {suggested ? null : (
+            <View style={styles.bar}>
+              {progress.bar.map((look, i) => (
+                <Segment key={i} look={look} nth={i} />
+              ))}
+            </View>
+          )}
           {progress.steps.map((step, i) => (
             <Line
               key={i}
@@ -141,16 +147,30 @@ const SPANS: Record<"strong" | "code", TextStyle> = {
   code: { fontFamily: MONO, fontSize: metrics.drawer.lead.code },
 };
 
-const Lead = ({ text, at, now }: { text: string; at: string; now: Date }) => (
+const Lead = ({
+  text,
+  at,
+  now,
+  suggested,
+}: {
+  text: string;
+  at: string;
+  now: Date;
+  suggested: boolean;
+}) => (
   <View style={styles.lead}>
-    <Text style={styles.leadText}>
-      {spansOf(text).map((span, i) => (
-        <Text key={i} style={span.look && SPANS[span.look]}>
-          {span.text}
-        </Text>
-      ))}
-    </Text>
-    <Text style={[styles.note, styles.updated]}>{`Updated ${updatedAt(at, now)}`}</Text>
+    {text ? (
+      <Text style={styles.leadText}>
+        {spansOf(text).map((span, i) => (
+          <Text key={i} style={span.look && SPANS[span.look]}>
+            {span.text}
+          </Text>
+        ))}
+      </Text>
+    ) : null}
+    <Text
+      style={[styles.note, styles.updated]}
+    >{`${suggested ? "Noticed" : "Updated"} ${updatedAt(at, now)}`}</Text>
   </View>
 );
 
@@ -261,9 +281,11 @@ const Resource = ({ file }: { file: FileResource }) => {
             return;
           }
 
-          if ("drawer" in target) {
-            openDrawer(target.drawer);
-          } else if ("url" in target) {
+          if ("url" in target) {
+            if (target.url.startsWith("chex:")) {
+              closeDrawer();
+            }
+
             await openURL(target.url);
           } else {
             await preview(target, name);

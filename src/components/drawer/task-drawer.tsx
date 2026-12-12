@@ -28,12 +28,14 @@ import { useChannelDetail, useWorkDetail } from "@/hooks/use-channels";
 import { closeDrawer, openDrawer, useOpenDrawer } from "@/hooks/use-drawer";
 import { openURL, useFailures } from "@/hooks/use-failures";
 import { useNow } from "@/hooks/use-now";
+import { useUnstartedTask } from "@/hooks/use-tasks";
 import { ChannelId } from "@/live/channels";
 import { standingLine } from "@/live/drawer";
 import { PLACES, placeOf } from "@/live/inbox";
 import { SIGN_TONE, taskTitle } from "@/live/task-list";
 import type { TaskItem } from "@/live/task-list";
 import { WorkId, isWorkId } from "@/live/work";
+import type { Work } from "@/live/work";
 import { motion } from "@/motion";
 import { drawerPlace } from "@/screens/drawer-place";
 import type { Room } from "@/screens/window";
@@ -102,6 +104,8 @@ const Sheet = ({
   const work = useWorkDetail(isWorkId(id) ? id : null, open);
   const { detail, offline, missing } = isWorkId(id) ? work : channel;
   const item = work.detail?.task ?? channel.detail?.channel;
+
+  const brief = unstarted(work.detail?.task);
 
   const now = useNow(
     open && (work.detail?.live ?? channel.detail?.channel.live)?.state === "working",
@@ -176,7 +180,7 @@ const Sheet = ({
           contentContainerStyle={{
             paddingLeft: leading,
             paddingRight: trailing,
-            paddingBottom: metrics.drawer.foot + room.insets.bottom,
+            paddingBottom: brief ? space[4] : metrics.drawer.foot + room.insets.bottom,
           }}
         >
           {detail ? (
@@ -191,7 +195,61 @@ const Sheet = ({
           {missing && <Text style={styles.status}>This thread is unavailable.</Text>}
           {!detail && offline ? <Text style={styles.status}>{UNREACHED}</Text> : null}
         </ScrollView>
+        {brief ? (
+          <Actions task={brief} leading={leading} trailing={trailing} bottom={room.insets.bottom} />
+        ) : null}
       </Animated.View>
+    </View>
+  );
+};
+
+const unstarted = (task?: Work) => (task?.sessionId === null ? task : undefined);
+
+const Actions = ({
+  task,
+  leading,
+  trailing,
+  bottom,
+}: {
+  task: Work;
+  leading: number;
+  trailing: number;
+  bottom: number;
+}) => {
+  const { busy, closed, error, act } = useUnstartedTask(task);
+
+  return (
+    <View
+      style={{ paddingLeft: leading, paddingRight: trailing, paddingBottom: bottom + space[4] }}
+    >
+      {error === undefined ? null : <Text style={styles.failed}>{error}</Text>}
+      <View style={styles.actions}>
+        {closed ? null : (
+          <Pressable
+            accessibilityRole="button"
+            accessibilityLabel="Dismiss"
+            disabled={busy}
+            testID="task-dismiss"
+            onPress={() => {
+              void act("dismiss");
+            }}
+            style={styles.dismiss}
+          >
+            <Glyph name="trash" size={metrics.symbol.regular} color={theme.text} />
+          </Pressable>
+        )}
+        <Pressable
+          accessibilityRole="button"
+          disabled={busy}
+          testID="task-start"
+          onPress={() => {
+            void act(closed ? "reopen" : "start");
+          }}
+          style={({ pressed }) => [styles.start, (pressed || busy) && styles.dim]}
+        >
+          <Text style={styles.action}>{closed ? "Reopen" : "Start task"}</Text>
+        </Pressable>
+      </View>
     </View>
   );
 };
@@ -267,14 +325,13 @@ const Head = ({ item, now }: { item: TaskItem; now: Date }) => {
         ) : null}
         <Close />
       </View>
-      {failed === undefined ? (
+      {failed === undefined && !("subject" in item && item.status === "suggested") ? (
         <Text testID="drawer-status" style={styles.status}>
           <Text style={{ color: theme[SIGN_TONE[sign]] }}>{word}</Text>
           {standing.map((part) => ` · ${part}`).join("")}
         </Text>
-      ) : (
-        <Text style={[styles.status, styles.failed]}>{failed}</Text>
-      )}
+      ) : null}
+      {failed === undefined ? null : <Text style={[styles.status, styles.failed]}>{failed}</Text>}
     </>
   );
 };
@@ -282,6 +339,23 @@ const Head = ({ item, now }: { item: TaskItem; now: Date }) => {
 const { rim, grabber } = material.drawer;
 
 const styles = StyleSheet.create({
+  actions: { flexDirection: "row", gap: space[3], paddingTop: space[3] },
+  dismiss: {
+    ...circle(metrics.tool),
+    alignItems: "center",
+    justifyContent: "center",
+    backgroundColor: theme.quiet,
+  },
+  start: {
+    flex: 1,
+    minHeight: metrics.tool,
+    alignItems: "center",
+    justifyContent: "center",
+    borderRadius: radius.capsule,
+    backgroundColor: theme.prominent,
+  },
+  action: { ...textOf("body", "semibold"), color: theme.onProminent },
+  dim: { opacity: 0.65 },
   scrim: { ...StyleSheet.absoluteFill, backgroundColor: theme.scrim },
   sheet: {
     position: "absolute",

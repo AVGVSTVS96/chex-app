@@ -84,9 +84,6 @@ export const hasTasks = (channels: Channel[]) => channels.some(separate);
 
 export const isTaskTopic = (channel: Channel) => channel.kind === "channel" && !separate(channel);
 
-export const isActiveProject = (channel: Channel) =>
-  channel.kind === "channel" && separate(channel) && !channel.archived;
-
 export const sidebarChannelsOf = (channels: Channel[]) =>
   channels.filter((channel) => !channel.archived && !isTaskTopic(channel));
 

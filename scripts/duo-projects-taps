@@ -38,10 +38,25 @@ open-up: at-fold thread-messages
 shoot task
 tap back
 settle
-frame new-task-project
-tap Prepare winter beds, Done
+absent new-task-project
+frame new-task-input
+tap Suggested, expanded
 settle
-tap task-channel
+absent Protect the seedlings before Friday, Suggested
+tap Suggested, collapsed
+settle
+shoot sections
+tap Protect the seedlings before Friday, Suggested
+settle
+frame task-drawer
+absent thread-header
+frame task-start
+frame task-dismiss
+shoot suggested
+tap drawer-close
+settle
+absent task-drawer
+tap conversation-ch_winter
 settle
 selected chat-tab
 frame All beds covered

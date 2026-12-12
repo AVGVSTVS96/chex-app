@@ -664,7 +664,7 @@ test("New task determines the current protocol before writing and never falls ba
   const current = { ...project, workspace: null };
   const posts: string[] = [];
 
-  const create = async (channels: Json[], result: Response, channelId?: ChannelId) =>
+  const create = async (channels: Json[], result: Response) =>
     await chexAt(async (input, init) => {
       if (init?.method === "POST") {
         posts.push(`${new URL(urlOf(input)).pathname} ${sentText(init)}`);
@@ -675,31 +675,15 @@ test("New task determines the current protocol before writing and never falls ba
       assert.equal(urlOf(input), `${chexUrl}/channels`);
 
       return Response.json({ version: 4, channels });
-    }).createTask(task.subject, "k", channelId);
+    }).createTask(task.subject, "k");
 
   assert.deepEqual(await create([legacy], Response.json({ channel: legacy })), legacy);
   assert.deepEqual(await create([current], Response.json({ task })), task);
-  const id = ChannelId.parse(current.id);
-  assert.deepEqual(await create([current], Response.json({ task }), id), task);
-  await assert.rejects(create([legacy], new Response(), id), /unavailable/u);
-  await assert.rejects(
-    create([{ ...current, archived: true }], new Response(), id),
-    /unavailable/u,
-  );
-  await assert.rejects(
-    create([{ ...current, kind: "general" }], new Response(), id),
-    /unavailable/u,
-  );
-  await assert.rejects(
-    create([{ ...current, id: "ch_other" }], new Response(), id),
-    /unavailable/u,
-  );
   await assert.rejects(create([current], new Response("gone", { status: 404 })), RefusedError);
   await assert.rejects(create([], new Response()), /determine/u);
   assert.deepEqual(posts, [
     '/channels {"prompt":"Plan a trip","key":"k"}',
     '/v2/tasks {"subject":"Plan a trip","key":"k"}',
-    '/v2/tasks {"subject":"Plan a trip","key":"k","channelId":"ch_project"}',
     '/v2/tasks {"subject":"Plan a trip","key":"k"}',
   ]);
 });

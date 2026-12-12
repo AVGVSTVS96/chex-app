@@ -1,16 +1,18 @@
 import { Row } from "@expo/ui";
 import { ZStack } from "@expo/ui/swift-ui";
 import { frame, padding } from "@expo/ui/swift-ui/modifiers";
+import { useLayoutEffect } from "react";
 
 import type { Back } from "@/components/tasks/bar";
 import { useChrome } from "@/components/tasks/bar";
 import { Empty, Loading, UNREACHED } from "@/components/tasks/parts";
-import { UnstartedTask } from "@/components/tasks/unstarted-task";
 import { Thread } from "@/components/thread/thread";
 import { ThreadHeader } from "@/components/thread/thread-header";
 import { useWorkDetail } from "@/hooks/use-channels";
 import { openDrawer } from "@/hooks/use-drawer";
+import { openChannel } from "@/hooks/use-sidebar";
 import { useThread } from "@/hooks/use-thread";
+import { earlierConversation } from "@/live/task-list";
 import type { TaskItem } from "@/live/task-list";
 import { WorkId } from "@/live/work";
 import { GlassButton } from "@/ui/glass-button";
@@ -35,8 +37,29 @@ export const ThreadDetail = ({
 }) => {
   const { id, listed, loaded, offline } = selection;
   const work = WorkId.safeParse(id).data;
-  const direct = useWorkDetail(work ?? null, open && !listed);
-  const item = listed ?? direct.detail?.task;
+
+  // WHY: a link can arrive before the list has caught up with Start task.
+  const started = listed !== undefined && !("sessionId" in listed && listed.sessionId === null);
+  const direct = useWorkDetail(work ?? null, open && !started);
+  const item = started ? listed : direct.detail?.task;
+  const brief = item && "sessionId" in item && item.sessionId === null ? item : undefined;
+
+  useLayoutEffect(() => {
+    if (open && brief) {
+      selection.back.onPress();
+      const channel = earlierConversation(brief);
+
+      if (channel) {
+        openChannel(channel);
+      } else {
+        openDrawer(brief.id);
+      }
+    }
+  }, [open, brief, selection.back]);
+
+  if (brief) {
+    return null;
+  }
 
   return item ? (
     <TaskThread key={item.id} item={item} open={open} foot={foot} />
@@ -48,10 +71,6 @@ export const ThreadDetail = ({
 const TaskThread = ({ item, open, foot }: { item: TaskItem; open: boolean; foot: number }) => {
   const thread = useThread(item, open);
   const channel = thread.work?.task ?? thread.detail?.channel ?? item;
-
-  if ("sessionId" in channel && channel.sessionId === null) {
-    return <UnstartedTask task={channel} foot={foot} />;
-  }
 
   const onDrawer = () => {
     openDrawer(channel.id);

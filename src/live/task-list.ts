@@ -1,38 +1,9 @@
-import { SIGN_WORDS, isActiveProject, isTaskTopic, signOf, workingLines } from "./channels";
-import type { Channel, ChannelId, Sign } from "./channels";
-import { newKey } from "./chat";
+import { SIGN_WORDS, isTaskTopic, signOf, workingLines } from "./channels";
+import type { Channel, Sign } from "./channels";
 import type { Work, WorkDetail } from "./work";
 
 // WHY: On the original API a task was a channel. A project channel on the new API is never a task.
 export type TaskItem = Work | Channel;
-
-export type Destination = ChannelId | "standalone";
-
-export const taskProjects = (
-  channels: Channel[],
-  selected: ChannelId | null,
-  chosen?: Destination,
-) => {
-  const projects = channels.filter(isActiveProject);
-  const destination = chosen ?? projects.find((one) => one.id === selected)?.id ?? "standalone";
-
-  const unavailable =
-    destination !== "standalone" && !projects.some((one) => one.id === destination);
-
-  return { projects, destination, unavailable };
-};
-
-interface Attempt {
-  prompt: string;
-  key: string;
-  channelId: ChannelId | undefined;
-}
-
-// WHY: retries must reuse their key, but the same prompt sent to a different project is new work.
-export const taskAttempt = (prompt: string, channelId: ChannelId | undefined, last?: Attempt) =>
-  last?.prompt === prompt && last.channelId === channelId
-    ? last
-    : { prompt, channelId, key: newKey() };
 
 export const workSign = (task: Work): Sign => {
   if (task.status === "completed" || task.status === "dismissed") {
@@ -104,16 +75,17 @@ const lineOf = (item: TaskItem, channels: Channel[]) => {
 
   if ("subject" in item) {
     const project =
-      item.channelId === null
-        ? "Standalone"
-        : (channels.find((one) => one.id === item.channelId)?.name ?? "Project unavailable");
+      item.channelId === null ? undefined : channels.find((one) => one.id === item.channelId)?.name;
 
     return {
       ...title,
       item,
       project,
       at: item.updatedAt,
-      preview: firstText(working ? item.doing : null, item.line, item.description),
+      preview:
+        item.status === "suggested"
+          ? firstText(item.description, item.line)
+          : firstText(working ? item.doing : null, item.line, item.description),
       workers: 0,
     };
   }
@@ -145,15 +117,50 @@ const rank = ({ sign, item }: TaskLine) => {
 
 const newest = (a: TaskLine, b: TaskLine) => Date.parse(b.at) - Date.parse(a.at);
 
-export const tasksOf = (items: TaskItem[], channels: Channel[] = []) => {
-  const lines = items.flatMap((item) =>
-    "subject" in item || isTaskTopic(item) ? [lineOf(item, channels)] : [],
-  );
+// WHY: the old Tasks tab listed conversations. Keep their links out of the work queue.
+export const earlierConversation = (item: TaskItem) =>
+  "sessionId" in item &&
+  item.sessionId === null &&
+  item.status === "dismissed" &&
+  item.preview?.kind === "conversation" &&
+  item.preview.url === `chex://channel/${item.channelId}`
+    ? item.channelId
+    : null;
 
-  return {
-    now: lines
-      .filter((line) => rank(line) !== undefined)
-      .sort((a, b) => (rank(a) ?? 0) - (rank(b) ?? 0) || newest(a, b)),
-    earlier: lines.filter((line) => rank(line) === undefined).sort(newest),
-  };
+export const tasksOf = (items: TaskItem[], channels: Channel[] = []) => {
+  const now: TaskLine[] = [];
+  const suggestions: TaskLine[] = [];
+  const earlier: TaskLine[] = [];
+  const history: Channel[] = [];
+
+  for (const item of items) {
+    if ("kind" in item && !isTaskTopic(item)) {
+      continue;
+    }
+
+    if ("subject" in item && item.status === "dismissed") {
+      const id = earlierConversation(item);
+      const channel = channels.find((one) => one.id === id);
+
+      if (channel) {
+        history.push(channel);
+      }
+
+      continue;
+    }
+
+    const line = lineOf(item, channels);
+
+    if ("subject" in item && item.status === "suggested") {
+      suggestions.push(line);
+    } else if (rank(line) === undefined) {
+      earlier.push(line);
+    } else {
+      now.push(line);
+    }
+  }
+
+  now.sort((a, b) => (rank(a) ?? 0) - (rank(b) ?? 0) || newest(a, b));
+
+  return { now, suggestions: suggestions.sort(newest), earlier: earlier.sort(newest), history };
 };

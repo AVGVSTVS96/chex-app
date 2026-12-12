@@ -4,7 +4,7 @@ import { AgentActivity } from "../live/agents";
 import { AskList, Check, Sent, Words } from "../live/asks";
 import type { AskId } from "../live/asks";
 import { CallId, CallList, CallRecord } from "../live/calls";
-import { ChannelDetail, ChannelList, Made, hasTasks, isActiveProject } from "../live/channels";
+import { ChannelDetail, ChannelList, Made, hasTasks } from "../live/channels";
 import type { ChannelId } from "../live/channels";
 import type { Conversation } from "../live/chat";
 import { Shared } from "../live/media";
@@ -169,15 +169,11 @@ export const createChex = ({ request, send, source, upload }: Client) => {
         await request(`/channels/${enc(id)}`, ChannelDetail, { after, signal }),
     },
     // WHY: cached channels may predate the rollout. A legacy task write on new chex would create a Telegram topic.
-    createTask: async (prompt: string, key: string, channelId?: ChannelId) => {
+    createTask: async (prompt: string, key: string) => {
       const { channels } = await request("/channels", ChannelList);
 
-      if (channelId && !channels.some((one) => one.id === channelId && isActiveProject(one))) {
-        throw new Error("This project is unavailable. Choose another project or Standalone.");
-      }
-
       if (hasTasks(channels)) {
-        return await createWork(prompt, key, channelId);
+        return await createWork(prompt, key);
       }
 
       if (!channels.length || channels.some((channel) => channel.status === undefined)) {

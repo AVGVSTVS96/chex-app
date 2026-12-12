@@ -113,15 +113,50 @@
         "channelId": "ch_winter",
         "workspace": null,
         "description": "The beds were covered before the first frost.",
-        "status": "completed",
+        "status": "dismissed",
         "runState": "none",
         "line": "Covered before the first frost.",
         "doing": null,
         "steps": [],
+        "preview": {
+          "id": "1",
+          "source": "link",
+          "title": "Original conversation",
+          "url": "chex://channel/ch_winter",
+          "subtitle": null,
+          "kind": "conversation",
+          "at": "2026-12-11T12:00:00Z"
+        },
+        "createdAt": "2026-12-11T12:00:00Z",
+        "updatedAt": "2026-12-11T12:00:00Z",
+        "completedAt": null,
+        "dismissedAt": "2026-12-11T12:00:00Z"
+      },
+      {
+        "id": "tk_frost",
+        "subject": "Protect the seedlings before Friday",
+        "sessionId": null,
+        "channelId": "ch_garden",
+        "workspace": "garden",
+        "description": "Friday’s low is below freezing. I can check which seedlings need to come inside and make a plan for the rest.",
+        "status": "suggested",
+        "runState": "none",
+        "line": "The forecast changed overnight.",
+        "doing": null,
+        "steps": [
+          {
+            "title": "Check the overnight forecast",
+            "status": "pending"
+          },
+          {
+            "title": "Compare it with the planting list",
+            "status": "pending"
+          }
+        ],
         "preview": null,
         "createdAt": "2026-12-11T12:00:00Z",
         "updatedAt": "2026-12-11T12:00:00Z",
-        "completedAt": "2026-11-21T10:00:00Z",
+        "completedAt": null,
         "dismissedAt": null
       }
     ]
@@ -180,5 +215,58 @@
         "at": "2026-11-21T10:00:00Z"
       }
     ]
+  },
+  "/v2/tasks/tk_frost": {
+    "version": 1,
+    "task": {
+      "id": "tk_frost",
+      "subject": "Protect the seedlings before Friday",
+      "sessionId": null,
+      "channelId": "ch_garden",
+      "workspace": "garden",
+      "description": "Friday’s low is below freezing. I can check which seedlings need to come inside and make a plan for the rest.",
+      "status": "suggested",
+      "runState": "none",
+      "line": "The forecast changed overnight.",
+      "doing": null,
+      "steps": [
+        {
+          "title": "Check the overnight forecast",
+          "status": "pending"
+        },
+        {
+          "title": "Compare it with the planting list",
+          "status": "pending"
+        }
+      ],
+      "preview": null,
+      "createdAt": "2026-12-11T12:00:00Z",
+      "updatedAt": "2026-12-11T12:00:00Z",
+      "completedAt": null,
+      "dismissedAt": null
+    },
+    "updates": [
+      {
+        "id": "2",
+        "kind": "note",
+        "text": "A low of 29°F is expected on Friday.",
+        "source": "Weather",
+        "at": "2026-12-11T12:00:00Z"
+      }
+    ],
+    "resources": [
+      {
+        "id": "3",
+        "title": "Planting list",
+        "kind": null,
+        "subtitle": null,
+        "source": "link",
+        "url": "chex://channel/ch_garden",
+        "at": "2026-12-11T12:00:00Z"
+      }
+    ],
+    "workers": [],
+    "asks": [],
+    "activity": []
   }
 }

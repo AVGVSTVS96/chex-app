@@ -1,7 +1,6 @@
 import { signOf } from "./channels";
 import type { Channel, ChannelDetail, ChannelLive, StatusStep } from "./channels";
-import { threadLink } from "./sidebar";
-import type { ThreadId } from "./sidebar";
+import { linkLabel } from "./sidebar";
 import { workSign } from "./task-list";
 import { agentsInOrder, clock, took } from "./tasks";
 import type { AgentTrail, ReplyFile, StepKind, TaskStep } from "./tasks";
@@ -43,6 +42,10 @@ export const leadOf = (detail: DrawerDetail) => {
   if ("task" in detail) {
     const { task } = detail;
     const text = task.description ?? task.line;
+
+    if (task.status === "suggested") {
+      return { text: task.description ?? "", at: task.createdAt };
+    }
 
     return text !== null && text !== "" ? { text, at: task.updatedAt } : undefined;
   }
@@ -152,14 +155,23 @@ export const workersOf = (detail: DrawerDetail, now: Date) => {
 export const updatesOf = (detail: DrawerDetail, now: Date) => {
   const asks = "task" in detail ? detail.asks : [detail.ask].flatMap((ask) => ask ?? []);
 
+  const lead = leadOf(detail)?.text;
+
   const updates =
     "task" in detail
-      ? [...detail.updates].reverse().map((entry) => ({
-          id: `update:${entry.id}`,
-          yours: entry.kind === "ask_answered",
-          text: entry.text,
-          note: clock(new Date(entry.at), now),
-        }))
+      ? [...detail.updates]
+          .reverse()
+          .filter(
+            (entry) =>
+              entry.kind !== "created" &&
+              (entry.kind !== "note" || entry.text !== lead || entry.source !== null),
+          )
+          .map((entry) => ({
+            id: `update:${entry.id}`,
+            yours: entry.kind === "ask_answered",
+            text: entry.text,
+            note: [entry.source, clock(new Date(entry.at), now)].filter(Boolean).join(" · "),
+          }))
       : detail.steps
           .filter((step) => step.kind === "say")
           .map((step) => ({
@@ -212,7 +224,7 @@ export type Preview =
   | { upload: string; picture: boolean }
   | { attachment: AttachmentPath; picture: boolean };
 
-type Destination = Preview | { drawer: ThreadId } | { url: string };
+type Destination = Preview | { url: string };
 
 const destination = (file: Resource): Destination | undefined => {
   if ("mimeType" in file) {
@@ -231,16 +243,8 @@ const destination = (file: Resource): Destination | undefined => {
     return attachment ? { attachment, picture } : undefined;
   }
 
-  if (file.source === "link") {
-    if (/^https?:\/\//u.test(file.url)) {
-      return { url: file.url };
-    }
-
-    const drawer = threadLink(file.url);
-
-    if (drawer) {
-      return { drawer };
-    }
+  if (file.source === "link" && linkLabel(file.url) !== undefined) {
+    return { url: file.url };
   }
 
   return undefined;
@@ -255,7 +259,8 @@ export const resourceOf = (file: Resource) => {
     note:
       "name" in file
         ? fileNote(file)
-        : (file.subtitle ?? (target ? (file.kind ?? file.url) : "Preview unavailable")),
+        : (file.subtitle ??
+          (target ? (linkLabel(file.url) ?? file.kind ?? file.title) : "Preview unavailable")),
   };
 };
 

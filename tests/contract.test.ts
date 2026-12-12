@@ -215,7 +215,7 @@ test("a reply to a project milestone uses its reference, separate from the task 
   Chat.parse(fixture["/v2/tasks/tk_seeds/chat"]);
 });
 
-test("a fresh chat keeps its history and a closed task still points to its archived conversation", () => {
+test("a fresh chat keeps its history and retired links lead to the archived conversation", () => {
   const fixture = Answer.parse(
     JSON.parse(readFileSync(new URL("../scripts/duo-projects.json", import.meta.url), "utf-8")),
   );
@@ -224,12 +224,13 @@ test("a fresh chat keeps its history and a closed task still points to its archi
   const { tasks } = WorkList.parse(fixture["/v2/tasks"]);
   const { turns } = Chat.parse(fixture["/channels/ch_general/chat"]);
   const { general, archived } = selectionOf(channels, null);
-  const { earlier, now } = tasksOf(tasks, channels);
+  const { history, now, suggestions } = tasksOf(tasks, channels);
 
   assert.equal(taskFor(tasks, taskTarget("hs_winter"), undefined, channels), general);
   assert.equal(quoteOf(nth(turns, 0)), undefined);
   assert.equal(nth(turns, 2).task?.id, nth(now, 0).item.id);
-  assert.equal(nth(earlier, 0).project, nth(archived, 0).name);
+  assert.equal(nth(history, 0), nth(archived, 0));
+  assert.equal(nth(suggestions, 0).item.id, "tk_frost");
   assert.equal(nth(tasks, 1).channelId, nth(archived, 0).id);
   assert.equal(nth(tasks, 1).sessionId, null);
 });

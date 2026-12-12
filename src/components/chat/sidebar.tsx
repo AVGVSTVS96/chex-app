@@ -23,6 +23,7 @@ import { selectionOf } from "@/live/sidebar";
 import { motion } from "@/motion";
 import type { SidebarPlace } from "@/screens/sidebar-place";
 import { hairline, theme } from "@/theme";
+import { CollapsibleSection } from "@/ui/collapsible-section";
 import { Host } from "@/ui/host";
 import { Text } from "@/ui/text";
 import { metrics, radius } from "@/ui/tokens";
@@ -94,30 +95,22 @@ export const ChannelSidebar = ({ place, open }: { place: SidebarPlace; open: boo
                 />
               ))}
               {archived.length ? (
-                <Text
-                  variant="caption"
-                  tone="secondary"
-                  modifiers={[
-                    accessibilityAddTraits(["isHeader"]),
-                    padding({ top: head.below, leading: row.side }),
-                  ]}
-                >
-                  Archived
-                </Text>
+                <CollapsibleSection label="Archived" collapsed>
+                  {archived.map((channel) => (
+                    <ChannelRow
+                      key={channel.id}
+                      id={channel.id}
+                      selected={thread === channel.id}
+                      onPress={() => {
+                        selectArchived(channel.id);
+                      }}
+                    >
+                      <Icon name="archivebox" size={row.icon} color={theme.secondary} />
+                      <Words name={channel.name} about={channel.workspace ?? undefined} />
+                    </ChannelRow>
+                  ))}
+                </CollapsibleSection>
               ) : null}
-              {archived.map((channel) => (
-                <ChannelRow
-                  key={channel.id}
-                  id={channel.id}
-                  selected={thread === channel.id}
-                  onPress={() => {
-                    selectArchived(channel.id);
-                  }}
-                >
-                  <Icon name="archivebox" size={row.icon} color={theme.secondary} />
-                  <Words name={channel.name} about={channel.workspace ?? undefined} />
-                </ChannelRow>
-              ))}
             </Column>
           </ScrollView>
         </Column>

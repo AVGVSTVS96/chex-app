@@ -1,12 +1,15 @@
+import { router } from "expo-router";
 import { useState } from "react";
 import * as z from "zod/mini";
 
 import { chex } from "@/chex";
 import { useChannels, useWorkList } from "@/hooks/use-channels";
+import { closeDrawer } from "@/hooks/use-drawer";
 import { useFailures } from "@/hooks/use-failures";
 import { useKept } from "@/hooks/use-kept";
 import { useWatch } from "@/hooks/use-watch";
 import { hasTasks, isTaskTopic } from "@/live/channels";
+import { threadRoute } from "@/live/sidebar";
 import { taskTitle, workSign } from "@/live/task-list";
 import { TaskRow } from "@/live/tasks";
 import type { Work } from "@/live/work";
@@ -43,33 +46,31 @@ export const useTasks = (open: boolean) => {
 };
 
 export const useUnstartedTask = (task: Work) => {
-  const [pending, setPending] = useState(false);
+  const [busy, setBusy] = useState(false);
   const { failed, attempt } = useFailures();
+  const closed = workSign(task) === "done";
 
-  const act = async (send: () => Promise<Work>) => {
-    if (pending) {
+  const act = async (action: "dismiss" | "reopen" | "start") => {
+    if (busy) {
       return;
     }
 
-    setPending(true);
+    setBusy(true);
     await attempt(task.id, "Task not updated", async () => {
-      await send();
+      if (action === "dismiss") {
+        await chex.work.dismissTask(task.id);
+        closeDrawer();
+      } else if (action === "reopen") {
+        await chex.work.setDone(task.id, false);
+      } else {
+        const started = await chex.work.start(task.id);
+
+        closeDrawer();
+        router.navigate(threadRoute(started.id));
+      }
     });
-    setPending(false);
+    setBusy(false);
   };
 
-  return {
-    pending,
-    failed: failed[task.id],
-    start: async () => {
-      await act(async () =>
-        workSign(task) === "done"
-          ? await chex.work.setDone(task.id, false)
-          : await chex.work.start(task.id),
-      );
-    },
-    dismiss: async () => {
-      await act(async () => await chex.work.dismissTask(task.id));
-    },
-  };
+  return { busy, closed, error: failed[task.id], act };
 };
