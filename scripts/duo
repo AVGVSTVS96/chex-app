@@ -21,7 +21,7 @@ bundle=com.shahidy.chexapp
 # here, so lanes check side by side. Checks take whichever of lanes 1 ("") and 2 is free first, and
 # verify has a lane of its own, so it never waits behind them. Every lane installs the simulator
 # builds lane 1's folder makes. The app under check talks to scripts/duo-chex.mjs on the lane's port,
-# which never passes a write on to chex.
+# which forwards writes only to a disposable local Worker.
 use_lane() {
   LANE=$1
   lane=${1:+-$1}
@@ -45,7 +45,7 @@ use_lane "${LANE:-}"
 
 # A Duo pose is <fold>-<up|side>: the fold is cover (shut), open (flat) or the hinge's angle in
 # degrees. The iPad's are up and side.
-if [ "${1:-}" = peek ]; then
+if [ "${1:-}" = peek ] || [ "$CHEX" = local ]; then
   if [ "$DEVICE" = ipad ]; then POSES=${POSES:-up}; else POSES=${POSES:-open-up}; fi
   APPEARANCES=${APPEARANCES:-dark}
 else
@@ -145,8 +145,13 @@ mac_stop_standin() {
 mac_standin() {
   mkdir -p build
   local sha also payload tries=0
-  sha=$({ echo "$CHEX"; shasum harness/duo-chex.mjs; } | shasum | awk '{print $1}')
+  if [ "$CHEX" = local ]; then
+    [ -n "${DUO_CHEX_LOCAL:-}" ] || die "missing local Worker tunnel"
+  else
+    unset DUO_CHEX_LOCAL
+  fi
   also=$([ -f harness/also.json ] && echo "$PWD/harness/also.json" || true)
+  sha=$({ echo "$CHEX ${DUO_CHEX_LOCAL:-} $also"; shasum harness/duo-chex.mjs; } | shasum | awk '{print $1}')
   if [ "$(cat "build/standin.$chexport.sha" 2>/dev/null)" = "$sha" ] &&
     peek_curl -m 2 "https://127.0.0.1:$chexport/__peek/ping" >/dev/null 2>&1; then
     payload=$(jq -nc --arg also "$also" '{also:$also}')
@@ -154,7 +159,9 @@ mac_standin() {
       "https://127.0.0.1:$chexport/__peek/reset" >/dev/null 2>&1 && return 0
   fi
   mac_stop_standin
-  (set -a && . harness/.env.local && set +a && DUO_CHEX_PORT=$chexport DUO_CHEX_ANSWERS=$PWD/answers.json DUO_CHEX_DOWN=$PWD/chex-down \
+  (
+    if [ "$CHEX" = live ]; then set -a; . harness/.env.local; set +a; fi
+    DUO_CHEX_PORT=$chexport DUO_CHEX_ANSWERS=$PWD/answers.json DUO_CHEX_DOWN=$PWD/chex-down \
     DUO_CHEX_TLS=$PWD/tls \
     DUO_CHEX_REPLAY=$([ "$CHEX" != kept ] || echo 1) DUO_CHEX_ALSO=$also \
     python3 -c 'import subprocess; f = open("build/standin.log", "wb"); subprocess.Popen(["node", "harness/duo-chex.mjs"], stdin=subprocess.DEVNULL, stdout=f, stderr=subprocess.STDOUT, start_new_session=True, close_fds=True)')
@@ -170,7 +177,7 @@ mac_standin() {
 }
 
 # The commit's bundle in its runtime's build, which never looks for an OTA update, talking to
-# the read-only stand-in for chex. Reuses the CA cert, Metal shader cache (in-place install when the
+# the lane's loopback server. Reuses the CA cert, Metal shader cache (in-place install when the
 # runtime matches) and skips reinstalling when the exact stamp is already on the simulator.
 mac_install() {
   local app_name=$1 is_dev=0 ca_sha app_stamp prev_stamp prev_runtime container
@@ -186,7 +193,10 @@ mac_install() {
     trap 'stop_children; mac_stop_standin; xcrun simctl terminate "$id" "$bundle" 2>/dev/null
       [ ! -e ~/.config/turn/cold ] || xcrun simctl shutdown "$id"' EXIT
   fi
-  if [ "$CHEX" = live ]; then
+  if [ "$CHEX" = local ]; then
+    peek_curl -m 10 -H 'Authorization: Bearer check' "https://127.0.0.1:$chexport/channels" >/dev/null ||
+      die "local Chex did not answer"
+  elif [ "$CHEX" = live ]; then
     # When chex reads slowly the app shows empty lists or "Can't reach chex", which would pass for its look.
     curl -sf -m 10 --retry 3 --retry-connrefused --retry-delay 1 --cacert tls/ca.pem -o /dev/null \
       "https://127.0.0.1:$chexport/tasks/summary" ||
@@ -195,7 +205,8 @@ mac_install() {
     die "no kept answers file on the Mac; pass ANSWERS=<file> or CHEX=live"
   fi
   rm -rf shots && mkdir -p shots
-  [ "$CHEX" != kept ] || [ ! -f answers.json ] ||
+  [ "$CHEX" != local ] || echo "local Chex Worker, scripted machine and Telegram" >>shots/notes.txt
+  [ "$CHEX" != kept ] || [ -f harness/also.json ] || [ ! -f answers.json ] ||
     echo "answered from chex's reads kept $(date -r answers.json '+%b %-d %H:%M')" >>shots/notes.txt
   [ ! -f harness/also.json ] || echo "and $(jq -r 'keys | join(", ")' harness/also.json) from the run's own answers" >>shots/notes.txt
   touch "apps/$app_name.app"
@@ -396,6 +407,7 @@ place_turned() {
   done
   rm -f "build/pose.$id"
   echo "$pose: the screen didn't turn to $pose" >>shots/notes.txt
+  return 1
 }
 
 # Waits until two screenshots 100 ms apart match, 3 s at most (the call's orb never stops).
@@ -470,8 +482,12 @@ mac_shoot() {
 mac_peek() {
   local app_name=$1 mode=$2 mport=$3 reload=$4 states connected=0 dev_url
   states=$(cat)
-  KEEP_WARM=1
-  WIPE_DATA=${WIPE_DATA:-0}
+  if [ "$CHEX" = local ]; then
+    WIPE_DATA=1
+  else
+    KEEP_WARM=1
+    WIPE_DATA=${WIPE_DATA:-0}
+  fi
   mac_install "$app_name"
   peek_curl -m 2 "https://127.0.0.1:$chexport/__peek/ping" 2>/dev/null | grep -q '"connected":true' && connected=1
   if [ "$mode" = metro ]; then
@@ -601,8 +617,14 @@ mac_tap() {
           settle
           touch "build/sync/$((answered += 1))"
           ;;
-        *"duo-chex down"*) touch chex-down ;;
-        *"duo-chex up"*) rm -f chex-down ;;
+        *"duo-chex "*)
+          case ${line##*duo-chex } in
+            down) touch chex-down ;;
+            up) rm -f chex-down ;;
+            *) die "unknown network state: $line" ;;
+          esac
+          touch "build/sync/$((answered += 1))"
+          ;;
         *error:* | *XCTAssert* | *failed* | *duo-frame*) echo "$pose $appearance: $line" >>shots/notes.txt ;;
       esac
     done
@@ -714,7 +736,7 @@ sync_harness() {
   cp -a "$repo/scripts/duo" "$repo/scripts/release.sh" "$repo/scripts/devicehub.c" \
     "$repo/scripts/duo-chex.mjs" "$repo/scripts/duo-channels.json" "$repo/scripts/duo-media.jpg" "$repo/uitests" "$stage_h/"
   rm -rf "$stage_h/uitests/DuoTests.xcodeproj"
-  install -m 600 "$release/.env.local" "$stage_h/.env.local"
+  [ "$CHEX" != live ] || install -m 600 "$release/.env.local" "$stage_h/.env.local"
   [ -z "${ANSWERS:-}" ] || cp -a "$ANSWERS" "$stage_h/also.json"
   rsync -a --checksum --delete --exclude=DuoTests.xcodeproj "$stage_h/" "$mac:$target_folder/harness/"
   rm -rf "$stage_h"
@@ -901,9 +923,9 @@ run_duo() {
         half=$((${#poses[@]} / 2))
         poses_a="${poses[*]:0:$half}"
         poses_b="${poses[*]:$half}"
-        ssh "$mac" "LANE=$LANE POSES='$poses_a' $env_str lockf $folder.lock ${runner}$folder/harness/duo mac $subcmd $runtime" <<<"$script" &
+        "${lane_ssh[@]}" "LANE=$LANE POSES='$poses_a' $env_str lockf $folder.lock ${runner}$folder/harness/duo mac $subcmd $runtime" <<<"$script" &
         pid_a=$!
-        ssh "$mac" "LANE=$other POSES='$poses_b' $env_str lockf $other_folder.lock ${runner}$other_folder/harness/duo mac $subcmd $runtime" <<<"$script" &
+        "${lane_ssh[@]}" "LANE=$other POSES='$poses_b' $env_str lockf $other_folder.lock ${runner}$other_folder/harness/duo mac $subcmd $runtime" <<<"$script" &
         pid_b=$!
         wait "$pid_a" || status=$?
         wait "$pid_b" || status=$?
@@ -917,7 +939,7 @@ run_duo() {
   fi
   # Waited on in the background, since bash holds a trap until a foreground command ends: a stop
   # here reaches the Mac at once instead of when its half finishes.
-  ssh "$mac" "LANE=$LANE POSES='$POSES' $env_str lockf $folder.lock ${runner}$folder/harness/duo mac $subcmd $runtime" <<<"$script" &
+  "${lane_ssh[@]}" "LANE=$LANE POSES='$POSES' $env_str lockf $folder.lock ${runner}$folder/harness/duo mac $subcmd $runtime" <<<"$script" &
   wait $! || status=$?
   collect "$dir" "$folder"
   return "$status"
@@ -1134,7 +1156,7 @@ peek() {
       auto) [ "$(cat "$home/peek-metro$lane.sha" 2>/dev/null)" = "$src_sha" ] || reload=1 ;;
     esac
     sync_harness "$lane" "$folder"
-    ssh "$mac" "LANE=$LANE POSES='$POSES' $peek_env lockf $folder.lock $folder/harness/duo mac peek $app_name $mode $metroport $reload" <<<"$lines" &
+    "${lane_ssh[@]}" "LANE=$LANE POSES='$POSES' $peek_env lockf $folder.lock $folder/harness/duo mac peek $app_name $mode $metroport $reload" <<<"$lines" &
     wait $! || status=$?
   else
     place_lane_bundle "$stage_js" "$js" "$chexport"
@@ -1155,24 +1177,24 @@ peek() {
           poses_a="${poses[*]:0:$half}"
           poses_b="${poses[*]:$half}"
           collect_dirs=("$folder" "$other_folder")
-          ssh "$mac" "LANE=$LANE POSES='$poses_a' $peek_env lockf $folder.lock $folder/harness/duo mac peek $app_name $mode $metroport $reload" <<<"$lines" &
+          "${lane_ssh[@]}" "LANE=$LANE POSES='$poses_a' $peek_env lockf $folder.lock $folder/harness/duo mac peek $app_name $mode $metroport $reload" <<<"$lines" &
           pid_a=$!
-          ssh "$mac" "LANE=$other POSES='$poses_b' $peek_env lockf $other_folder.lock $other_folder/harness/duo mac peek $app_name $mode $metroport $reload" <<<"$lines" &
+          "${lane_ssh[@]}" "LANE=$other POSES='$poses_b' $peek_env lockf $other_folder.lock $other_folder/harness/duo mac peek $app_name $mode $metroport $reload" <<<"$lines" &
           pid_b=$!
           wait "$pid_a" || status=$?
           wait "$pid_b" || status=$?
           flock -u 8
         else
           flock -u 8
-          ssh "$mac" "LANE=$LANE POSES='$POSES' $peek_env lockf $folder.lock $folder/harness/duo mac peek $app_name $mode $metroport $reload" <<<"$lines" &
+          "${lane_ssh[@]}" "LANE=$LANE POSES='$POSES' $peek_env lockf $folder.lock $folder/harness/duo mac peek $app_name $mode $metroport $reload" <<<"$lines" &
           wait $! || status=$?
         fi
       else
-        ssh "$mac" "LANE=$LANE POSES='$POSES' $peek_env lockf $folder.lock $folder/harness/duo mac peek $app_name $mode $metroport $reload" <<<"$lines" &
+        "${lane_ssh[@]}" "LANE=$LANE POSES='$POSES' $peek_env lockf $folder.lock $folder/harness/duo mac peek $app_name $mode $metroport $reload" <<<"$lines" &
         wait $! || status=$?
       fi
     else
-      ssh "$mac" "LANE=$LANE POSES='$POSES' $peek_env lockf $folder.lock $folder/harness/duo mac peek $app_name $mode $metroport $reload" <<<"$lines" &
+      "${lane_ssh[@]}" "LANE=$LANE POSES='$POSES' $peek_env lockf $folder.lock $folder/harness/duo mac peek $app_name $mode $metroport $reload" <<<"$lines" &
       wait $! || status=$?
     fi
   fi
@@ -1241,7 +1263,7 @@ fold() {
     git -C "$repo" show "$commit:scripts/duo-states" 2>/dev/null | grep -E '^tasks(-call)? '
   fi
     [ -z "${FOLD_PROBE:-}" ] || echo "probe launch:com.shahidy.foldprobe"; } |
-    ssh "$mac" "LANE=$LANE DEVICE=duo CHEX=$CHEX FOLDS='$FOLDS' FOLD_PROBE='${FOLD_PROBE:-}' SIM_REPRO=${SIM_REPRO:-} TURN_POOL=sims TURN_FIRST=${FIRST:-} lockf $folder.lock turn $folder/harness/duo mac fold $runtime" &
+    "${lane_ssh[@]}" "LANE=$LANE DEVICE=duo CHEX=$CHEX FOLDS='$FOLDS' FOLD_PROBE='${FOLD_PROBE:-}' SIM_REPRO=${SIM_REPRO:-} TURN_POOL=sims TURN_FIRST=${FIRST:-} lockf $folder.lock turn $folder/harness/duo mac fold $runtime" &
   local status=0
   wait $! || status=$?
   mkdir -p "$dir"
@@ -1453,7 +1475,7 @@ Commands:
   help                      Show this help
 
 Targeted checks by area:
-  Send failure and retry    ANSWERS=scripts/duo-retry.json POSES=open-up scripts/duo tap HEAD scripts/duo-retry-taps
+  Send failure and retry    CHEX=local scripts/duo tap HEAD scripts/duo-retry-taps
   Layout, toolbar, poses    POSES=open-up scripts/duo tap <ref> scripts/duo-fold-taps
   Calls / Tasks / settings  scripts/duo tap <ref> scripts/duo-calls-taps
   Channels sidebar          POSES="cover-up cover-side open-up" scripts/duo tap <ref> scripts/duo-sidebar-taps
@@ -1461,7 +1483,7 @@ Targeted checks by area:
 
 Key env vars:
   POSES="cover-up cover-side open-up open-side"  (Duo default; iPad: "up side"; 110-up for hinge angle)
-  APPEARANCES="dark light"   DEVICE=duo|ipad     CHEX=kept|live    ANSWERS=<json>
+  APPEARANCES="dark light"   DEVICE=duo|ipad     CHEX=kept|local|live    ANSWERS=<json>
   FAST_FAIL=1                FIRST=1             CLEAN=1           NO_SHEET=1
   COLD=1 (cold XCUITest)     METRO=auto|1|0 (peek)  DUO_KEEP_TREES=1  OPEN=<url>  IDLE=60
 
@@ -1470,7 +1492,8 @@ Split View URL params (Calls `/` only; RN window only — SwiftUI sheets/safe-ar
 
 Notes:
   - Lanes 1, 2, and verify manage their own Mac simulator folders and locks; never copy the repo manually.
-  - The app talks to scripts/duo-chex.mjs, which drops all writes so checks never mutate live chex.
+  - CHEX=local starts a fresh local Worker per lane (CHEX_ROOT defaults to ~/Developer/chex).
+  - Only local forwards writes. kept replays fixtures. live uses production reads except channels.
   - Shots land under ~/.local/share/chex-app/shots/ (by commit/mode, with contact sheets where enabled).
   - Tap script commands are documented at the top of uitests/DuoTests.swift.
 EOF
@@ -1487,6 +1510,14 @@ case ${1:-} in
     ;;
 esac
 
+lane_ssh=(ssh "$mac")
+case $CHEX in
+  local)
+    [ -z "${ANSWERS:-}" ] || die "local Chex generates its own answers"
+    lane_ssh=(node "$repo/scripts/duo-local.mjs" "$mac") ;;
+  kept | live) ;;
+  *) die "CHEX is local, kept or live" ;;
+esac
 mkdir -p "$home"
 command=$*
 case ${1:-} in

@@ -33,7 +33,7 @@ const real = (name: string) =>
     JSON.parse(readFileSync(new URL(`fixtures/${name}.json`, import.meta.url), "utf-8")),
   );
 
-test("every answer chex gives today reads in this app", () => {
+test("the app still reads the recorded Chex responses", () => {
   for (const [name, schema] of [
     ["calls", CallList],
     ["call", CallRecord],

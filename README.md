@@ -52,6 +52,10 @@ Expo handles signing and installation. Expo Go cannot run this app because WebRT
 npm run check
 ```
 
+Run `npm run test:chex` to check handoffs and message delivery against a fresh local Chex Worker without a simulator. It uses the checkout in `~/Developer/chex` (override with `CHEX_ROOT`). Run `bun install` there first. The Worker uses temporary storage, scripted machine replies and fake Telegram.
+
+`CHEX=local scripts/duo peek /chat` opens the same flower order scenario. `scripts/duo check` uses it for the retry journey. Other layout journeys use fixtures. Only the local Worker receives writes.
+
 The call is in `src/call`: one `Call` model (`call.ts`), the session's owner at the app's root (`use-call.tsx`) and the call screen and its parts. Native controls and Persona renderers are in `src/components`, and the session and transport in `src/live`, along with the call's Live Activity (`call-activity.tsx`, built with `expo-widgets`). Its orb stills are rendered from the Persona files by `npm run activity-orbs`. See [dependency notes](docs/dependencies.md) for the Xcode workaround.
 
 MIT. Persona assets keep their [upstream license and attribution](src/components/persona/assets/README.md).

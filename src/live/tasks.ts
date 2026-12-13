@@ -196,6 +196,7 @@ export type AskTurn = z.infer<typeof AskTurn>;
 
 const ChatTurn = z.object({
   id: z.optional(z.string()),
+  key: z.optional(z.string()),
   readOnly: z.optional(z.boolean()),
   from: Speaker,
   text: z.string(),

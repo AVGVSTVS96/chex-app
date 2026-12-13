@@ -3,6 +3,7 @@ import { createSecureServer } from "node:http2";
 
 const {
   DUO_CHEX_PORT,
+  DUO_CHEX_LOCAL,
   DUO_CHEX_ANSWERS,
   DUO_CHEX_REPLAY,
   DUO_CHEX_ALSO,
@@ -15,9 +16,10 @@ const { EXPO_PUBLIC_CHEX_URL, EXPO_PUBLIC_CHEX_TOKEN } = process.env;
 const SAYS_WHAT_IT_REACHED = /^\/asks\/[^/?]+\/(?:answer|note|dismiss)(?:\?|$)/u;
 const REACHED_NOTHING = JSON.stringify({ thread: "", topic: "", settled: 0, missed: 0 });
 
-const answers = existsSync(DUO_CHEX_ANSWERS)
-  ? JSON.parse(readFileSync(DUO_CHEX_ANSWERS, "utf-8"))
-  : {};
+const answers =
+  !DUO_CHEX_LOCAL && !(DUO_CHEX_REPLAY && DUO_CHEX_ALSO) && existsSync(DUO_CHEX_ANSWERS)
+    ? JSON.parse(readFileSync(DUO_CHEX_ANSWERS, "utf-8"))
+    : {};
 
 const readJsonMap = (file) =>
   Object.fromEntries(
@@ -202,67 +204,46 @@ const forward = async (request, url, response) => {
   }
 };
 
-const retryChat = () => {
-  if (!ownAnswers.retry) {
+const local = async (request, response) => {
+  if (DUO_CHEX_DOWN && existsSync(DUO_CHEX_DOWN)) {
+    request.resume();
+    response.writeHead(503).end();
+
     return;
   }
 
-  const { path, text, reply } = JSON.parse(ownAnswers.retry);
-  const chat = JSON.parse(ownAnswers[path]);
-  let delivered = Promise.withResolvers();
-  let failedKey;
+  const controller = new AbortController();
+  response.once("close", () => {
+    controller.abort();
+  });
 
-  const read = async (url, response) => {
-    const after = url.searchParams.get("after");
+  try {
+    const body = await bodyOf(request);
 
-    if (after === null) {
-      // WHY: Each pose launches the app afresh against the same stand-in.
-      failedKey = undefined;
-      delivered = Promise.withResolvers();
-      replay(url, response);
-    } else if (after === String(chat.version)) {
-      await delivered.promise;
+    const upstream = await fetch(`http://127.0.0.1:${DUO_CHEX_LOCAL}${request.url}`, {
+      method: request.method,
+      headers: {
+        authorization: request.headers.authorization ?? "",
+        "content-type": request.headers["content-type"] ?? "application/json",
+      },
+      body: body.length ? body : undefined,
+      signal: controller.signal,
+      redirect: "error",
+    });
 
-      if (!response.destroyed) {
-        response.writeHead(200, { "content-type": "application/json" }).end(
-          JSON.stringify({
-            ...chat,
-            version: chat.version + 1,
-            total: chat.total + 2,
-            turns: [...chat.turns, { from: "me", text }, { from: "chex", text: reply }],
-          }),
-        );
-      }
-    }
-  };
-
-  const send = async (request, response) => {
-    const body = await jsonBodyOf(request);
-
-    if (body.text !== text || !body.key || (failedKey && failedKey !== body.key)) {
-      response.writeHead(400).end("Expected the same message and key");
-    } else if (failedKey === undefined) {
-      failedKey = body.key;
-      response.writeHead(503).end();
-    } else {
-      response.writeHead(204).end();
-      delivered.resolve();
-    }
-  };
-
-  return { path, read, send };
+    const data = Buffer.from(await upstream.arrayBuffer());
+    response
+      .writeHead(upstream.status, {
+        "content-type": upstream.headers.get("content-type") ?? "application/octet-stream",
+      })
+      .end(data);
+  } catch {
+    response.writeHead(502).end();
+  }
 };
-
-let retry = retryChat();
 
 const read = async (request, response) => {
   const url = new URL(request.url, "http://chex");
-
-  if (retry?.path === url.pathname) {
-    await retry.read(url, response);
-
-    return;
-  }
 
   if (CHANNELS.test(url.pathname)) {
     const archived = url.searchParams.get("include") === "archived" ? "?include=archived" : "";
@@ -460,8 +441,6 @@ const peekReset = async (request, response) => {
     ownAnswers = readJsonMap(spec.also);
   }
 
-  retry = retryChat();
-
   const channelFile =
     spec.channels && spec.channels !== ""
       ? spec.channels
@@ -498,8 +477,8 @@ const routeRequest = async (request, response) => {
     return;
   }
 
-  if (request.method === "POST" && retry?.path === request.url) {
-    await retry.send(request, response);
+  if (DUO_CHEX_LOCAL) {
+    await local(request, response);
 
     return;
   }

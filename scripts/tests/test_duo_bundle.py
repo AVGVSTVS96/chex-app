@@ -74,10 +74,9 @@ npx() {
 
     def test_focused_checks_reuse_only_complete_matching_evidence(self):
         scripts = self.repo / "scripts"
-        (scripts / "duo-retry-taps").write_text("shoot sent\n")
-        (scripts / "duo-retry.json").write_text("{}")
+        (scripts / "duo-sidebar-taps").write_text("shoot sent\n")
         (self.repo / "src/live").mkdir()
-        (self.repo / "src/live/outbox.ts").write_text("send")
+        (self.repo / "src/live/sidebar.ts").write_text("open")
         self.commit()
         args = ["check", "--base", "HEAD^"]
         capture = "open-up-sent-dark"
@@ -96,6 +95,24 @@ npx() {
         (self.repo / "package-lock.json").write_text("{}")
         self.commit()
         self.duo("check", "--base", "HEAD~3", CAPTURES="missing", success=False)
+
+    def test_worker_receipt_tracks_the_backend_checkout(self):
+        cloud = self.repo / "packages/cloud"
+        cloud.mkdir(parents=True)
+        runner = cloud / "local.mjs"
+        runner.write_text("first")
+        self.commit()
+
+        def key():
+            return subprocess.check_output(
+                ["python3", "-c", "from duo_check import worker_key; print(worker_key())"],
+                cwd=self.repo / "scripts", env=self.env | {"CHEX_ROOT": str(self.repo)})
+
+        initial = key()
+        runner.write_text("changed")
+        self.assertNotEqual(key(), initial)
+        runner.write_text("first")
+        self.assertEqual(key(), initial)
 
     def test_pose_specific_shot_is_part_of_a_pass(self):
         (self.repo / "scripts/duo-adaptive-taps").write_text(
@@ -200,6 +217,13 @@ npx() {
             self.assertIn(suite, selection)
         self.assertNotIn("duo-calls-taps", selection)
         self.assertIn("duo-calls-taps", plan("--all"))
+        self.assertIn("local Chex", selection)
+        (self.repo / "src/live/outbox.ts").write_text("changed")
+        (self.repo / "src/unmapped.ts").touch()
+        self.commit()
+        mixed = plan("--base", "HEAD^")
+        self.assertIn("duo-retry-taps", mixed)
+        self.assertIn("duo-taps", mixed)
         (self.repo / "README.md").write_text("A documentation edit")
         self.commit()
         self.assertIn("No app changes", plan("--base", "HEAD^"))

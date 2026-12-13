@@ -6,8 +6,7 @@ import { newKey, quoteOf, said } from "../src/live/chat";
 import type { Sent } from "../src/live/chat";
 import { linesOf } from "../src/live/general";
 import { createOutbox, previousFailures } from "../src/live/outbox";
-import { SessionId, WorkId } from "../src/live/tasks";
-import type { Chat } from "../src/live/tasks";
+import { Chat, SessionId, WorkId } from "../src/live/tasks";
 import { threadOf } from "../src/live/thread";
 
 const chat = (turns: Chat["turns"], waiting: Chat["waiting"] = [], total = turns.length): Chat => ({
@@ -76,6 +75,19 @@ test("only a matching receipt can clear an in-flight reply, even when text repea
   await writing;
   outbox.reconcile(id, chat([{ from: "chex", text: "latest" }], [], 201));
   assert.deepEqual(outbox.read(id), []);
+});
+
+test("after a lost acknowledgement, a confirmed turn clears only its own retry even if we missed waiting", async () => {
+  const outbox = createOutbox(async () => failed);
+  await outbox.send(id, message);
+  await outbox.send(id, message);
+  const [first, second] = outbox.read(id);
+  assert.ok(first?.failed && second?.failed);
+
+  const turn = { from: "me" as const, text: message.text, key: `app:${second.key}` };
+  const confirmed = Chat.parse(chat([turn]));
+  outbox.reconcile(id, confirmed);
+  assert.deepEqual(outbox.read(id), [first]);
 });
 
 test("a fresh session of the same task cannot see or retry an old send", async () => {

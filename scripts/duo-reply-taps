@@ -4,7 +4,7 @@
 # checks' own channels:
 # scripts/duo tap <ref> scripts/duo-reply-taps
 launch chexapp:///tasks?task=hs_lamp
-wait 3
+frame Checking which bulbs
 shoot thread
 absent thread-unquote
 drag Checking which bulbs 160
@@ -13,7 +13,6 @@ above-keyboard thread-input
 above-keyboard thread-unquote
 shoot replying
 tap thread-unquote
-wait 1
 absent thread-unquote
 swipe-down thread-messages
 no-keyboard
@@ -23,7 +22,6 @@ above-keyboard thread-unquote
 frame ask-ask_lamp
 shoot replying-ask
 tap thread-unquote
-wait 1
 absent thread-unquote
 swipe-down thread-messages
 no-keyboard
@@ -36,7 +34,6 @@ absent ask-ask_lamp
 shoot dismissed
 # General's ask swipes the same way.
 launch chexapp:///chat
-wait 3
 drag ask-9 160
 settle
 above-keyboard thread-input
@@ -49,7 +46,6 @@ above-keyboard thread-input
 above Afternoon thread-unquote
 shoot chat-replying
 tap thread-unquote
-wait 1
 absent thread-unquote
 above Afternoon thread-input
 tap thread-send

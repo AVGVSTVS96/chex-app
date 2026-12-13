@@ -40,7 +40,7 @@ import XCTest
 //   inactive <id>         checks that no element with this id accepts a tap, including mounted offscreen pages
 //   once <label>          checks exactly one element has that label
 //   absent <id>           checks no element has that id
-//   chex down|up           has the stand-in drop every read from now on, as when chex can't be reached, or answer again
+//   chex down|up           take Chex offline or restore it
 //   system <label>        taps that button on a system alert, like a permission's Allow, if one shows
 // A line whose element isn't there fails and is skipped, and the script goes on. The
 // accessibility tree at the end is kept beside the shots too.
@@ -240,7 +240,7 @@ final class DuoTests: XCTestCase {
             case "snap": print("duo-snap \(argument)")
             case "chex":
                 print("duo-chex \(argument)")
-                usleep(300_000)
+                waitForDuo()
             case "tree": keepTree(argument)
             case "system":
                 let button = XCUIApplication(bundleIdentifier: "com.apple.springboard").buttons[argument]

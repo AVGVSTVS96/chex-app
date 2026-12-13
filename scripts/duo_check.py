@@ -9,7 +9,7 @@ import subprocess
 import time
 
 
-# These are the same fixtures used by the individual XCUITest scripts.
+# Each group shares a backend and an XCUITest session.
 SUITES = {
     "sidebar": ("channels", ("modules/sidebar/", "src/screens/sidebar", "src/components/chat/sidebar",
                              "src/hooks/use-sidebar", "src/live/sidebar", "src/motion")),
@@ -20,9 +20,10 @@ SUITES = {
                                "src/components/thread/task-thread", "src/components/chat/general",
                                "src/hooks/use-channels", "src/app/tasks", "src/app/chat")),
     "tabs": ("sessions", ("src/app/_layout", "src/screens/tab-", "scripts/duo-taps")),
-    "retry": ("retry", ("src/live/outbox", "src/live/chat", "src/hooks/use-sends", "src/chex/client",
+    "retry": ("local", ("scripts/duo-local.mjs", "scripts/duo-chex.mjs", "tests/worker.test.mjs",
+                         "src/live/outbox", "src/live/chat", "src/hooks/use-sends", "src/chex/client",
                          "src/chex/api", "src/components/thread/", "src/components/chat/general",
-                         "src/hooks/use-general", "src/live/general")),
+                         "src/hooks/use-general", "src/live/general", "src/live/tasks.ts", "src/components/chat/lines")),
     "calls": ("calls", ("src/call/", "src/calls/", "src/components/voice-settings", "src/live/call",
                         "src/hooks/use-call", "src/components/call-", "modules/voice-tone/")),
     "reply": ("channels", ("modules/rows/", "src/components/thread/quote", "src/components/thread/ask-card")),
@@ -31,18 +32,21 @@ SUITES = {
 
 def select(paths, all_suites=False):
     groups = {}
+    unmatched = set(paths)
     for name, (fixture, prefixes) in SUITES.items():
         taps = "duo-taps" if name == "tabs" else f"duo-{name}-taps"
         triggers = (*prefixes, f"scripts/{taps}", f"scripts/duo-{fixture}.json")
-        if all_suites or any(path.startswith(triggers) for path in paths):
+        matched = [path for path in paths if path.startswith(triggers)]
+        unmatched.difference_update(matched)
+        if all_suites or matched:
             groups.setdefault(fixture, []).append(taps)
     # A change outside the known areas still gets a complete walk through the tabs.
     needs_tabs = any(path.startswith(("src/ui/", "src/chex/peek", "src/app/_layout"))
                      or path in {"app.json", "app.config.ts", "package.json", "package-lock.json"}
                      for path in paths)
     changed = any(path.startswith(("src/", "assets/", "modules/", "patches/", "plugins/", "uitests/"))
-                  or path in {"metro.config.js", "scripts/duo", "scripts/duo-chex.mjs"} for path in paths)
-    if needs_tabs or (changed and not groups):
+                  or path in {"metro.config.js", "scripts/duo", "scripts/duo-chex.mjs"} for path in unmatched)
+    if needs_tabs or changed:
         tabs = groups.setdefault("sessions", [])
         if "duo-taps" not in tabs:
             tabs.append("duo-taps")
@@ -61,20 +65,40 @@ def git(*args):
     return subprocess.check_output(["git", *args]).decode().strip()
 
 
+def worker_key():
+    root = Path(os.environ.get("CHEX_ROOT", Path.home() / "Developer/chex"))
+    if not (root / "packages/cloud/local.mjs").exists():
+        return ""
+    digest = sha256()
+    paths = git("-C", str(root), "ls-files", "-co", "--exclude-standard", "--",
+                "bun.lock", "package.json", "packages/cloud", "packages/connectors",
+                "packages/protocol", "packages/runtime", "packages/prompts", "packages/voice")
+    for name in sorted(paths.splitlines()):
+        path = root / name
+        if path.is_file():
+            digest.update(name.encode() + b"\0" + sha256(path.read_bytes()).digest())
+    return digest.hexdigest()
+
+
 def check(fixture, suites, args, head):
-    answers = f"scripts/duo-{fixture}.json"
+    local = fixture == "local"
+    answers = "" if local else f"scripts/duo-{fixture}.json"
     files = ["src", "assets", "modules", "plugins", "patches", ":(top,glob)*.json", ":(top,glob)*.config.*", "uitests",
              "scripts/duo", "scripts/duo_check.py", "scripts/duo-source.sh", "scripts/release.sh",
              "scripts/devicehub.c", "scripts/duo-chex.mjs", "scripts/duo-channels.json",
-             "scripts/duo-media.jpg", answers, *[f"scripts/{name}" for name in suites]]
+             "scripts/duo-media.jpg", *[f"scripts/{name}" for name in suites]]
+    files.extend(["scripts/duo-local.mjs", "tests/worker.test.mjs"] if local else [answers])
     tree = git("ls-files", "--stage", "--", *files)
+    if local:
+        backend = worker_key()
+        tree += backend
     envfile = Path(args.home) / "release/.env.local"
     if envfile.exists():
         tree += sha256(envfile.read_bytes()).hexdigest()
     key = sha256((tree + "\n" + answers).encode()).hexdigest()
     folder = Path(args.home) / "checks" / key
     passed = folder / "passed"
-    label = ", ".join(suites) + f" ({answers}, open-up dark)"
+    label = ", ".join(suites) + f" ({answers or 'local Chex'}, open-up dark)"
     expected = [folder / "tap" / name / f"open-up-{shot}-dark.png"
                 for name in suites for shot in captures(Path("scripts", name).read_text())]
 
@@ -87,6 +111,10 @@ def check(fixture, suites, args, head):
     if args.plan:
         print("reuse" if reusable() else "run", label)
         return
+    if local:
+        if not backend:
+            raise SystemExit("Set CHEX_ROOT to a Chex checkout with packages/cloud/local.mjs and run bun install there.")
+        subprocess.run(["npm", "run", "test:chex"], check=True)
     folder.mkdir(parents=True, exist_ok=True)
     with (folder / "lock").open("w") as lock:
         fcntl.flock(lock, fcntl.LOCK_EX)
@@ -98,7 +126,7 @@ def check(fixture, suites, args, head):
             shutil.rmtree(folder / "tap")
         # A developer's one-off flags must not change what a release pass means.
         env = {k: v for k, v in os.environ.items() if not k.startswith(("EXPO_", "PEEK_")) and k not in ("NODE_ENV", "CHEX_UPDATES_URL")}
-        env.update(DEVICE="duo", POSES="open-up", APPEARANCES="dark", CHEX="kept",
+        env.update(DEVICE="duo", POSES="open-up", APPEARANCES="dark", CHEX="local" if local else "kept",
                    MINIFY="false", VIDEO="", CLEAN="", COLD="", SIM_REPRO="",
                    ANSWERS=answers, FAST_FAIL="1", NO_SHEET="1", DUO_CHECK_DIR=str(folder))
         print("checking", label, flush=True)
@@ -110,14 +138,14 @@ def check(fixture, suites, args, head):
             if notes.exists():
                 print(notes.read_text()[-1600:])
             raise SystemExit(f"Failed or incomplete: {label}. See {folder}")
-        if git("rev-parse", "HEAD") != head or dirty():
+        if git("rev-parse", "HEAD") != head or dirty() or (local and worker_key() != backend):
             raise SystemExit("Checkout changed during the run. Run again.")
         passed.write_text(head + "\n")
         print(f"passed in {time.monotonic() - start:.1f}s · {folder}")
 
 
 def dirty():
-    return git("status", "--porcelain", "--", "scripts", "uitests", "src", "modules", "assets",
+    return git("status", "--porcelain", "--", "scripts", "uitests", "tests/worker.test.mjs", "src", "modules", "assets",
                "plugins", "patches", "*.json", "*.config.*")
 
 
