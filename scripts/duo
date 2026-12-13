@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Simulator checks (iPhone Duo on iOS 27.1, iPad 11" on iOS 27.3) and real-Duo screenshots.
+# Simulator checks (iPhone Duo and iPad 11") and real-Duo screenshots.
 # Run `scripts/duo help` for commands, targeted tap suites, and env vars.
 #
 # Internals: JS bundles on this machine and drops into a cached simulator build keyed by the
@@ -29,8 +29,8 @@ use_lane() {
   duo="${1:+$1 }chex Duo"
   ipad="${1:+$1 }chex iPad"
   case $DEVICE in
-    duo) sim=$duo model=iPhone-Duo os=iOS-27-1 xcode=Xcode-beta ;;
-    ipad) sim=$ipad model=iPad-Pro-11-inch-M5-12GB os=iOS-27-3 xcode=Xcode-27.3-beta ;;
+    duo) sim=$duo model=iPhone-Duo ;;
+    ipad) sim=$ipad model=iPad-Pro-11-inch-M5-12GB ;;
   esac
   case $1 in
     '') chexport=8799 metroport=8091 ;;
@@ -72,10 +72,9 @@ pose_of() {
 
 # Runs on the Mac, in $folder: app/ is the commit's tree, apps/<runtime>.app its simulator builds,
 # js/ its bundle, harness/ this script with what it needs.
-# Checks run each simulator with its own Xcode, set here per device, and build with the Duo's, since
-# every device installs the same simulator builds; ship:native picks its own.
+# Use the same Xcode as build-native. The system SDK lacks the Duo's fold APIs.
 on_mac() {
-  export DEVELOPER_DIR=/Applications/$xcode.app/Contents/Developer
+  export DEVELOPER_DIR=/Applications/Xcode-27.3-beta.app/Contents/Developer
   export PATH=/opt/homebrew/bin:$PATH
   cd ~/"$folder"
   # Stopped, a check stops all it started (its UI tests, recorder and stand-in), so none keeps tapping.
@@ -98,7 +97,7 @@ stop_tree() {
 
 mac_build_config() {
   local config=$1 dest=$2 keep=$3 filter=$4
-  (cd app && prepare_native && DEVELOPER_DIR=/Applications/Xcode-beta.app/Contents/Developer SKIP_BUNDLING=1 xcodebuild -workspace ios/chex.xcworkspace -scheme chex \
+  (cd app && prepare_native && SKIP_BUNDLING=1 xcodebuild -workspace ios/chex.xcworkspace -scheme chex \
     -configuration "$config" -sdk iphonesimulator -destination 'generic/platform=iOS Simulator' \
     -derivedDataPath build ARCHS=arm64 CODE_SIGNING_ALLOWED=NO build >build/xcodebuild.log 2>&1) || {
     grep -E 'error:' app/build/xcodebuild.log | sort -u >&2
@@ -267,19 +266,14 @@ mac_tls() {
 }
 
 mac_simulator() {
-  local runtime=com.apple.CoreSimulator.SimRuntime.$os other udid_file booted_json
+  local devices other
   mkdir -p build
-  udid_file=build/udid.$(printf '%s' "$sim" | tr ' ' '_')
-  id=$(cat "$udid_file" 2>/dev/null || true)
-  if [ -z "$id" ] || [ ! -d ~/Library/Developer/CoreSimulator/Devices/"$id" ]; then
-    id=$(xcrun simctl list devices -j | jq -r --arg name "$sim" \
-      '.devices[][] | select(.name == $name and .isAvailable) | .udid' | head -1)
-    [ -n "$id" ] || id=$(xcrun simctl create "$sim" "com.apple.CoreSimulator.SimDeviceType.$model" "$runtime")
-    echo "$id" >"$udid_file"
-  fi
-  booted_json=$(xcrun simctl list devices booted -j)
+  devices=$(xcrun simctl list devices available -j)
+  id=$(jq -r --arg name "$sim" 'first(.devices[][] | select(.name == $name) | .udid) // empty' <<<"$devices")
+  # Without a runtime argument, simctl uses the newest compatible runtime already installed.
+  [ -n "$id" ] || id=$(xcrun simctl create "$sim" "com.apple.CoreSimulator.SimDeviceType.$model")
   for other in $(jq -r --arg id "$id" --arg duo "$duo" --arg ipad "$ipad" \
-    '.devices[][] | select((.name == $duo or .name == $ipad) and .udid != $id) | .udid' <<<"$booted_json"); do
+    '.devices[][] | select(.state == "Booted" and (.name == $duo or .name == $ipad) and .udid != $id) | .udid' <<<"$devices"); do
     xcrun simctl shutdown "$other"
   done
   # iOS asks "Open in chex?" for each link until the scheme is approved, and reads approvals at boot.
@@ -293,7 +287,7 @@ mac_simulator() {
       "$approvals" >/dev/null
   }
   local was_booted=0
-  jq -e --arg id "$id" '.devices[][] | select(.udid == $id)' <<<"$booted_json" >/dev/null 2>&1 && was_booted=1
+  jq -e --arg id "$id" '.devices[][] | select(.udid == $id and .state == "Booted")' <<<"$devices" >/dev/null 2>&1 && was_booted=1
   if [ "$was_booted" = 0 ]; then
     xcrun simctl bootstatus "$id" -b >/dev/null
     rm -f "build/hinge.$id" "build/pose.$id"
