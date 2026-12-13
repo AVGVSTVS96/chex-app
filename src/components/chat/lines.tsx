@@ -178,7 +178,7 @@ const Mine = ({
         frame({ maxWidth: Infinity, alignment: "trailing" }),
       ]}
     >
-      {quote ? <Quoted quote={quote} /> : null}
+      {quote ? <Quoted quote={quote} side="trailing" /> : null}
       {sent && sent.media.length > 0 ? (
         <RNHostView matchContents>
           <Album media={sent.media} width={metrics.media.turn} side="end" dim={!sent.failed} />

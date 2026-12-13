@@ -356,7 +356,7 @@ export const metrics = {
       dot: 6,
       arc: 11,
       reach: { above: 9, below: 5 },
-      hook: { inset: 18, top: 7, width: 10, height: 13, stroke: 1.6, turn: 6.8 },
+      hook: { inset: 18, top: 7, width: 10, height: 13, stroke: 1.6, turn: 6.8, below: space[2] },
     },
     chip: { height: 32, side: space[3], gap: space[2] },
     orb: { top: space[3], size: 30, light: { x: 0.34, y: 0.27 }, reach: 29.5 },

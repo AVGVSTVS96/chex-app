@@ -14,7 +14,7 @@ import { View } from "react-native";
 import { Markdown } from "@/components/markdown";
 import { Media } from "@/components/tasks/said";
 import { AskCard } from "@/components/thread/ask-card";
-import { Quoted } from "@/components/thread/quote";
+import { Hooked, Quoted } from "@/components/thread/quote";
 import { ResourceCard } from "@/components/thread/resource-card";
 import type { Sent } from "@/hooks/use-thread";
 import { quoteOf, said } from "@/live/chat";
@@ -29,6 +29,7 @@ import { gutters, metrics, radius, space } from "@/ui/tokens";
 import { Swipe } from "../../../modules/rows";
 
 const { bubble, under, prose } = metrics.thread;
+const { hook } = metrics.chat.pointer;
 
 export const Stamp = ({ text }: { text: string }) => (
   <Text variant="caption" tone="tertiary" modifiers={[frame({ maxWidth: Infinity })]}>
@@ -36,11 +37,14 @@ export const Stamp = ({ text }: { text: string }) => (
   </Text>
 );
 
-export const Sender = ({ via }: Pick<ChatTurn, "via">) =>
+// WHY: a thread's prose has no bubble to hang the curve over, so there it starts at the text's edge.
+export const Sender = ({ via, flush = false }: Pick<ChatTurn, "via"> & { flush?: boolean }) =>
   via?.forwarded === false ? (
-    <Text variant="note" tone="secondary">
-      {`From ${via.name}`}
-    </Text>
+    <Hooked modifiers={flush ? [padding({ leading: -hook.inset, bottom: -hook.below })] : []}>
+      <Text numberOfLines={1} variant="note" tone="secondary">
+        {`From ${via.name}`}
+      </Text>
+    </Hooked>
   ) : null;
 
 const REPLY = { label: "Reply", symbol: "arrow.turn.up.left", tint: theme.accent };
@@ -100,12 +104,14 @@ export const Said = ({
   onDrawer: (() => void) | undefined;
 }) => {
   const one = said(turn);
-  const quoted = turn.replyTo ? <Quoted quote={turn.replyTo} /> : null;
+
+  const quoted = (side: "leading" | "trailing") =>
+    turn.replyTo ? <Quoted quote={turn.replyTo} side={side} /> : null;
 
   if (one.kind === "event") {
     return (
       <Yours>
-        {quoted}
+        {quoted("trailing")}
         <Text numberOfLines={3} variant="note" tone="secondary">
           {one.text ? `${one.label} · ${one.text}` : one.label}
         </Text>
@@ -116,7 +122,7 @@ export const Said = ({
   if (one.kind === "me") {
     return (
       <Yours>
-        {quoted}
+        {quoted("trailing")}
         <Bubble text={one.text} media={turn.media ?? []} />
         {turn.via ? (
           <Under hooked>
@@ -131,8 +137,8 @@ export const Said = ({
 
   return (
     <Chexs>
-      <Sender via={turn.via} />
-      {quoted}
+      <Sender via={turn.via} flush />
+      {quoted("leading")}
       <Media media={turn.media ?? []} size="turn" side="start" />
       {one.text ? <Prose>{one.text}</Prose> : null}
       {(turn.files ?? []).map((file) => (
@@ -144,7 +150,7 @@ export const Said = ({
 
 export const Sending = ({ sent, onRetry }: { sent: Sent; onRetry: () => void }) => (
   <Yours>
-    {sent.replyTo ? <Quoted quote={sent.replyTo} /> : null}
+    {sent.replyTo ? <Quoted quote={sent.replyTo} side="trailing" /> : null}
     <Bubble text={sent.text} media={sent.media} dim={!sent.failed} />
     <Under>
       <Text

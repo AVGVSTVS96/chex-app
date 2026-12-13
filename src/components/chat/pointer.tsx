@@ -15,8 +15,8 @@ import {
   scrollClipDisabled,
   shapes,
 } from "@expo/ui/swift-ui/modifiers";
-import { StyleSheet, View } from "react-native";
 
+import { Hooked } from "@/components/thread/quote";
 import { SIGN_WORDS, signOf } from "@/live/channels";
 import type { Sign } from "@/live/channels";
 import type { PointerTarget } from "@/live/general";
@@ -53,23 +53,15 @@ export const Pointer = ({
   lit: boolean;
   onOpen: (id: PointerTarget["id"]) => void;
 }) => (
-  <Row
-    alignment="start"
-    spacing={0}
+  <Hooked
     modifiers={[
-      frame({ height: pointer.height + pointer.above, alignment: "topLeading" }),
       padding({ top: pointer.reach.above, bottom: pointer.reach.below }),
       ...opens(channel, onOpen),
       padding({ top: -pointer.reach.above, bottom: -pointer.reach.below }),
     ]}
   >
-    <RNHostView matchContents>
-      <View style={styles.hooked}>
-        <View style={styles.hook} />
-      </View>
-    </RNHostView>
     <Named channel={channel} lit={lit} />
-  </Row>
+  </Hooked>
 );
 
 export const Chips = ({
@@ -146,18 +138,3 @@ export const Signed = ({ sign }: { sign: Flag }) =>
       ]}
     />
   );
-
-const styles = StyleSheet.create({
-  hooked: { width: pointer.inset, height: pointer.height + pointer.above },
-  hook: {
-    position: "absolute",
-    left: pointer.hook.inset,
-    top: pointer.hook.top,
-    width: pointer.hook.width,
-    height: pointer.hook.height,
-    borderLeftWidth: pointer.hook.stroke,
-    borderTopWidth: pointer.hook.stroke,
-    borderTopLeftRadius: pointer.hook.turn,
-    borderColor: theme.tertiary,
-  },
-});
