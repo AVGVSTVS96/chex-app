@@ -82,6 +82,18 @@ export const TaskDrawer = ({ room }: { room: Room }) => {
   );
 };
 
+const useDrawerDetail = (id: TaskItem["id"], open: boolean) => {
+  const channel = useChannelDetail(isWorkId(id) ? null : id, open);
+  const task = isWorkId(id) ? id : channel.detail?.channel.migratedTaskId;
+  const work = useWorkDetail(task ?? null, open);
+  const source = task ? work : channel;
+  const item = task ? work.detail?.task : channel.detail?.channel;
+  const brief = unstarted(work.detail?.task);
+  const live = task ? work.detail?.live : channel.detail?.channel.live;
+
+  return { ...source, item, brief, live };
+};
+
 const Sheet = ({
   id,
   open,
@@ -100,16 +112,8 @@ const Sheet = ({
   const dim = useSharedValue(0);
   const closed = useEffectEvent(onClosed);
   const scroll = useRef<ScrollViewInstance>(null);
-  const channel = useChannelDetail(isWorkId(id) ? null : id, open);
-  const work = useWorkDetail(isWorkId(id) ? id : null, open);
-  const { detail, offline, missing } = isWorkId(id) ? work : channel;
-  const item = work.detail?.task ?? channel.detail?.channel;
-
-  const brief = unstarted(work.detail?.task);
-
-  const now = useNow(
-    open && (work.detail?.live ?? channel.detail?.channel.live)?.state === "working",
-  );
+  const { detail, offline, missing, item, brief, live } = useDrawerDetail(id, open);
+  const now = useNow(open && live?.state === "working");
 
   useEffect(() => {
     const glide = still

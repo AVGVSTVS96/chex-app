@@ -315,7 +315,8 @@ const Resource = ({ file }: { file: FileResource }) => {
 
 const Activity = ({ detail, onOpen }: { detail: DrawerDetail; onOpen: () => void }) => {
   const [open, setOpen] = useState(false);
-  const { count, rows, earlier } = activityOf(detail, drawer.activity.shown);
+  const [expanded, setExpanded] = useState(false);
+  const { count, rows, earlier } = activityOf(detail, expanded ? Infinity : drawer.activity.shown);
 
   if (!rows.length) {
     return null;
@@ -329,6 +330,7 @@ const Activity = ({ detail, onOpen }: { detail: DrawerDetail; onOpen: () => void
         accessibilityLabel={`Activity, ${count}`}
         testID="drawer-activity"
         onPress={() => {
+          setExpanded(false);
           setOpen(!open);
         }}
         style={styles.activityRow}
@@ -343,7 +345,11 @@ const Activity = ({ detail, onOpen }: { detail: DrawerDetail; onOpen: () => void
         />
       </Pressable>
       {open ? (
-        <View testID="drawer-activity-steps" onLayout={onOpen} style={styles.block}>
+        <View
+          testID="drawer-activity-steps"
+          onLayout={expanded ? undefined : onOpen}
+          style={styles.block}
+        >
           {rows.map((row) => (
             <View key={row.id} style={styles.step}>
               <Text style={[styles.mono, styles.tool, row.failed && styles.failed]}>
@@ -361,7 +367,18 @@ const Activity = ({ detail, onOpen }: { detail: DrawerDetail; onOpen: () => void
             </View>
           ))}
           {earlier ? (
-            <Text style={styles.mono}>{`${earlier} earlier step${earlier === 1 ? "" : "s"}`}</Text>
+            <Pressable
+              accessibilityRole="button"
+              testID="drawer-earlier"
+              hitSlop={space[2]}
+              onPress={() => {
+                setExpanded(true);
+              }}
+            >
+              <Text
+                style={styles.mono}
+              >{`Show ${earlier} earlier step${earlier === 1 ? "" : "s"}`}</Text>
+            </Pressable>
           ) : null}
         </View>
       ) : null}

@@ -6,6 +6,7 @@ import { Composer } from "@/components/thread/composer";
 import type { Idle, Send } from "@/components/thread/composer";
 import { draftKey, useReply } from "@/hooks/use-draft";
 import { useField } from "@/hooks/use-field";
+import { workSign } from "@/live/task-list";
 import type { TaskItem } from "@/live/task-list";
 import type { ReplyTarget } from "@/live/tasks";
 import { gaps, mask, metrics } from "@/ui/tokens";
@@ -34,6 +35,8 @@ export const Conversation = ({
   const [replying, setReplying] = useReply(draft);
   const chat = variant === "chat";
   const placeholder = chat ? "Message chex" : "Add a reply";
+  const prompt = "archived" in channel && channel.archived ? "Reply to reopen" : placeholder;
+  const closed = "sessionId" in channel && workSign(channel) === "done";
 
   return (
     ConversationView && (
@@ -65,16 +68,14 @@ export const Conversation = ({
           <Composer
             input={field}
             draft={draft}
-            placeholder={
-              "archived" in channel && channel.archived ? "Reply to reopen" : placeholder
-            }
+            placeholder={closed ? "Reopen to reply" : prompt}
             idle={idle}
             foot={foot}
             quote={replying ?? undefined}
             onUnquote={() => {
               setReplying(null);
             }}
-            onSend={onSend}
+            onSend={closed ? undefined : onSend}
           />
         </Column>
       </ConversationView>

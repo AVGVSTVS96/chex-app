@@ -16,7 +16,9 @@ import {
   timeline,
 } from "../src/live/calls";
 import { ChannelDetail, ChannelList } from "../src/live/channels";
-import { quoteOf } from "../src/live/chat";
+import { quoteOf, said } from "../src/live/chat";
+import { activityOf } from "../src/live/drawer";
+import { pointersIn } from "../src/live/general";
 import { selectionOf } from "../src/live/sidebar";
 import { tasksOf } from "../src/live/task-list";
 import { taskFor, taskTarget } from "../src/live/task-selection";
@@ -215,7 +217,7 @@ test("a reply to a project milestone uses its reference, separate from the task 
   Chat.parse(fixture["/v2/tasks/tk_seeds/chat"]);
 });
 
-test("a fresh chat keeps its history and retired links lead to the archived conversation", () => {
+test("a fresh chat keeps its history and old channel links open the same task as Earlier", () => {
   const fixture = Answer.parse(
     JSON.parse(readFileSync(new URL("../scripts/duo-projects.json", import.meta.url), "utf-8")),
   );
@@ -223,8 +225,8 @@ test("a fresh chat keeps its history and retired links lead to the archived conv
   const { channels } = ChannelList.parse(fixture["/channels?include=archived"]);
   const { tasks } = WorkList.parse(fixture["/v2/tasks"]);
   const { turns } = Chat.parse(fixture["/channels/ch_general/chat"]);
-  const { general, archived } = selectionOf(channels, null);
-  const { history, now, suggestions } = tasksOf(tasks, channels);
+  const { general, named } = selectionOf(channels, null);
+  const { earlier, now, suggestions } = tasksOf(tasks, channels);
 
   assert.equal(taskFor(tasks, taskTarget("hs_winter"), undefined, channels), general);
   assert.equal(quoteOf(nth(turns, 0))?.id, "history:in_seedlings");
@@ -234,8 +236,51 @@ test("a fresh chat keeps its history and retired links lead to the archived conv
     text: "The beds were ready in November.",
   });
   assert.equal(nth(turns, 3).task?.id, nth(now, 0).item.id);
-  assert.equal(nth(history, 0), nth(archived, 0));
+  assert.deepEqual(
+    named.map((one) => one.name),
+    ["Garden"],
+  );
   assert.equal(nth(suggestions, 0).item.id, "tk_frost");
-  assert.equal(nth(tasks, 1).channelId, nth(archived, 0).id);
-  assert.equal(nth(tasks, 1).sessionId, null);
+  const sheet = WorkDetail.parse(fixture["/v2/tasks/tk_winter"]);
+  const { task } = sheet;
+  const past = Chat.parse(fixture["/v2/tasks/tk_winter/chat"]);
+  const original = nth(channels, 2);
+  const pointer = nth(pointersIn(nth(turns, 2).text, channels).linked, 0);
+
+  assert.equal(pointer.id, task.id);
+  assert.equal(nth(earlier, 0).item.id, task.id);
+  assert.equal(taskFor(tasks, taskTarget(original.id), undefined, channels)?.id, task.id);
+  assert.equal(taskFor(tasks, taskTarget(original.session), undefined, channels)?.id, task.id);
+  assert.equal(past.session, task.sessionId);
+  assert.equal(nth(past.turns, 0).text, "All beds covered.");
+  assert.equal(activityOf(sheet, 6).earlier, 1);
+  assert.equal(activityOf(sheet, Infinity).rows.at(-1)?.text, "Read the frost forecast");
+  assert.equal(past.sends, false);
+});
+
+test("the handoff example routes General’s request into the destination with its original author", () => {
+  const fixture = Answer.parse(
+    JSON.parse(readFileSync(new URL("../scripts/duo-handoffs.json", import.meta.url), "utf-8")),
+  );
+
+  const general = Chat.parse(fixture["/channels/ch_general/chat"]);
+  const destination = Chat.parse(fixture["/channels/ch_crash/chat"]);
+  const request = nth(general.turns, 0);
+  const link = nth(general.turns, 1);
+  const forwarded = nth(destination.turns, 0);
+  const handoff = nth(destination.turns, 2);
+
+  assert.equal(
+    general.turns.some((turn) => turn.via),
+    false,
+  );
+  assert.match(link.text, /chex:\/\/channel\/ch_crash/u);
+  assert.equal(link.replyTo, undefined);
+  assert.equal(forwarded.text, request.text);
+  assert.equal(forwarded.from, request.from);
+  assert.equal(said(forwarded).kind, "routed");
+  assert.equal(forwarded.via?.forwarded, true);
+  assert.equal(handoff.from, "chex");
+  assert.equal(handoff.via?.forwarded, false);
+  assert.equal(handoff.via?.id, "ch_general");
 });

@@ -57,7 +57,6 @@ test("archived topics open their own thread even if the last selected project wa
   const channels = [general, archived, legacy];
   const listed = selectionOf(channels, project.id);
 
-  assert.deepEqual(listed.archived, [archived]);
   assert.deepEqual(listed.named, []);
 
   const opened = step(

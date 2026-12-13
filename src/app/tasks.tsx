@@ -3,7 +3,7 @@ import type { NavigationProp } from "expo-router/react-navigation";
 import { useEffect, useState } from "react";
 
 import { TaskList } from "@/components/tasks/task-list";
-import { openDrawer } from "@/hooks/use-drawer";
+import { closeDrawer, openDrawer } from "@/hooks/use-drawer";
 import { useTaskList, useTasks } from "@/hooks/use-tasks";
 import type { TaskTarget } from "@/live/task-selection";
 import { taskFor, taskTarget } from "@/live/task-selection";
@@ -20,6 +20,7 @@ const Tasks = () => {
 
   useEffect(() => {
     if (open && (requested !== undefined || caller !== undefined)) {
+      closeDrawer();
       setTarget(taskTarget(requested, caller));
     }
   }, [open, requested, caller]);

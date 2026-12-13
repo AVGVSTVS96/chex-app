@@ -1,6 +1,6 @@
 import * as z from "zod/mini";
 
-import { AgentTrail, OpenAsk, ReplyFile, SessionId, TaskStep, taskTime } from "./tasks";
+import { AgentTrail, OpenAsk, ReplyFile, SessionId, TaskStep, WorkId, taskTime } from "./tasks";
 
 export const ChannelId = z
   .string()
@@ -29,6 +29,7 @@ export const Channel = z.object({
   name: z.string(),
   kind: z.catch(z.enum(["general", "channel"]), "channel"),
   session: SessionId,
+  migratedTaskId: z.optional(WorkId),
   previousSessions: z.optional(z.array(SessionId)),
   status: z.optional(z.nullable(z.string())),
   workspace: z.optional(z.nullable(z.string())),
@@ -85,7 +86,9 @@ export const hasTasks = (channels: Channel[]) => channels.some(separate);
 export const isTaskTopic = (channel: Channel) => channel.kind === "channel" && !separate(channel);
 
 export const sidebarChannelsOf = (channels: Channel[]) =>
-  channels.filter((channel) => !channel.archived && !isTaskTopic(channel));
+  channels.filter(
+    (channel) => !channel.archived && !channel.migratedTaskId && !isTaskTopic(channel),
+  );
 
 export type Sign = "needs" | "failed" | "working" | "idle" | "done";
 

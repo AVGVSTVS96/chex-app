@@ -184,10 +184,10 @@ npx() {
 
     def test_check_plan_selects_all_changed_areas(self):
         for filename in ("duo-taps", "duo-retry-taps", "duo-adaptive-taps", "duo-sidebar-taps",
-                         "duo-reply-taps", "duo-calls-taps"):
+                         "duo-reply-taps", "duo-calls-taps", "duo-projects-taps"):
             (self.repo / "scripts" / filename).write_text("shoot example\n")
         self.commit()
-        for filename in ("app/_layout.tsx", "live/outbox.ts", "hooks/use-sidebar.ts"):
+        for filename in ("app/_layout.tsx", "live/outbox.ts", "hooks/use-sidebar.ts", "live/work.ts"):
             path = self.repo / "src" / filename
             path.parent.mkdir(exist_ok=True)
             path.touch()
@@ -196,7 +196,7 @@ npx() {
             return subprocess.check_output(["scripts/duo", "check", "--plan", *flags],
                                            cwd=self.repo, env=self.env, text=True)
         selection = plan("--base", "HEAD^")
-        for suite in ("duo-taps", "duo-retry-taps", "duo-sidebar-taps"):
+        for suite in ("duo-taps", "duo-retry-taps", "duo-sidebar-taps", "duo-projects-taps"):
             self.assertIn(suite, selection)
         self.assertNotIn("duo-calls-taps", selection)
         self.assertIn("duo-calls-taps", plan("--all"))

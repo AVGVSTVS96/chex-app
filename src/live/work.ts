@@ -40,6 +40,7 @@ export const Work = z.object({
   channelId: z.nullable(ChannelId),
   workspace: z.nullable(z.string()),
   sessionId: z.nullable(SessionId),
+  previousSessions: z.optional(z.array(SessionId)),
   status: z.enum(["suggested", "open", "needs_input", "ready", "completed", "dismissed"]),
   runState: z.enum(["none", "working", "idle", "cut", "failed"]),
   line: z.nullable(z.string()),

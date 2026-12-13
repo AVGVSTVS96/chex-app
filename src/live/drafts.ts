@@ -5,7 +5,7 @@ import type { ReplyTarget } from "./tasks";
 
 export const draftKey = (item: TaskItem) => {
   if ("sessionId" in item) {
-    return { scope: conversationKey(item), previous: null };
+    return { scope: conversationKey(item), previous: previousKey(item) };
   }
 
   return {

@@ -2,9 +2,18 @@
 launch chexapp:///chat
 tap chat-menu
 settle
+absent sidebar-channel-ch_winter
 tap sidebar-channel-ch_garden
 settle
 frame chat-channel
+tap chat-channel
+settle
+frame drawer-head
+tap drawer-activity
+settle
+frame Read the planting list
+tap drawer-close
+settle
 tap pointer-tk_seeds
 settle
 frame thread-header
@@ -56,11 +65,34 @@ shoot suggested
 tap drawer-close
 settle
 absent task-drawer
-tap conversation-ch_winter
+tap Prepare winter beds, Dismissed
+settle
+selected tasks-tab
+frame All beds covered
+tap thread-header
+settle
+tap drawer-activity
+settle
+tap drawer-earlier
+settle
+frame Read the frost forecast
+shoot earlier-task
+open chexapp:///chat?channel=ch_general
+settle
+absent task-drawer
+tap pointer-tk_winter
 settle
 selected chat-tab
 frame All beds covered
-shoot archived
+tap thread-header
+settle
+tap drawer-activity
+settle
+tap drawer-earlier
+settle
+frame Read the frost forecast
+tap drawer-close
+settle
 tap back
 settle
 frame The beds were ready

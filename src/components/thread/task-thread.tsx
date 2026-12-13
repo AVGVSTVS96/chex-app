@@ -10,9 +10,7 @@ import { Thread } from "@/components/thread/thread";
 import { ThreadHeader } from "@/components/thread/thread-header";
 import { useWorkDetail } from "@/hooks/use-channels";
 import { openDrawer } from "@/hooks/use-drawer";
-import { openChannel } from "@/hooks/use-sidebar";
 import { useThread } from "@/hooks/use-thread";
-import { earlierConversation } from "@/live/task-list";
 import type { TaskItem } from "@/live/task-list";
 import { WorkId } from "@/live/work";
 import { GlassButton } from "@/ui/glass-button";
@@ -36,10 +34,13 @@ export const ThreadDetail = ({
   foot: number;
 }) => {
   const { id, listed, loaded, offline } = selection;
-  const work = WorkId.safeParse(id).data;
+  const migrated = listed && "kind" in listed ? listed.migratedTaskId : undefined;
+  const work = migrated ?? WorkId.safeParse(listed?.id ?? id).data;
 
   // WHY: a link can arrive before the list has caught up with Start task.
-  const started = listed !== undefined && !("sessionId" in listed && listed.sessionId === null);
+  const started =
+    !migrated && listed !== undefined && !("sessionId" in listed && listed.sessionId === null);
+
   const direct = useWorkDetail(work ?? null, open && !started);
   const item = started ? listed : direct.detail?.task;
   const brief = item && "sessionId" in item && item.sessionId === null ? item : undefined;
@@ -47,13 +48,7 @@ export const ThreadDetail = ({
   useLayoutEffect(() => {
     if (open && brief) {
       selection.back.onPress();
-      const channel = earlierConversation(brief);
-
-      if (channel) {
-        openChannel(channel);
-      } else {
-        openDrawer(brief.id);
-      }
+      openDrawer(brief.id);
     }
   }, [open, brief, selection.back]);
 

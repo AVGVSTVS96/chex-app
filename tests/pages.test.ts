@@ -2,6 +2,8 @@ import assert from "node:assert/strict";
 import test from "node:test";
 
 import { Channel } from "../src/live/channels";
+import { draftKey } from "../src/live/drafts";
+import { conversationKey } from "../src/live/read";
 import { taskFor, taskTarget } from "../src/live/task-selection";
 import { TaskRow } from "../src/live/tasks";
 import { Work } from "../src/live/work";
@@ -82,4 +84,15 @@ test("Calls can still open an old session or agent after the server separates ch
   assert.equal(taskFor([], taskTarget(old.session), undefined, [fresh]), fresh);
   assert.equal(taskFor([], taskTarget(undefined, "a_seed"), [session], [fresh]), fresh);
   assert.equal(taskFor([], taskTarget("hs_unrelated"), undefined, [fresh]), undefined);
+
+  const restored = Work.parse({ ...task, previousSessions: [old.session] });
+  assert.equal(taskFor([restored], taskTarget(old.session), undefined, [fresh]), restored);
+  assert.equal(taskFor([restored], taskTarget(undefined, "a_seed"), [session], [fresh]), restored);
+  assert.equal(taskFor([restored], taskTarget(fresh.id), undefined, [fresh]), fresh);
+});
+
+test("a restarted task inherits its last draft only under the same task ID", () => {
+  const restarted = Work.parse({ ...task, previousSessions: [old.session, "hs_first"] });
+  assert.equal(draftKey(restarted).previous, conversationKey(task, old.session));
+  assert.notEqual(draftKey(restarted).previous, conversationKey(old));
 });

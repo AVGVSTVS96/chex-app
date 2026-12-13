@@ -3,7 +3,7 @@ import test from "node:test";
 
 import { Channel } from "../src/live/channels";
 import { activityOf, leadOf, progressOf, resourceOf, updatesOf } from "../src/live/drawer";
-import { earlierConversation, taskTitle, tasksOf, workLineOf } from "../src/live/task-list";
+import { taskTitle, tasksOf, workLineOf } from "../src/live/task-list";
 import { Work, WorkDetail } from "../src/live/work";
 import { nth } from "./nth";
 
@@ -94,34 +94,25 @@ test("task ownership follows channel IDs across renames and archives, independen
   });
 });
 
-test("only retired conversation links open their original channel, outside the task queue", () => {
-  const link = Work.parse({
-    ...work,
-    status: "dismissed",
+test("dismissed work stays in Earlier, while dismissed suggestions disappear", () => {
+  const dismissed = Work.parse({ ...work, status: "dismissed", runState: "idle" });
+
+  const suggestion = Work.parse({
+    ...dismissed,
+    id: "tk_other",
     sessionId: null,
     runState: "none",
-    preview: {
-      id: "1",
-      source: "link",
-      kind: "conversation",
-      url: "chex://channel/ch_travel",
-      title: "Travel",
-      subtitle: null,
-      at,
-    },
   });
 
-  assert.equal(earlierConversation(link), project.id);
-  assert.equal(earlierConversation({ ...link, channelId: null }), null);
-  assert.equal(earlierConversation({ ...link, sessionId: work.sessionId }), null);
-  assert.equal(earlierConversation({ ...link, status: "suggested" }), null);
-  assert.equal(earlierConversation({ ...link, preview: null }), null);
-  assert.deepEqual(tasksOf([link, { ...link, preview: null }], [project]), {
-    now: [],
-    earlier: [],
-    suggestions: [],
-    history: [project],
-  });
+  const { now, suggestions, earlier } = tasksOf([dismissed, suggestion], [project]);
+
+  assert.deepEqual(now, []);
+  assert.deepEqual(suggestions, []);
+  assert.deepEqual(
+    earlier.map(({ item }) => item),
+    [dismissed],
+  );
+  assert.equal(nth(earlier, 0).word, "Dismissed");
 });
 
 test("a suggestion can have evidence without steps or a session", () => {

@@ -25,7 +25,6 @@ import { Empty, Failure, Loading, UNREACHED } from "@/components/tasks/parts";
 import { Meta } from "@/components/tasks/rows";
 import { failure } from "@/hooks/use-failures";
 import { useField } from "@/hooks/use-field";
-import { openChannel } from "@/hooks/use-sidebar";
 import type { Channel, Sign as SignState } from "@/live/channels";
 import { newKey } from "@/live/chat";
 import { tasksOf } from "@/live/task-list";
@@ -105,7 +104,7 @@ const Rows = ({
   onOpen: (item: TaskItem) => void;
 }) => {
   const cover = useOnCover();
-  const { now, suggestions, earlier, history } = tasksOf(items, channels);
+  const { now, suggestions, earlier } = tasksOf(items, channels);
 
   const rows = (lines: TaskLine[]) =>
     lines.map((line) => (
@@ -149,37 +148,7 @@ const Rows = ({
           {earlier.length ? (
             <CollapsibleSection label="Earlier">{rows(earlier)}</CollapsibleSection>
           ) : null}
-          {history.length ? (
-            <CollapsibleSection label="Earlier conversations">
-              {history.map(({ id, name }) => (
-                <Row
-                  key={id}
-                  alignment="center"
-                  spacing={look.row.gap}
-                  testID={`conversation-${id}`}
-                  onPress={() => {
-                    openChannel(id);
-                  }}
-                  modifiers={[
-                    padding({ leading: look.row.side, trailing: look.row.side }),
-                    frame({ maxWidth: Infinity, minHeight: touch.inner, alignment: "leading" }),
-                    contentShape(shapes.rectangle()),
-                  ]}
-                >
-                  <Icon name="bubble" size={metrics.symbol.regular} color={theme.secondary} />
-                  <Text
-                    variant="headline"
-                    numberOfLines={1}
-                    modifiers={[frame({ maxWidth: Infinity, alignment: "leading" })]}
-                  >
-                    {name}
-                  </Text>
-                  <Icon name="chevron.right" size={metrics.symbol.small} color={theme.tertiary} />
-                </Row>
-              ))}
-            </CollapsibleSection>
-          ) : null}
-          {now.length || earlier.length || suggestions.length || history.length ? null : (
+          {now.length || earlier.length || suggestions.length ? null : (
             <Empty text="No tasks yet" />
           )}
         </Column>

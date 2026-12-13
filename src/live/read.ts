@@ -9,7 +9,7 @@ export const conversationKey = (item: TaskItem, session = sessionOf(item)) =>
   JSON.stringify([item.id, session]);
 
 export const previousKey = (item: TaskItem) => {
-  const before = "session" in item ? item.previousSessions?.[0] : undefined;
+  const before = item.previousSessions?.[0];
 
   return before && before !== sessionOf(item) ? conversationKey(item, before) : null;
 };

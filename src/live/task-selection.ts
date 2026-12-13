@@ -1,4 +1,5 @@
 import type { Channel } from "./channels";
+import { sessionOf } from "./read";
 import type { TaskItem } from "./task-list";
 import type { TaskRow } from "./tasks";
 
@@ -24,14 +25,16 @@ export const taskFor = (
       ? legacy?.find((row) => row.agents.some((one) => one.id === target.id))?.id
       : target?.id;
 
-  return id === undefined
-    ? undefined
-    : (items?.find(
-        (item) => item.id === id || ("sessionId" in item ? item.sessionId : item.session) === id,
-      ) ??
-        channels?.find(
-          (channel) =>
-            channel.session === id ||
-            channel.previousSessions?.some((session) => session === id) === true,
-        ));
+  if (id === undefined) {
+    return;
+  }
+
+  const matches = (item: TaskItem) =>
+    item.id === id ||
+    sessionOf(item) === id ||
+    item.previousSessions?.some((one) => one === id) === true;
+
+  const channel = channels?.find(matches);
+
+  return items?.find((item) => matches(item) || item.id === channel?.migratedTaskId) ?? channel;
 };

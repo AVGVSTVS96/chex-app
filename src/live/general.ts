@@ -24,7 +24,9 @@ export const pointersIn = (text: string, channels: Channel[], task?: ChatTurn["t
     if (work === undefined) {
       const channel = channels.find((one) => one.id === id && one.kind === "channel");
 
-      if (channel) {
+      if (channel?.migratedTaskId) {
+        links.set(channel.migratedTaskId, { id: channel.migratedTaskId, name: channel.name });
+      } else if (channel) {
         links.set(channel.id, channel);
       }
     } else {

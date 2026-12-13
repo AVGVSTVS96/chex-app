@@ -5,6 +5,7 @@ import { useEffect } from "react";
 import { useCall, useMicHeld } from "@/call/use-call";
 import { General } from "@/components/chat/general";
 import { Empty, Loading, UNREACHED } from "@/components/tasks/parts";
+import { closeDrawer } from "@/hooks/use-drawer";
 import { useChat } from "@/hooks/use-general";
 import {
   openSidebar,
@@ -36,6 +37,7 @@ const Chat = () => {
 
   useEffect(() => {
     if (open && requested !== undefined && channels) {
+      closeDrawer();
       const id = ChannelId.safeParse(requested).data;
       const target = sidebarChannelsOf(channels).find((one) => one.id === id);
 
@@ -51,6 +53,7 @@ const Chat = () => {
 
   useEffect(() => {
     if (open && linkedId !== undefined) {
+      closeDrawer();
       showThread(threadId(linkedId));
       navigation.setParams({ thread: undefined });
     }

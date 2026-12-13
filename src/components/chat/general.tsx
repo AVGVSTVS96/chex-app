@@ -1,22 +1,19 @@
 import { Row } from "@expo/ui";
 import { ZStack } from "@expo/ui/swift-ui";
-import {
-  accessibilityAddTraits,
-  accessibilityIdentifier,
-  frame,
-  padding,
-} from "@expo/ui/swift-ui/modifiers";
+import { accessibilityAddTraits, frame, padding } from "@expo/ui/swift-ui/modifiers";
 import { use } from "react";
 
 import { Lines } from "@/components/chat/lines";
 import { Orb } from "@/components/chat/orb";
 import type { Idle, Send } from "@/components/thread/composer";
 import { Conversation } from "@/components/thread/conversation";
+import { openDrawer } from "@/hooks/use-drawer";
 import { Showing } from "@/hooks/use-field";
 import { openSidebar } from "@/hooks/use-sidebar";
 import type { Channel } from "@/live/channels";
 import type { Line, Posted, PointerTarget } from "@/live/general";
 import { GlassButton, glass } from "@/ui/glass-button";
+import { Pressed } from "@/ui/pressed";
 import { Text } from "@/ui/text";
 import { metrics } from "@/ui/tokens";
 
@@ -65,24 +62,31 @@ export const General = ({
     {channel.kind === "general" ? (
       <Orb />
     ) : (
-      <Text
-        variant="detail"
-        weight="semibold"
-        numberOfLines={1}
-        modifiers={[
-          accessibilityAddTraits(["isHeader"]),
-          accessibilityIdentifier("chat-channel"),
-          padding({ horizontal: chat.gutter }),
-          frame({ height: metrics.tool }),
-          glass("capsule", { disabled: true }),
-          padding({
-            top: chat.orb.top,
-            horizontal: chat.gutter + metrics.tool + metrics.head.gap,
-          }),
-        ]}
+      <Pressed
+        label={channel.name}
+        testID="chat-channel"
+        onPress={() => {
+          openDrawer(channel.id);
+        }}
       >
-        {channel.name}
-      </Text>
+        <Text
+          variant="detail"
+          weight="semibold"
+          numberOfLines={1}
+          modifiers={[
+            accessibilityAddTraits(["isHeader"]),
+            padding({ horizontal: chat.gutter }),
+            frame({ height: metrics.tool }),
+            glass("capsule"),
+            padding({
+              top: chat.orb.top,
+              horizontal: chat.gutter + metrics.tool + metrics.head.gap,
+            }),
+          ]}
+        >
+          {channel.name}
+        </Text>
+      </Pressed>
     )}
     {use(Showing) && (
       <Row

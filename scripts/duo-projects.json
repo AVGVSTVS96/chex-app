@@ -31,7 +31,8 @@
         "workspace": null,
         "archived": true,
         "updatedAt": "2026-12-11T12:00:00Z",
-        "bindings": []
+        "bindings": [],
+        "migratedTaskId": "tk_winter"
       }
     ]
   },
@@ -59,7 +60,7 @@
         "id": "1",
         "from": "chex",
         "at": "2026-12-11T12:00:00Z",
-        "text": "The plan is ready."
+        "text": "The plan is ready. I used the dates from [Winter beds](chex://channel/ch_winter)."
       },
       {
         "id": "task:seeds",
@@ -116,28 +117,21 @@
       {
         "id": "tk_winter",
         "subject": "Prepare winter beds",
-        "sessionId": null,
-        "channelId": "ch_winter",
+        "sessionId": "hs_winter_task",
+        "channelId": null,
         "workspace": null,
-        "description": "The beds were covered before the first frost.",
+        "description": null,
         "status": "dismissed",
-        "runState": "none",
-        "line": "Covered before the first frost.",
+        "runState": "idle",
+        "line": "All beds covered.",
         "doing": null,
         "steps": [],
-        "preview": {
-          "id": "1",
-          "source": "link",
-          "title": "Original conversation",
-          "url": "chex://channel/ch_winter",
-          "subtitle": null,
-          "kind": "conversation",
-          "at": "2026-12-11T12:00:00Z"
-        },
-        "createdAt": "2026-12-11T12:00:00Z",
-        "updatedAt": "2026-12-11T12:00:00Z",
+        "preview": null,
+        "createdAt": "2026-11-21T09:58:00Z",
+        "updatedAt": "2026-11-21T10:00:00Z",
         "completedAt": null,
-        "dismissedAt": "2026-12-11T12:00:00Z"
+        "dismissedAt": "2026-11-21T10:00:00Z",
+        "previousSessions": ["hs_closed"]
       },
       {
         "id": "tk_frost",
@@ -208,21 +202,6 @@
       }
     ]
   },
-  "/channels/ch_winter/chat": {
-    "version": 1,
-    "session": "hs_closed",
-    "sends": true,
-    "total": 1,
-    "waiting": [],
-    "turns": [
-      {
-        "id": "w1",
-        "from": "chex",
-        "text": "All beds covered.",
-        "at": "2026-11-21T10:00:00Z"
-      }
-    ]
-  },
   "/v2/tasks/tk_frost": {
     "version": 1,
     "task": {
@@ -275,5 +254,122 @@
     "workers": [],
     "asks": [],
     "activity": []
+  },
+  "/channels/ch_garden": {
+    "version": 1,
+    "channel": {
+      "id": "ch_garden",
+      "session": "hs_garden",
+      "kind": "channel",
+      "name": "Garden",
+      "workspace": "garden",
+      "archived": false,
+      "updatedAt": "2026-12-11T12:00:00Z",
+      "bindings": []
+    },
+    "steps": [
+      {
+        "at": "2026-12-11T12:00:00Z",
+        "kind": "read",
+        "text": "Read the planting list",
+        "state": "done",
+        "id": "read:1"
+      }
+    ],
+    "workers": [],
+    "files": []
+  },
+  "/v2/tasks/tk_winter/chat": {
+    "version": 1,
+    "session": "hs_winter_task",
+    "sends": false,
+    "total": 1,
+    "waiting": [],
+    "turns": [
+      {
+        "id": "history:hs_closed:1",
+        "from": "chex",
+        "text": "All beds covered.",
+        "at": "2026-11-21T10:00:00Z",
+        "readOnly": true
+      }
+    ]
+  },
+  "/v2/tasks/tk_winter": {
+    "version": 1,
+    "task": {
+      "id": "tk_winter",
+      "subject": "Prepare winter beds",
+      "sessionId": "hs_winter_task",
+      "channelId": null,
+      "workspace": null,
+      "description": null,
+      "status": "dismissed",
+      "runState": "idle",
+      "line": "All beds covered.",
+      "doing": null,
+      "steps": [],
+      "preview": null,
+      "createdAt": "2026-11-21T09:58:00Z",
+      "updatedAt": "2026-11-21T10:00:00Z",
+      "completedAt": null,
+      "dismissedAt": "2026-11-21T10:00:00Z",
+      "previousSessions": ["hs_closed"]
+    },
+    "updates": [],
+    "resources": [],
+    "asks": [],
+    "workers": [],
+    "activity": [
+      {
+        "id": "hs_closed:7",
+        "at": "2026-11-21T09:59:07Z",
+        "kind": "read",
+        "text": "Check overnight lows",
+        "state": "done"
+      },
+      {
+        "id": "hs_closed:6",
+        "at": "2026-11-21T09:59:06Z",
+        "kind": "read",
+        "text": "Check the frost warning",
+        "state": "done"
+      },
+      {
+        "id": "hs_closed:5",
+        "at": "2026-11-21T09:59:05Z",
+        "kind": "read",
+        "text": "Check the planting dates",
+        "state": "done"
+      },
+      {
+        "id": "hs_closed:4",
+        "at": "2026-11-21T09:59:04Z",
+        "kind": "read",
+        "text": "Read greenhouse temperatures",
+        "state": "done"
+      },
+      {
+        "id": "hs_closed:3",
+        "at": "2026-11-21T09:59:03Z",
+        "kind": "read",
+        "text": "Check row cover measurements",
+        "state": "done"
+      },
+      {
+        "id": "hs_closed:2",
+        "at": "2026-11-21T09:59:02Z",
+        "kind": "read",
+        "text": "Check photos of the beds",
+        "state": "done"
+      },
+      {
+        "id": "hs_closed:1",
+        "at": "2026-11-21T09:59:00Z",
+        "kind": "read",
+        "text": "Read the frost forecast",
+        "state": "done"
+      }
+    ]
   }
 }

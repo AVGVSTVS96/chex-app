@@ -117,35 +117,17 @@ const rank = ({ sign, item }: TaskLine) => {
 
 const newest = (a: TaskLine, b: TaskLine) => Date.parse(b.at) - Date.parse(a.at);
 
-// WHY: the old Tasks tab listed conversations. Keep their links out of the work queue.
-export const earlierConversation = (item: TaskItem) =>
-  "sessionId" in item &&
-  item.sessionId === null &&
-  item.status === "dismissed" &&
-  item.preview?.kind === "conversation" &&
-  item.preview.url === `chex://channel/${item.channelId}`
-    ? item.channelId
-    : null;
-
 export const tasksOf = (items: TaskItem[], channels: Channel[] = []) => {
   const now: TaskLine[] = [];
   const suggestions: TaskLine[] = [];
   const earlier: TaskLine[] = [];
-  const history: Channel[] = [];
 
   for (const item of items) {
     if ("kind" in item && !isTaskTopic(item)) {
       continue;
     }
 
-    if ("subject" in item && item.status === "dismissed") {
-      const id = earlierConversation(item);
-      const channel = channels.find((one) => one.id === id);
-
-      if (channel) {
-        history.push(channel);
-      }
-
+    if ("subject" in item && item.status === "dismissed" && item.sessionId === null) {
       continue;
     }
 
@@ -162,5 +144,5 @@ export const tasksOf = (items: TaskItem[], channels: Channel[] = []) => {
 
   now.sort((a, b) => (rank(a) ?? 0) - (rank(b) ?? 0) || newest(a, b));
 
-  return { now, suggestions: suggestions.sort(newest), earlier: earlier.sort(newest), history };
+  return { now, suggestions: suggestions.sort(newest), earlier: earlier.sort(newest) };
 };

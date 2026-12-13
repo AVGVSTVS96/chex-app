@@ -1,8 +1,7 @@
-import { router } from "expo-router";
 import { useEffect, useSyncExternalStore } from "react";
 
 import type { ChannelId } from "@/live/channels";
-import { step, threadRoute } from "@/live/sidebar";
+import { step } from "@/live/sidebar";
 import type { Action, Sidebar, ThreadId } from "@/live/sidebar";
 
 let sidebar: Sidebar = { mode: "disabled", selected: null, thread: null };
@@ -44,10 +43,6 @@ export const selectChannel = (id: ChannelId | null) => {
 
 export const selectArchived = (id: ChannelId) => {
   send({ to: "archive", id });
-};
-
-export const openChannel = (id: ChannelId) => {
-  router.navigate(threadRoute(id));
 };
 
 const listen = (heard: () => void) => {

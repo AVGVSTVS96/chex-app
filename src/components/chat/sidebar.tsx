@@ -17,13 +17,12 @@ import { StyleSheet, View } from "react-native";
 import { OrbBall } from "@/components/chat/orb";
 import { flagOf, Signed } from "@/components/chat/pointer";
 import { useChannels } from "@/hooks/use-channels";
-import { selectArchived, selectChannel, useSidebar } from "@/hooks/use-sidebar";
+import { selectChannel, useSidebar } from "@/hooks/use-sidebar";
 import type { Channel } from "@/live/channels";
 import { selectionOf } from "@/live/sidebar";
 import { motion } from "@/motion";
 import type { SidebarPlace } from "@/screens/sidebar-place";
 import { hairline, theme } from "@/theme";
-import { CollapsibleSection } from "@/ui/collapsible-section";
 import { Host } from "@/ui/host";
 import { Text } from "@/ui/text";
 import { metrics, radius } from "@/ui/tokens";
@@ -39,8 +38,8 @@ const pick = (channel: Channel | undefined) => () => {
 
 export const ChannelSidebar = ({ place, open }: { place: SidebarPlace; open: boolean }) => {
   const { channels } = useChannels(open);
-  const { selected, thread } = useSidebar();
-  const { general, named, archived, channel: active } = selectionOf(channels ?? [], selected);
+  const { selected } = useSidebar();
+  const { general, named, channel: active } = selectionOf(channels ?? [], selected);
 
   return (
     <View
@@ -94,23 +93,6 @@ export const ChannelSidebar = ({ place, open }: { place: SidebarPlace; open: boo
                   onPress={pick(channel)}
                 />
               ))}
-              {archived.length ? (
-                <CollapsibleSection label="Archived" collapsed>
-                  {archived.map((channel) => (
-                    <ChannelRow
-                      key={channel.id}
-                      id={channel.id}
-                      selected={thread === channel.id}
-                      onPress={() => {
-                        selectArchived(channel.id);
-                      }}
-                    >
-                      <Icon name="archivebox" size={row.icon} color={theme.secondary} />
-                      <Words name={channel.name} about={channel.workspace ?? undefined} />
-                    </ChannelRow>
-                  ))}
-                </CollapsibleSection>
-              ) : null}
             </Column>
           </ScrollView>
         </Column>

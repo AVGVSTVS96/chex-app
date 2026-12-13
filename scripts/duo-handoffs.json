@@ -2,54 +2,29 @@
   "/channels/ch_general/chat": {
     "version": 1,
     "sends": true,
-    "total": 5,
+    "total": 3,
     "turns": [
       {
-        "id": "history:hs_old:1",
-        "readOnly": true,
-        "from": "chex",
-        "text": "The crash is in the Labs flag loader. Want me to patch it?",
-        "at": "2026-12-08T08:30:00.000Z"
-      },
-      {
-        "id": "history:in_1",
-        "readOnly": true,
+        "id": "in_crash_request",
         "from": "me",
-        "text": "Yes, and ship it tonight.",
-        "at": "2026-12-08T08:31:00.000Z",
-        "replyTo": {
-          "from": "chex",
-          "text": "The crash is in the Labs flag loader. Want me to patch it?"
-        }
+        "text": "2.2.4 crashes on launch with Labs on. Can you find why?",
+        "at": "2026-12-08T08:01:59.000Z"
       },
       {
-        "id": "3",
+        "id": "hs_general:3",
         "from": "chex",
-        "text": "Patching now. [Crash on launch](chex://channel/ch_crash) has the details.",
-        "at": "2026-12-08T08:32:00.000Z",
-        "replyTo": { "id": "history:in_1", "from": "me", "text": "Yes, and ship it tonight." }
+        "text": "I sent your report to [Crash on launch](chex://channel/ch_crash).",
+        "at": "2026-12-08T08:02:01.000Z"
       },
       {
-        "id": "in_2",
-        "from": "chex",
-        "text": "Bassim's request, Dec 8 8:33am, in his words: \"check the new build tonight\".",
-        "at": "2026-12-08T08:33:00.000Z",
-        "via": {
-          "kind": "channel",
-          "id": "ch_crash",
-          "name": "Crash on launch",
-          "forwarded": true
-        }
-      },
-      {
-        "id": "in_3",
+        "id": "in_version",
         "from": "me",
-        "text": "The itinerary changed. Can you check it again?",
-        "at": "2026-12-08T08:34:00.000Z",
-        "via": { "kind": "channel", "id": "ch_trip", "name": "Weekend trip", "forwarded": true }
+        "text": "It only happens after updating from 2.2.3.",
+        "at": "2026-12-08T08:04:45.000Z"
       }
     ],
-    "waiting": []
+    "waiting": [],
+    "session": "hs_general"
   },
   "/channels/ch_crash/chat": {
     "version": 1,
@@ -61,10 +36,15 @@
         "from": "me",
         "text": "2.2.4 crashes on launch with Labs on. Can you find why?",
         "at": "2026-12-08T08:02:00.000Z",
-        "via": { "kind": "channel", "id": "ch_general", "name": "General", "forwarded": true }
+        "via": {
+          "kind": "channel",
+          "id": "ch_general",
+          "name": "General",
+          "forwarded": true
+        }
       },
       {
-        "id": "2",
+        "id": "hs_crash:2",
         "from": "chex",
         "text": "On it. Grouping the crash logs first.",
         "at": "2026-12-08T08:04:00.000Z"
@@ -72,25 +52,39 @@
       {
         "id": "in_2",
         "from": "chex",
-        "text": "Bassim's request, Dec 8 8:05am, in his words: \"check the Labs flag loader first\".",
+        "text": "Check the upgrade from 2.2.3 first. A clean install may miss the crash.",
         "at": "2026-12-08T08:05:00.000Z",
-        "via": { "kind": "channel", "id": "ch_general", "name": "General", "forwarded": false }
+        "via": {
+          "kind": "channel",
+          "id": "ch_general",
+          "name": "General",
+          "forwarded": false
+        }
       },
       {
         "id": "in_3",
         "from": "me",
         "text": "Start with the newest ones.",
         "at": "2026-12-08T08:06:00.000Z",
-        "replyTo": { "id": "2", "from": "chex", "text": "On it. Grouping the crash logs first." }
+        "replyTo": {
+          "id": "hs_crash:2",
+          "from": "chex",
+          "text": "On it. Grouping the crash logs first."
+        }
       },
       {
-        "id": "5",
+        "id": "hs_crash:5",
         "from": "chex",
         "text": "Newest first, then.",
         "at": "2026-12-08T08:07:00.000Z",
-        "replyTo": { "id": "in_3", "from": "me", "text": "Start with the newest ones." }
+        "replyTo": {
+          "id": "in_3",
+          "from": "me",
+          "text": "Start with the newest ones."
+        }
       }
     ],
-    "waiting": []
+    "waiting": [],
+    "session": "hs_crash"
   }
 }

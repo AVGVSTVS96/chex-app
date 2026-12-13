@@ -1,4 +1,4 @@
-import { ChannelId, generalOf, isTaskTopic, sidebarChannelsOf } from "./channels";
+import { ChannelId, generalOf, sidebarChannelsOf } from "./channels";
 import type { Channel } from "./channels";
 import { WorkId } from "./tasks";
 import { isWorkId } from "./work";
@@ -48,13 +48,9 @@ export const selectionOf = (channels: Channel[], selected: ChannelId | null) => 
   const general = generalOf(listed);
   const named = listed.filter((channel) => channel.kind === "channel");
 
-  const archived = channels.filter(
-    (one) => one.kind === "channel" && one.archived && !isTaskTopic(one),
-  );
-
   const channel = named.find((one) => one.id === selected) ?? general;
 
-  return { general, named, archived, channel };
+  return { general, named, channel };
 };
 
 export interface Sidebar {
