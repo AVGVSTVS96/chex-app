@@ -3,9 +3,11 @@ import {
   background,
   clipShape,
   containerRelativeFrame,
+  contentShape,
   frame,
   onTapGesture,
   padding,
+  shapes,
   textSelection,
 } from "@expo/ui/swift-ui/modifiers";
 import type { ReactNode } from "react";
@@ -212,6 +214,7 @@ const Yours = ({ children }: { children: ReactNode }) => (
       }),
       frame({ maxWidth: Infinity, alignment: "trailing" }),
       padding({ trailing: gutters.thread }),
+      contentShape(shapes.rectangle()),
     ]}
   >
     {children}
@@ -238,6 +241,7 @@ export const Assistant = ({
       frame({ maxWidth: bubble.chex.most, alignment: "leading" }),
       padding({ leading: gutter, trailing: gutter + bubble.chex.trailing }),
       frame({ maxWidth: Infinity, alignment: "leading" }),
+      contentShape(shapes.rectangle()),
     ]}
   >
     {turn.via?.forwarded === false ? (

@@ -4,9 +4,11 @@ import {
   background,
   clipShape,
   containerRelativeFrame,
+  contentShape,
   frame,
   onTapGesture,
   padding,
+  shapes,
   textSelection,
 } from "@expo/ui/swift-ui/modifiers";
 import { StyleSheet, View } from "react-native";
@@ -131,6 +133,7 @@ const Mine = ({
           alignment: "trailing",
         }),
         frame({ maxWidth: Infinity, alignment: "trailing" }),
+        contentShape(shapes.rectangle()),
       ]}
     >
       {quote ? <Quoted quote={quote} side="trailing" /> : null}

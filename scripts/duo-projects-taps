@@ -72,13 +72,16 @@ settle
 above-keyboard thread-unquote
 tap thread-unquote
 swipe-down thread-messages
+no-keyboard
 settle
 absent thread-unquote
+frame When were the beds ready
 drag When were the beds ready 150
 settle
 above-keyboard thread-unquote
 tap thread-unquote
 swipe-down thread-messages
+no-keyboard
 settle
 absent thread-unquote
 drag The plan is ready 150
