@@ -1,5 +1,6 @@
 import ExpoModulesCore
 import ExpoUI
+import Pages
 import SwiftUI
 
 struct SwipeSide: Record {
@@ -174,7 +175,9 @@ private struct Pull: ViewModifier, Animatable {
       .offset(x: x - away * width, y: lively ? y + away * fling : 0)
       .opacity(1 - away)
       .background(alignment: drag.width < 0 ? .trailing : .leading) {
-        if radius == nil, let side = drag.width < 0 ? trailing : leading { dot(side) }
+        if radius == nil, drag.width != 0, let side = drag.width < 0 ? trailing : leading {
+          dot(side)
+        }
       }
   }
 
@@ -251,6 +254,7 @@ private struct Badge: View {
 // A plain message's side: its symbol in a circle that grows out of the gap as the drag nears the
 // threshold, and takes the side's tint with a pop once letting go would fire it.
 private struct Dot: View {
+  @Environment(\.messageViewport) private var viewport
   let side: SwipeSide
   // 0 at rest, 1 at the threshold.
   let progress: CGFloat
@@ -266,9 +270,20 @@ private struct Dot: View {
   private static let pop: CGFloat = 1.18
 
   var body: some View {
+    GeometryReader { row in
+      let frame = row.frame(in: .scrollView(axis: .vertical))
+      if let y = replyCenter(in: frame, viewport: viewport, radius: Self.size * Self.pop / 2) {
+        circle.position(x: Self.size / 2, y: y - frame.minY)
+      }
+    }
+    .frame(width: Self.size)
+    .allowsHitTesting(false)
+  }
+
+  private var circle: some View {
     let rest = armed ? 1 / Self.ready : 1
     let peak = armed && !calm ? Self.pop / Self.ready : rest
-    Image(systemName: side.symbol)
+    return Image(systemName: side.symbol)
       .font(.system(size: 15, weight: .medium))
       .foregroundStyle(armed ? Color(.systemBackground) : Color.primary.opacity(0.75))
       .frame(width: Self.size, height: Self.size)

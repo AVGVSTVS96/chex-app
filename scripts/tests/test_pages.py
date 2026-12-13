@@ -1,4 +1,4 @@
-"""Exercise the same placement function that SwiftUI uses without an iOS host."""
+"""Exercise the placement functions SwiftUI uses without an iOS host."""
 from pathlib import Path
 import subprocess
 import tempfile
@@ -7,11 +7,16 @@ import unittest
 
 class Pages(unittest.TestCase):
     def test_placement(self):
+        self.run_swift("modules/pages/ios/PageLayout.swift", "tests/Pages.swift")
+
+    def test_reply_center(self):
+        self.run_swift("modules/rows/ios/ReplyCenter.swift", "tests/ReplyCenterTests.swift")
+
+    def run_swift(self, source, test):
         repo = Path(__file__).resolve().parents[2]
         with tempfile.TemporaryDirectory() as directory:
-            binary = Path(directory) / "pages"
+            binary = Path(directory) / "test"
             subprocess.run([
-                "swiftc", repo / "modules/pages/ios/PageLayout.swift",
-                repo / "tests/Pages.swift", "-o", binary,
+                "swiftc", repo / source, repo / test, "-o", binary,
             ], check=True)
             subprocess.run([binary], check=True)
