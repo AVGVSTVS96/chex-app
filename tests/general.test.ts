@@ -3,6 +3,7 @@ import test from "node:test";
 
 import { Channel } from "../src/live/channels";
 import type { ChannelLive } from "../src/live/channels";
+import { said } from "../src/live/chat";
 import { linesOf, pointersIn } from "../src/live/general";
 import { WorkId } from "../src/live/tasks";
 import type { Chat } from "../src/live/tasks";
@@ -92,7 +93,7 @@ test("a stamp leads the first message and each one an hour or more after the las
 
   assert.deepEqual(
     lines.map((line) => line.kind),
-    ["stamp", "mine", "chex", "stamp", "mine"],
+    ["stamp", "said", "said", "stamp", "said"],
   );
 });
 
@@ -115,17 +116,17 @@ test("what you forwarded says where from, and what you're sending follows what w
   const siri: Turn = { from: "me", text: "(asked Siri) what's next" };
   const lines = linesOf(chat([forwarded, siri], 12), channels, [sent]);
 
+  assert.deepEqual(said(forwarded), {
+    kind: "routed",
+    text: forwarded.text,
+    label: "Forwarded from Call Dec 7",
+  });
+  assert.deepEqual(said(siri), { kind: "event", text: "what's next", label: "Asked Siri" });
+
   assert.deepEqual(lines, [
-    {
-      kind: "mine",
-      key: "turn 10",
-      turn: forwarded,
-      text: "call the plumber",
-      under: "Forwarded from Call Dec 7",
-      forwarded: true,
-    },
-    { kind: "mine", key: "turn 11", turn: siri, text: "what's next", under: "Asked Siri" },
-    { kind: "mine", key: "app-1", text: "ship it", sent },
+    { kind: "said", key: "turn 10", turn: forwarded, text: forwarded.text, linked: [] },
+    { kind: "said", key: "turn 11", turn: siri, text: siri.text, linked: [] },
+    { kind: "sending", key: "app-1", sent },
   ]);
 });
 

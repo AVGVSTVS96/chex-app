@@ -349,7 +349,6 @@ export const metrics = {
       mine: { span: 84, most: 420 },
       chex: { trailing: space[5], most: 520 },
     },
-    under: { height: 24, gap: 3, hook: { width: 13, height: 13, before: 7, edge: 15 } },
     pointer: {
       height: 18,
       above: 6,

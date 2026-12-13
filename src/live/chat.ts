@@ -16,9 +16,6 @@ export interface Sent extends Conversation {
   failed?: { why: string; again: boolean };
 }
 
-// WHY: Handoffs arrive as "me" in the recipient's inbox. Only forwards carry the user's words.
-const speaker = (turn: ChatTurn) => (turn.via?.forwarded === false ? "chex" : turn.from);
-
 export const quoteOf = (turn: ChatTurn): ReplyTarget | undefined =>
   turn.id === undefined ||
   (turn.readOnly === true && !turn.id.startsWith("history:")) ||
@@ -27,7 +24,7 @@ export const quoteOf = (turn: ChatTurn): ReplyTarget | undefined =>
     ? undefined
     : {
         id: turn.id,
-        from: speaker(turn),
+        from: turn.from,
         text: (turn.ask?.question ?? turn.text).replaceAll(/\s+/gu, " ").trim(),
       };
 
@@ -36,17 +33,28 @@ export const newKey = () =>
 
 export type Said =
   | { kind: "me" | "chex"; text: string }
+  | { kind: "routed"; label: string; text: string }
   | { kind: "event"; label: string; text: string };
 
 const EVENT = /^\((?<label>[^()\n]+)\)\s*(?<text>[\s\S]*)$/u;
 
-export const said = (turn: ChatTurn): Said => {
-  const from = speaker(turn);
-  const event = from === "me" ? EVENT.exec(turn.text)?.groups : undefined;
+export const said = (turn: ChatTurn, words = turn.text): Said => {
+  const { from, via } = turn;
+
+  // WHY: A message from elsewhere is input to this session, whoever wrote it.
+  if (via) {
+    return {
+      kind: "routed",
+      text: words,
+      label: `${via.forwarded ? "Forwarded from" : "From"} ${via.name}`,
+    };
+  }
+
+  const event = from === "me" ? EVENT.exec(words)?.groups : undefined;
   const { label, text = "" } = event ?? {};
 
   if (label === undefined) {
-    return { kind: from, text: turn.text };
+    return { kind: from, text: words };
   }
 
   if (label === "voice message") {

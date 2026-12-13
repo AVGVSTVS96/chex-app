@@ -1,5 +1,4 @@
 import type { Channel } from "./channels";
-import { said } from "./chat";
 import type { Sent } from "./chat";
 import type { Chat, ChatTurn } from "./tasks";
 import { threadOf } from "./thread";
@@ -12,16 +11,8 @@ export type PointerTarget = Channel | { id: WorkId; name: string };
 
 export type Line =
   | Exclude<Entry, { kind: "said" }>
-  | { kind: "chex"; key: string; turn: ChatTurn; text: string; linked: PointerTarget[] }
-  | {
-      kind: "mine";
-      key: string;
-      turn?: ChatTurn;
-      text: string;
-      under?: string;
-      forwarded?: boolean;
-      sent?: Posted;
-    };
+  | { kind: "said"; key: string; turn: ChatTurn; text: string; linked: PointerTarget[] }
+  | { kind: "sending"; key: string; sent: Posted };
 
 // oxlint-disable-next-line prefer-named-capture-group -- Babel's wrapper for named groups on Hermes loses them in matchAll, so a link's thread was never found
 const LINK = /\[([^\]]*)\]\(chex:\/\/(?:channel\/(ch_[^\s)]+)|task\/(tk_[^\s)]+))\)/gu;
@@ -56,33 +47,19 @@ const lineOf = (entry: Entry, channels: Channel[]): Line => {
     return entry;
   }
 
-  const { turn, key } = entry;
-  const one = said(turn);
+  const { turn } = entry;
 
-  if (one.kind === "chex") {
-    return { kind: "chex", key, turn, ...pointersIn(one.text, channels, turn.task) };
-  }
+  const content =
+    turn.from === "chex"
+      ? pointersIn(turn.text, channels, turn.task)
+      : { text: turn.text, linked: [] };
 
-  const line: Line = { kind: "mine", key, turn, text: one.text };
-
-  if (turn.via?.forwarded === true) {
-    return { ...line, under: `Forwarded from ${turn.via.name}`, forwarded: true };
-  }
-
-  return one.kind === "event" ? { ...line, under: one.label } : line;
+  return { ...entry, ...content };
 };
 
 export const linesOf = (chat: Chat | undefined, channels: Channel[], sending: Posted[]): Line[] => [
   ...threadOf(chat, sending).map((entry) => lineOf(entry, channels)),
   ...sending.flatMap((sent): Line[] =>
-    sent.settles ? [] : [{ kind: "mine", key: sent.key, text: sent.text, sent }],
+    sent.settles ? [] : [{ kind: "sending", key: sent.key, sent }],
   ),
 ];
-
-export const sentNote = ({ failed }: Posted) => {
-  if (!failed) {
-    return "Sending";
-  }
-
-  return failed.again ? "Not sent · Tap to try again" : failed.why;
-};

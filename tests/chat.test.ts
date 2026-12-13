@@ -108,8 +108,8 @@ test("a late failure after /new stays visible without settling or retrying a reu
   const [question, failure] = linesOf(chat([asked("open")]), [], visible);
   assert.ok(question?.kind === "ask");
   assert.equal(question.sent, undefined);
-  assert.ok(failure?.kind === "mine" && failure.sent);
-  assert.equal(failure.text, "Warm");
+  assert.ok(failure?.kind === "sending");
+  assert.equal(failure.sent.text, "Warm");
   assert.deepEqual(failure.sent.failed, { why: failed.why, again: false });
   await outbox.retry("after", failure.sent);
   assert.deepEqual(outbox.read("after"), []);
@@ -251,17 +251,25 @@ test("app keys fit what chex takes", () => {
 test("agent handoffs keep their sender and original words in Chat, threads and reply quotes", () => {
   const turn = {
     id: "in_1",
-    from: "me" as const,
+    from: "chex" as const,
     text: "(plan) check the account",
     via: { kind: "channel" as const, id: "ch_general", name: "General", forwarded: false },
   };
 
   const [line] = linesOf(chat([turn]), [], []);
-  assert.ok(line?.kind === "chex");
+  assert.ok(line?.kind === "said");
   assert.equal(line.turn.via?.name, "General");
-  assert.deepEqual(said(turn), { kind: "chex", text: turn.text });
+  assert.deepEqual(said(turn), { kind: "routed", text: turn.text, label: "From General" });
   assert.equal(quoteOf(turn)?.from, "chex");
-  assert.equal(quoteOf({ ...turn, via: { ...turn.via, forwarded: true } })?.from, "me");
+  const forwarded = { ...turn, via: { ...turn.via, forwarded: true } };
+  assert.deepEqual(said(forwarded), {
+    kind: "routed",
+    text: turn.text,
+    label: "Forwarded from General",
+  });
+  assert.deepEqual(said({ ...forwarded, from: "me" }), said(forwarded));
+  assert.equal(quoteOf(forwarded)?.from, "chex");
+  assert.equal(quoteOf({ ...forwarded, from: "me" })?.from, "me");
 });
 
 test("only the current question can be acted on when a reset reuses an ask ID", () => {

@@ -31,14 +31,14 @@
       },
       {
         "id": "in_2",
-        "from": "me",
+        "from": "chex",
         "text": "Bassim's request, Dec 8 8:33am, in his words: \"check the new build tonight\".",
         "at": "2026-12-08T08:33:00.000Z",
         "via": {
           "kind": "channel",
           "id": "ch_crash",
           "name": "Crash on launch",
-          "forwarded": false
+          "forwarded": true
         }
       },
       {
@@ -71,7 +71,7 @@
       },
       {
         "id": "in_2",
-        "from": "me",
+        "from": "chex",
         "text": "Bassim's request, Dec 8 8:05am, in his words: \"check the Labs flag loader first\".",
         "at": "2026-12-08T08:05:00.000Z",
         "via": { "kind": "channel", "id": "ch_general", "name": "General", "forwarded": false }

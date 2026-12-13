@@ -16,7 +16,7 @@ import { View } from "react-native";
 import { Markdown } from "@/components/markdown";
 import { Media } from "@/components/tasks/said";
 import { AskCard } from "@/components/thread/ask-card";
-import { Hooked, Quoted } from "@/components/thread/quote";
+import { Quoted } from "@/components/thread/quote";
 import { ResourceCard } from "@/components/thread/resource-card";
 import type { Sent } from "@/hooks/use-thread";
 import { quoteOf, said } from "@/live/chat";
@@ -33,7 +33,7 @@ import { Swipe } from "../../../modules/rows";
 const { under } = metrics.thread;
 const { bubble } = metrics.chat;
 
-export const inBubble = padding({
+const inBubble = padding({
   leading: bubble.x,
   trailing: bubble.x,
   top: bubble.y,
@@ -97,47 +97,62 @@ export const Swiped = ({
 
 export const Said = ({
   turn,
+  text,
+  variant = "thread",
   onDrawer,
+  children,
 }: {
   turn: ChatTurn;
-  onDrawer: (() => void) | undefined;
+  text?: string;
+  variant?: "chat" | "thread";
+  onDrawer?: (() => void) | undefined;
+  children?: ReactNode;
 }) => {
-  const one = said(turn);
+  const one = said(turn, text);
+  const gutter = variant === "chat" ? 0 : gutters.thread;
 
-  const quote = turn.replyTo ? <Quoted quote={turn.replyTo} side="trailing" /> : null;
-
-  if (one.kind === "event") {
+  if (one.kind === "chex") {
     return (
-      <Yours>
-        {quote}
+      <Assistant turn={turn} text={one.text} gutter={gutter} onDrawer={onDrawer}>
+        {children}
+      </Assistant>
+    );
+  }
+
+  const compact = one.kind === "event" && variant === "thread";
+
+  return (
+    <InputRow gutter={gutter}>
+      {turn.replyTo ? <Quoted quote={turn.replyTo} side="trailing" /> : null}
+      {children}
+      {compact ? (
         <Text numberOfLines={3} variant="note" tone="secondary">
           {one.text ? `${one.label} · ${one.text}` : one.label}
         </Text>
-      </Yours>
-    );
-  }
-
-  if (one.kind === "me") {
-    return (
-      <Yours>
-        {quote}
-        <Bubble text={one.text} media={turn.media ?? []} />
-        {turn.via ? (
-          <Under hooked>
-            <Text numberOfLines={1} variant="note" tone="secondary">
-              {`${turn.via.forwarded ? "Forwarded from" : "From"} ${turn.via.name}`}
-            </Text>
-          </Under>
-        ) : null}
-      </Yours>
-    );
-  }
-
-  return <Assistant turn={turn} text={one.text} onDrawer={onDrawer} />;
+      ) : (
+        <Bubble text={one.text} media={turn.media ?? []} markdown={turn.from === "chex"} />
+      )}
+      {!compact && "label" in one ? (
+        <Under hooked={one.kind === "routed"}>
+          <Text numberOfLines={1} variant="note" tone="secondary">
+            {one.label}
+          </Text>
+        </Under>
+      ) : null}
+    </InputRow>
+  );
 };
 
-export const Sending = ({ sent, onRetry }: { sent: Sent; onRetry: () => void }) => (
-  <Yours>
+export const Sending = ({
+  sent,
+  onRetry,
+  gutter = gutters.thread,
+}: {
+  sent: Sent;
+  onRetry: () => void;
+  gutter?: number;
+}) => (
+  <InputRow gutter={gutter}>
     {sent.replyTo ? <Quoted quote={sent.replyTo} side="trailing" /> : null}
     <Bubble text={sent.text} media={sent.media} dim={!sent.failed} />
     <Under>
@@ -150,7 +165,7 @@ export const Sending = ({ sent, onRetry }: { sent: Sent; onRetry: () => void }) 
         {noteOf(sent)}
       </Text>
     </Under>
-  </Yours>
+  </InputRow>
 );
 
 const noteOf = ({ failed }: Sent) => {
@@ -200,11 +215,12 @@ export const Asked = ({
   );
 };
 
-const Yours = ({ children }: { children: ReactNode }) => (
+const InputRow = ({ children, gutter }: { children: ReactNode; gutter: number }) => (
   <Column
     alignment="end"
     spacing={under.gap}
     modifiers={[
+      frame({ maxWidth: bubble.mine.most, alignment: "trailing" }),
       containerRelativeFrame({
         axes: "horizontal",
         count: 100,
@@ -213,7 +229,7 @@ const Yours = ({ children }: { children: ReactNode }) => (
         alignment: "trailing",
       }),
       frame({ maxWidth: Infinity, alignment: "trailing" }),
-      padding({ trailing: gutters.thread }),
+      padding({ trailing: gutter }),
       contentShape(shapes.rectangle()),
     ]}
   >
@@ -221,16 +237,16 @@ const Yours = ({ children }: { children: ReactNode }) => (
   </Column>
 );
 
-export const Assistant = ({
+const Assistant = ({
   turn,
   text,
-  gutter = gutters.thread,
+  gutter,
   onDrawer,
   children,
 }: {
   turn: ChatTurn;
   text: string;
-  gutter?: number;
+  gutter: number;
   onDrawer?: (() => void) | undefined;
   children?: ReactNode;
 }) => (
@@ -244,13 +260,6 @@ export const Assistant = ({
       contentShape(shapes.rectangle()),
     ]}
   >
-    {turn.via?.forwarded === false ? (
-      <Hooked>
-        <Text numberOfLines={1} variant="note" tone="secondary">
-          {`From ${turn.via.name}`}
-        </Text>
-      </Hooked>
-    ) : null}
     {turn.replyTo ? (
       <Column alignment="start" spacing={0} modifiers={[padding({ bottom: under.gap })]}>
         <Quoted quote={turn.replyTo} />
@@ -280,18 +289,36 @@ export const Assistant = ({
   </Column>
 );
 
-const Bubble = ({ text, media, dim = false }: { text: string; media: Shown[]; dim?: boolean }) => (
+const inputBubble = [
+  inBubble,
+  background(theme.bubble),
+  clipShape("roundedRectangle", radius.bubble),
+];
+
+const Bubble = ({
+  text,
+  media,
+  dim = false,
+  markdown = false,
+}: {
+  text: string;
+  media: Shown[];
+  dim?: boolean;
+  markdown?: boolean;
+}) => (
   <Column alignment="end" spacing={space[1]}>
     <Media media={media} size="turn" dim={dim} />
-    {text ? (
+    {text && markdown ? (
+      <Markdown hugs selectable variant="bubble" modifiers={inputBubble}>
+        {text}
+      </Markdown>
+    ) : null}
+    {text && !markdown ? (
       <Text
+        variant="bubble"
+        paragraph
         tone={dim ? "secondary" : "text"}
-        modifiers={[
-          textSelection(true),
-          inBubble,
-          background(theme.bubble),
-          clipShape("roundedRectangle", radius.bubble),
-        ]}
+        modifiers={[textSelection(true), ...inputBubble]}
       >
         {text}
       </Text>
