@@ -28,24 +28,21 @@ import { gutters, metrics, radius, space } from "@/ui/tokens";
 
 import { Swipe } from "../../../modules/rows";
 
-const { bubble, under, prose } = metrics.thread;
-const { hook } = metrics.chat.pointer;
+const { under } = metrics.thread;
+const { bubble } = metrics.chat;
+
+export const inBubble = padding({
+  leading: bubble.x,
+  trailing: bubble.x,
+  top: bubble.y,
+  bottom: bubble.y,
+});
 
 export const Stamp = ({ text }: { text: string }) => (
   <Text variant="caption" tone="tertiary" modifiers={[frame({ maxWidth: Infinity })]}>
     {text}
   </Text>
 );
-
-// WHY: a thread's prose has no bubble to hang the curve over, so there it starts at the text's edge.
-export const Sender = ({ via, flush = false }: Pick<ChatTurn, "via"> & { flush?: boolean }) =>
-  via?.forwarded === false ? (
-    <Hooked modifiers={flush ? [padding({ leading: -hook.inset, bottom: -hook.below })] : []}>
-      <Text numberOfLines={1} variant="note" tone="secondary">
-        {`From ${via.name}`}
-      </Text>
-    </Hooked>
-  ) : null;
 
 const REPLY = { label: "Reply", symbol: "arrow.turn.up.left", tint: theme.accent };
 const DISMISS = { label: "Dismiss", symbol: "eye.slash", tint: theme.secondary };
@@ -105,13 +102,12 @@ export const Said = ({
 }) => {
   const one = said(turn);
 
-  const quoted = (side: "leading" | "trailing") =>
-    turn.replyTo ? <Quoted quote={turn.replyTo} side={side} /> : null;
+  const quote = turn.replyTo ? <Quoted quote={turn.replyTo} side="trailing" /> : null;
 
   if (one.kind === "event") {
     return (
       <Yours>
-        {quoted("trailing")}
+        {quote}
         <Text numberOfLines={3} variant="note" tone="secondary">
           {one.text ? `${one.label} · ${one.text}` : one.label}
         </Text>
@@ -122,7 +118,7 @@ export const Said = ({
   if (one.kind === "me") {
     return (
       <Yours>
-        {quoted("trailing")}
+        {quote}
         <Bubble text={one.text} media={turn.media ?? []} />
         {turn.via ? (
           <Under hooked>
@@ -135,17 +131,7 @@ export const Said = ({
     );
   }
 
-  return (
-    <Chexs>
-      <Sender via={turn.via} flush />
-      {quoted("leading")}
-      <Media media={turn.media ?? []} size="turn" side="start" />
-      {one.text ? <Prose>{one.text}</Prose> : null}
-      {(turn.files ?? []).map((file) => (
-        <ResourceCard key={file.id} file={file} onPress={onDrawer} />
-      ))}
-    </Chexs>
-  );
+  return <Assistant turn={turn} text={one.text} onDrawer={onDrawer} />;
 };
 
 export const Sending = ({ sent, onRetry }: { sent: Sent; onRetry: () => void }) => (
@@ -220,7 +206,7 @@ const Yours = ({ children }: { children: ReactNode }) => (
       containerRelativeFrame({
         axes: "horizontal",
         count: 100,
-        span: bubble.share,
+        span: bubble.mine.span,
         spacing: 0,
         alignment: "trailing",
       }),
@@ -232,28 +218,62 @@ const Yours = ({ children }: { children: ReactNode }) => (
   </Column>
 );
 
-const Chexs = ({ children }: { children: ReactNode }) => (
+export const Assistant = ({
+  turn,
+  text,
+  gutter = gutters.thread,
+  onDrawer,
+  children,
+}: {
+  turn: ChatTurn;
+  text: string;
+  gutter?: number;
+  onDrawer?: (() => void) | undefined;
+  children?: ReactNode;
+}) => (
   <Column
     alignment="start"
-    spacing={space[3]}
+    spacing={0}
     modifiers={[
-      padding({ leading: gutters.thread + prose.inset, trailing: gutters.thread + prose.inset }),
+      frame({ maxWidth: bubble.chex.most, alignment: "leading" }),
+      padding({ leading: gutter, trailing: gutter + bubble.chex.trailing }),
       frame({ maxWidth: Infinity, alignment: "leading" }),
     ]}
   >
+    {turn.via?.forwarded === false ? (
+      <Hooked>
+        <Text numberOfLines={1} variant="note" tone="secondary">
+          {`From ${turn.via.name}`}
+        </Text>
+      </Hooked>
+    ) : null}
+    {turn.replyTo ? (
+      <Column alignment="start" spacing={0} modifiers={[padding({ bottom: under.gap })]}>
+        <Quoted quote={turn.replyTo} />
+      </Column>
+    ) : null}
     {children}
+    <Column alignment="start" spacing={space[3]}>
+      {turn.media ? <Media media={turn.media} size="turn" side="start" /> : null}
+      {text ? (
+        <Markdown
+          hugs
+          selectable
+          variant="bubble"
+          modifiers={[
+            inBubble,
+            background(theme.card),
+            clipShape("roundedRectangle", radius.bubble),
+          ]}
+        >
+          {text}
+        </Markdown>
+      ) : null}
+      {(turn.files ?? []).map((file) => (
+        <ResourceCard key={file.id} file={file} onPress={onDrawer} />
+      ))}
+    </Column>
   </Column>
-);
-
-const Prose = ({ children }: { children: string }) => (
-  <Markdown
-    selectable
-    variant="words"
-    gap={prose.paragraphs}
-    modifiers={[frame({ maxWidth: Infinity, alignment: "leading" })]}
-  >
-    {children}
-  </Markdown>
 );
 
 const Bubble = ({ text, media, dim = false }: { text: string; media: Shown[]; dim?: boolean }) => (
@@ -264,7 +284,7 @@ const Bubble = ({ text, media, dim = false }: { text: string; media: Shown[]; di
         tone={dim ? "secondary" : "text"}
         modifiers={[
           textSelection(true),
-          padding({ leading: bubble.x, trailing: bubble.x, top: bubble.y, bottom: bubble.y }),
+          inBubble,
           background(theme.bubble),
           clipShape("roundedRectangle", radius.bubble),
         ]}

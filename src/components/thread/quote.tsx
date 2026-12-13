@@ -1,6 +1,5 @@
 import { RNHostView, Row } from "@expo/ui";
-import { Capsule } from "@expo/ui/swift-ui";
-import { foregroundStyle, frame } from "@expo/ui/swift-ui/modifiers";
+import { frame } from "@expo/ui/swift-ui/modifiers";
 import type { ComponentProps, ReactNode } from "react";
 import { StyleSheet, View } from "react-native";
 
@@ -9,7 +8,6 @@ import { theme } from "@/theme";
 import { Text } from "@/ui/text";
 import { metrics } from "@/ui/tokens";
 
-const { quote: look } = metrics.thread;
 const { pointer } = metrics.chat;
 
 type Side = "leading" | "trailing";
@@ -53,25 +51,13 @@ export const Hooked = ({
   );
 };
 
-// WHY: chex's words hang from the curve, yours stand behind the bar, so a quote still says whose it was.
-export const Quoted = ({ quote, side = "leading" }: { quote: Quote; side?: Side }) => {
-  const words = (
+export const Quoted = ({ quote, side = "leading" }: { quote: Quote; side?: Side }) => (
+  <Hooked side={side}>
     <Text numberOfLines={1} variant="note" tone="secondary">
       {quote.text}
     </Text>
-  );
-
-  return quote.from === "chex" ? (
-    <Hooked side={side}>{words}</Hooked>
-  ) : (
-    <Row alignment="center" spacing={look.gap}>
-      <Capsule
-        modifiers={[frame({ width: look.bar, height: look.line }), foregroundStyle(theme.tertiary)]}
-      />
-      {words}
-    </Row>
-  );
-};
+  </Hooked>
+);
 
 const styles = StyleSheet.create({
   hooked: { width: pointer.inset, height: pointer.height + pointer.above },

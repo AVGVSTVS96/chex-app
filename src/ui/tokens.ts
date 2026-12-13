@@ -279,13 +279,11 @@ export const metrics = {
   },
   thread: {
     clear: 96,
-    bubble: { x: 16, y: 11, share: 84 },
     under: {
       height: 24,
       gap: 3,
       hook: { width: 12, height: 11.5, stroke: 1.6, gap: 7, inset: 15 },
     },
-    prose: { inset: 4, paragraphs: 10 },
     slip: {
       pad: space[2],
       head: { side: space[2], top: 6, gap: space[1], below: space[3], dot: 6, mark: space[2] },
@@ -302,7 +300,7 @@ export const metrics = {
       page: { x: 9, y: 8, gap: 5, bar: 5, line: 4, widths: [30, 48, 36, 48, 28] },
       chevron: 16,
     },
-    quote: { bar: 2, line: 18, gap: space[2], strip: 28 },
+    quote: { strip: 28 },
     field: {
       height: 52,
       leading: 7,
@@ -345,7 +343,12 @@ export const metrics = {
     gap: gaps.chat,
     head: 104,
     foot: 26,
-    bubble: { x: space[4], y: 11, mine: { share: 0.84, most: 420 }, chex: { free: 34, most: 520 } },
+    bubble: {
+      x: space[4],
+      y: 11,
+      mine: { span: 84, most: 420 },
+      chex: { trailing: space[5], most: 520 },
+    },
     under: { height: 24, gap: 3, hook: { width: 13, height: 13, before: 7, edge: 15 } },
     pointer: {
       height: 18,
@@ -356,7 +359,7 @@ export const metrics = {
       dot: 6,
       arc: 11,
       reach: { above: 9, below: 5 },
-      hook: { inset: 18, top: 7, width: 10, height: 13, stroke: 1.6, turn: 6.8, below: space[2] },
+      hook: { inset: 18, top: 7, width: 10, height: 13, stroke: 1.6, turn: 6.8 },
     },
     chip: { height: 32, side: space[3], gap: space[2] },
     orb: { top: space[3], size: 30, light: { x: 0.34, y: 0.27 }, reach: 29.5 },

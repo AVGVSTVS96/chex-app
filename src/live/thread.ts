@@ -62,7 +62,7 @@ export const threadOf = (chat: Chat | undefined, sending: Sent[]): Entry[] => {
       entries.push({
         kind: "stamp",
         key: `session ${key}`,
-        text: history ? "Earlier messages · Read only" : "Current session",
+        text: history ? "Earlier messages" : "Current session",
       });
       last = undefined;
     }

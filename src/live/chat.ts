@@ -21,7 +21,7 @@ const speaker = (turn: ChatTurn) => (turn.via?.forwarded === false ? "chex" : tu
 
 export const quoteOf = (turn: ChatTurn): ReplyTarget | undefined =>
   turn.id === undefined ||
-  turn.readOnly === true ||
+  (turn.readOnly === true && !turn.id.startsWith("history:")) ||
   turn.ask?.state === "expired" ||
   turn.ask?.state === "closed"
     ? undefined

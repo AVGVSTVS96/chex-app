@@ -227,8 +227,13 @@ test("a fresh chat keeps its history and retired links lead to the archived conv
   const { history, now, suggestions } = tasksOf(tasks, channels);
 
   assert.equal(taskFor(tasks, taskTarget("hs_winter"), undefined, channels), general);
-  assert.equal(quoteOf(nth(turns, 0)), undefined);
-  assert.equal(nth(turns, 2).task?.id, nth(now, 0).item.id);
+  assert.equal(quoteOf(nth(turns, 0))?.id, "history:in_seedlings");
+  assert.deepEqual(quoteOf(nth(turns, 1)), {
+    id: "history:hs_winter:2",
+    from: "chex",
+    text: "The beds were ready in November.",
+  });
+  assert.equal(nth(turns, 3).task?.id, nth(now, 0).item.id);
   assert.equal(nth(history, 0), nth(archived, 0));
   assert.equal(nth(suggestions, 0).item.id, "tk_frost");
   assert.equal(nth(tasks, 1).channelId, nth(archived, 0).id);

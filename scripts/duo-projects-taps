@@ -66,3 +66,21 @@ settle
 frame The beds were ready
 frame pointer-tk_seeds
 shoot history
+# Both sides of the previous conversation can be quoted into the current one.
+drag The beds were ready 150
+settle
+above-keyboard thread-unquote
+tap thread-unquote
+swipe-down thread-messages
+settle
+absent thread-unquote
+drag When were the beds ready 150
+settle
+above-keyboard thread-unquote
+tap thread-unquote
+swipe-down thread-messages
+settle
+absent thread-unquote
+drag The plan is ready 150
+settle
+above-keyboard thread-unquote

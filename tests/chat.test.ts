@@ -277,7 +277,7 @@ test("only the current question can be acted on when a reset reuses an ask ID", 
     assert.deepEqual(cards, [{ index: 1, total: 1 }]);
     assert.deepEqual(
       view.flatMap((entry) => (entry.kind === "stamp" ? [entry.text] : [])),
-      ["Earlier messages · Read only", "Current session"],
+      ["Earlier messages", "Current session"],
     );
   }
 

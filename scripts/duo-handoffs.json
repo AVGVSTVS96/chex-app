@@ -5,18 +5,19 @@
     "total": 5,
     "turns": [
       {
-        "id": "1",
+        "id": "history:hs_old:1",
+        "readOnly": true,
         "from": "chex",
         "text": "The crash is in the Labs flag loader. Want me to patch it?",
         "at": "2026-12-08T08:30:00.000Z"
       },
       {
-        "id": "in_1",
+        "id": "history:in_1",
+        "readOnly": true,
         "from": "me",
         "text": "Yes, and ship it tonight.",
         "at": "2026-12-08T08:31:00.000Z",
         "replyTo": {
-          "id": "1",
           "from": "chex",
           "text": "The crash is in the Labs flag loader. Want me to patch it?"
         }
@@ -26,15 +27,19 @@
         "from": "chex",
         "text": "Patching now. [Crash on launch](chex://channel/ch_crash) has the details.",
         "at": "2026-12-08T08:32:00.000Z",
-        "replyTo": { "id": "in_1", "from": "me", "text": "Yes, and ship it tonight." }
+        "replyTo": { "id": "history:in_1", "from": "me", "text": "Yes, and ship it tonight." }
       },
       {
         "id": "in_2",
         "from": "me",
         "text": "Bassim's request, Dec 8 8:33am, in his words: \"check the new build tonight\".",
         "at": "2026-12-08T08:33:00.000Z",
-        "readOnly": true,
-        "via": { "kind": "channel", "id": "ch_general", "name": "General", "forwarded": false }
+        "via": {
+          "kind": "channel",
+          "id": "ch_crash",
+          "name": "Crash on launch",
+          "forwarded": false
+        }
       },
       {
         "id": "in_3",

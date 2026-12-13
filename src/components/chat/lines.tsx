@@ -12,10 +12,9 @@ import {
 import { StyleSheet, View } from "react-native";
 
 import { Chips, Pointer } from "@/components/chat/pointer";
-import { Markdown } from "@/components/markdown";
 import { Album } from "@/components/media/thumb";
 import { AskCard } from "@/components/thread/ask-card";
-import { Sender, Stamp, Swiped, askKey } from "@/components/thread/messages";
+import { Assistant, Stamp, Swiped, askKey, inBubble } from "@/components/thread/messages";
 import { Quoted } from "@/components/thread/quote";
 import { sentNote } from "@/live/general";
 import type { Line, Posted, PointerTarget } from "@/live/general";
@@ -25,13 +24,6 @@ import { Text, textLook } from "@/ui/text";
 import { metrics, radius } from "@/ui/tokens";
 
 const { bubble, under, pointer } = metrics.chat;
-
-const inBubble = padding({
-  leading: bubble.x,
-  trailing: bubble.x,
-  top: bubble.y,
-  bottom: bubble.y,
-});
 
 export const Lines = ({
   lines,
@@ -81,9 +73,25 @@ export const Lines = ({
       }
 
       if (line.kind === "chex") {
+        const { linked, turn, text } = line;
+        const [one] = linked;
+
         return (
-          <Swiped key={line.key} turn={line.turn} gutter={0} onReply={onReply}>
-            <Chex line={line} beside={beside} onOpen={onOpen} />
+          <Swiped key={line.key} turn={turn} gutter={0} onReply={onReply}>
+            <Assistant turn={turn} text={text} gutter={0}>
+              {one && linked.length === 1 ? (
+                <Pointer channel={one} lit={one.id === beside} onOpen={onOpen} />
+              ) : null}
+              {linked.length > 1 ? (
+                <Column
+                  alignment="start"
+                  spacing={0}
+                  modifiers={[padding({ bottom: pointer.above })]}
+                >
+                  <Chips channels={linked} onOpen={onOpen} />
+                </Column>
+              ) : null}
+            </Assistant>
           </Swiped>
         );
       }
@@ -98,59 +106,6 @@ export const Lines = ({
     })}
   </>
 );
-
-const Chex = ({
-  line: { turn, text, linked },
-  beside,
-  onOpen,
-}: {
-  line: Extract<Line, { kind: "chex" }>;
-  beside: PointerTarget["id"] | null;
-  onOpen: (id: PointerTarget["id"]) => void;
-}) => {
-  const [one] = linked;
-
-  return (
-    <Column
-      alignment="start"
-      spacing={0}
-      modifiers={[
-        frame({ maxWidth: bubble.chex.most, alignment: "leading" }),
-        padding({ trailing: bubble.chex.free - metrics.chat.gutter }),
-        frame({ maxWidth: Infinity, alignment: "leading" }),
-      ]}
-    >
-      <Sender via={turn.via} />
-      {turn.replyTo ? (
-        <Column alignment="start" spacing={0} modifiers={[padding({ bottom: under.gap })]}>
-          <Quoted quote={turn.replyTo} />
-        </Column>
-      ) : null}
-      {one && linked.length === 1 ? (
-        <Pointer channel={one} lit={one.id === beside} onOpen={onOpen} />
-      ) : null}
-      {linked.length > 1 ? (
-        <Column alignment="start" spacing={0} modifiers={[padding({ bottom: pointer.above })]}>
-          <Chips channels={linked} onOpen={onOpen} />
-        </Column>
-      ) : null}
-      {text ? (
-        <Markdown
-          hugs
-          selectable
-          variant="bubble"
-          modifiers={[
-            inBubble,
-            background(theme.card),
-            clipShape("roundedRectangle", radius.bubble),
-          ]}
-        >
-          {text}
-        </Markdown>
-      ) : null}
-    </Column>
-  );
-};
 
 const Mine = ({
   line: { turn, text, under: said, forwarded, sent },
@@ -171,7 +126,7 @@ const Mine = ({
         containerRelativeFrame({
           axes: "horizontal",
           count: 100,
-          span: Math.round(bubble.mine.share * 100),
+          span: bubble.mine.span,
           spacing: 0,
           alignment: "trailing",
         }),

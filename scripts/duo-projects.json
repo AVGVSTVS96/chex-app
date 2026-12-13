@@ -38,9 +38,16 @@
   "/channels/ch_general/chat": {
     "version": 1,
     "sends": true,
-    "total": 3,
+    "total": 4,
     "waiting": [],
     "turns": [
+      {
+        "id": "history:in_seedlings",
+        "from": "me",
+        "text": "When were the beds ready?",
+        "at": "2026-11-20T09:59:00Z",
+        "readOnly": true
+      },
       {
         "id": "history:hs_winter:2",
         "from": "chex",
