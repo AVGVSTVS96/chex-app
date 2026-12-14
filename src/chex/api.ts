@@ -153,7 +153,7 @@ export const createChex = ({ request, send, source, upload }: Client) => {
       read: async (id: ChannelId | WorkId, after?: number, signal?: AbortSignal) =>
         await request(`${threadPath(id)}/chat`, Chat, { after, signal }),
       send: async (
-        { id, session }: Conversation,
+        { id, session, run }: Conversation,
         text: string,
         key: string,
         picked: Picked[] = [],
@@ -161,17 +161,17 @@ export const createChex = ({ request, send, source, upload }: Client) => {
         signal?: AbortSignal,
       ) => {
         await send(`${threadPath(id)}/chat`, {
-          body: { text, key, replyTo, session, ...(await mediaOf(picked, signal)) },
+          body: { text, key, replyTo, session, run, ...(await mediaOf(picked, signal)) },
           signal,
         });
       },
       fresh: async (
-        { id, session }: Conversation,
+        { id, session, run }: Conversation,
         key: string,
         text?: string,
         signal?: AbortSignal,
       ) => {
-        await send(`${threadPath(id)}/new`, { body: { session, key, text }, signal });
+        await send(`${threadPath(id)}/new`, { body: { session, run, key, text }, signal });
       },
       stop: async ({ id, session }: Conversation) => {
         await send(`${threadPath(id)}/stop`, { body: { session } });

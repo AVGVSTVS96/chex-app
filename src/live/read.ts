@@ -11,8 +11,8 @@ export const conversationKey = (item: TaskItem) => JSON.stringify([item.id, sess
 export const writeTarget = (item: TaskItem | undefined, chat: Chat | undefined) => {
   const session = item && sessionOf(item);
 
-  return item && session && (chat?.session === undefined || chat.session === session)
-    ? { id: item.id, session }
+  return item && session && chat && (chat.session === undefined || chat.session === session)
+    ? { id: item.id, session, run: chat.run ?? 0 }
     : null;
 };
 

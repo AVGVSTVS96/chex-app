@@ -5,6 +5,7 @@ import type { ChatTurn, ReplyTarget, SessionId, WorkId } from "./tasks";
 export interface Conversation {
   id: ChannelId | WorkId;
   session: SessionId;
+  run?: number;
 }
 
 export type Answer = { choices: string[] } | { text: string };

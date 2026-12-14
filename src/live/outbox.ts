@@ -53,27 +53,19 @@ export const createOutbox = (post: Post) => {
     }
   };
 
+  const retire = (sent: Sent): Sent[] => {
+    attempts.get(sent)?.abort();
+
+    // WHY: a POST may already have landed. A receipt still replaces this note, but retry must never wake a stopped chat.
+    return sent.settles ? [] : [{ ...sent, failed: { why: "Delivery unconfirmed", again: false } }];
+  };
+
   const cancel = (scope: string) => {
     const now = read(scope);
 
-    if (!now.length) {
-      return;
+    if (now.length) {
+      publish(scope, now.flatMap(retire));
     }
-
-    for (const sent of now) {
-      attempts.get(sent)?.abort();
-    }
-
-    // WHY: a POST may already have landed. A receipt still replaces this note, but retry must never wake a stopped chat.
-    publish(
-      scope,
-      now
-        .filter((item) => !item.settles)
-        .map((item) => ({
-          ...item,
-          failed: { why: "Delivery unconfirmed", again: false },
-        })),
-    );
   };
 
   return {
@@ -134,8 +126,13 @@ export const createOutbox = (post: Post) => {
         );
       });
 
-      if (left.length !== now.length) {
-        publish(scope, left);
+      // WHY: another device may have stopped this conversation while we were offline.
+      const next = left.flatMap((sent) =>
+        (sent.run ?? 0) < (chat.run ?? 0) && sent.failed?.again !== false ? retire(sent) : [sent],
+      );
+
+      if (next.length !== now.length || next.some((sent, i) => sent !== now[i])) {
+        publish(scope, next);
       }
     },
   };

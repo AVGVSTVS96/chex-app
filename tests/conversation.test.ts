@@ -105,7 +105,12 @@ test("an old directory snapshot cannot send to a different session", () => {
   };
 
   assert.equal(writeTarget(project, chat), null);
-  assert.deepEqual(writeTarget(current, chat), { id: project.id, session: current.session });
+  assert.equal(writeTarget(current, undefined), null);
+  assert.deepEqual(writeTarget(current, chat), {
+    id: project.id,
+    session: current.session,
+    run: 0,
+  });
 });
 
 test("a single poll serves two readers and stops when both are hidden, retaining the mounted view's snapshot", async () => {

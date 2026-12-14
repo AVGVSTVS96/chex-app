@@ -129,6 +129,7 @@ export type ChatTurn = z.infer<typeof ChatTurn>;
 
 export const Chat = z.object({
   session: z.optional(SessionId),
+  run: z.optional(z.number()),
   version: z.number(),
   sends: z.boolean(),
   total: z.number(),

@@ -3,11 +3,82 @@ import test from "node:test";
 
 import { startLocalChex } from "../scripts/duo-local.mjs";
 import { createChex } from "../src/chex/api.ts";
-import { createClient } from "../src/chex/client.ts";
+import { createClient, RefusedError } from "../src/chex/client.ts";
 import { quoteOf, said } from "../src/live/chat.ts";
 import { linesOf } from "../src/live/general.ts";
 import { createOutbox } from "../src/live/outbox.ts";
+import { writeTarget } from "../src/live/read.ts";
 import { selectionOf } from "../src/live/sidebar.ts";
+
+const stale = (error) => error instanceof RefusedError && error.status === 409;
+
+test(
+  "Stop blocks a request in transit and starting fresh on another device retires offline retries",
+  { timeout: 20_000 },
+  async (t) => {
+    const worker = await startLocalChex();
+    t.after(worker.close);
+    const { url, token, general } = worker;
+    const api = createChex(createClient({ url, token, fetch }));
+    const before = await api.chat.read(general.id);
+    const target = writeTarget(general, before);
+    const submitted = Promise.withResolvers();
+    const forward = Promise.withResolvers();
+
+    const delayed = createChex(
+      createClient({
+        url,
+        token,
+        fetch: async (href, { signal, ...request }) => {
+          // WHY: an intermediary already has the request when the phone aborts.
+          submitted.resolve();
+          await forward.promise;
+          assert.equal(signal.aborted, true);
+
+          return await fetch(href, request);
+        },
+      }),
+    );
+
+    const controller = new AbortController();
+
+    const late = delayed.chat.send(
+      target,
+      "Place the order.",
+      "late",
+      [],
+      undefined,
+      controller.signal,
+    );
+
+    await submitted.promise;
+    controller.abort();
+    await api.chat.stop(target);
+    forward.resolve();
+    await assert.rejects(late, stale);
+    const stopped = await api.chat.read(general.id);
+    assert.equal(stopped.session, before.session);
+    assert.deepEqual(stopped.turns, before.turns);
+
+    const next = writeTarget(general, stopped);
+    const outbox = createOutbox(async () => ({ why: "Offline", again: true }));
+    await outbox.send(general.id, { ...next, text: "Order tulips.", media: [] });
+    const [offline] = outbox.read(general.id);
+    await api.chat.fresh(next, "reset");
+    await api.chat.fresh(next, "reset");
+    const fresh = await api.chat.read(general.id);
+    assert.equal(fresh.run, stopped.run + 1);
+    outbox.reconcile(general.id, fresh);
+    assert.equal(outbox.read(general.id)[0].failed.again, false);
+    await assert.rejects(api.chat.send(offline, offline.text, offline.key), stale);
+    await assert.rejects(api.chat.fresh(offline, "late-reset", "Order lilies."), stale);
+    const unchanged = await api.chat.read(general.id);
+    assert.deepEqual(unchanged.turns, before.turns);
+    await api.chat.send(writeTarget(general, fresh), "Choose again.", "current");
+    const current = await api.chat.read(general.id);
+    assert.ok(current.turns.some((turn) => turn.text === "Choose again."));
+  },
+);
 
 test(
   "a project forwards its question to General and a confirmed reply survives a lost acknowledgement",
