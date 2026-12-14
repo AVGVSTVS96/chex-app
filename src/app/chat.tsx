@@ -22,7 +22,7 @@ import { chatPath } from "@/live/resume";
 import { threadId } from "@/live/sidebar";
 import { AdaptivePages } from "@/screens/tab-page";
 
-type Params = Partial<Record<"channel" | "thread" | "sidebar", string | undefined>>;
+type Params = Partial<Record<"channel" | "thread" | "ask" | "sidebar", string | undefined>>;
 
 type ChatNavigation = NavigationProp<{ chat: Params }>;
 
@@ -32,7 +32,7 @@ const Chat = () => {
   const {
     channel: requested,
     thread: linkedId,
-
+    ask: linkedAsk,
     sidebar,
   } = useLocalSearchParams<Params>();
 
@@ -42,6 +42,7 @@ const Chat = () => {
     channel,
     channels,
     thread,
+    reveal,
     chat,
     history,
     offline,
@@ -57,7 +58,7 @@ const Chat = () => {
 
   useRemember(
     channel && requested === undefined && linkedId === undefined
-      ? chatPath(channel.kind === "general" ? undefined : channel.id, thread)
+      ? chatPath(channel.kind === "general" ? undefined : channel.id, thread, reveal?.ask)
       : undefined,
   );
 
@@ -85,11 +86,11 @@ const Chat = () => {
     }
 
     if (linkedId !== undefined) {
-      showThread(threadId(linkedId));
+      showThread(threadId(linkedId), linkedAsk);
     }
 
-    navigation.setParams({ channel: undefined, thread: undefined });
-  }, [open, requested, linkedId, channels, navigation]);
+    navigation.setParams({ channel: undefined, thread: undefined, ask: undefined });
+  }, [open, requested, linkedId, linkedAsk, channels, navigation]);
 
   return (
     <AdaptivePages
@@ -98,6 +99,7 @@ const Chat = () => {
         thread
           ? {
               id: thread,
+              reveal: reveal ?? { visit: 0 },
               back: {
                 to: channel?.name ?? "Chat",
                 onPress: () => {

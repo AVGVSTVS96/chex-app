@@ -1,27 +1,32 @@
 import { Column } from "@expo/ui";
 import { frame, padding } from "@expo/ui/swift-ui/modifiers";
+import { use, useState } from "react";
 
 import { Failure, UNREACHED } from "@/components/tasks/parts";
 import { Conversation, Earlier } from "@/components/thread/conversation";
 import { Asked, Said, Sending, Stamp, Swiped, askKey } from "@/components/thread/messages";
 import { WorkLine } from "@/components/thread/work-line";
+import { Showing } from "@/hooks/use-field";
 import type { Thread as Read } from "@/hooks/use-thread";
 import { workOf } from "@/live/channels";
 import { workLineOf } from "@/live/task-list";
 import type { TaskItem } from "@/live/task-list";
 import type { ReplyTarget } from "@/live/tasks";
-import { threadOf } from "@/live/thread";
+import { needsAnswer, openQuestion, threadOf } from "@/live/thread";
+import type { RevealQuestion } from "@/live/thread";
 import { Text } from "@/ui/text";
 import { gutters, space } from "@/ui/tokens";
 
 export const Thread = ({
   channel,
   thread,
+  reveal,
   foot,
   onDrawer,
 }: {
   channel: TaskItem;
   thread: Read;
+  reveal: RevealQuestion;
   foot: number;
   onDrawer?: (() => void) | undefined;
 }) => {
@@ -50,29 +55,57 @@ export const Thread = ({
         </>
       }
     >
-      {(onReply) => <Messages thread={thread} onDrawer={onDrawer} onReply={onReply} />}
+      {(onReply) => (
+        <Messages
+          thread={thread}
+          reveal={"subject" in channel ? reveal : undefined}
+          onDrawer={onDrawer}
+          onReply={onReply}
+        />
+      )}
     </Conversation>
   );
 };
 
 const Messages = ({
   thread,
+  reveal,
   onDrawer,
   onReply,
 }: {
   thread: Read;
+  reveal: RevealQuestion | undefined;
   onDrawer: (() => void) | undefined;
   onReply: (quote: ReplyTarget) => void;
 }) => {
   const { chat, pending } = thread;
+  const entries = threadOf(chat, pending);
+  const showing = use(Showing);
+  const [target, setTarget] = useState<RevealQuestion>();
+
+  // WHY: refresh a retained tab once per visit. Later replies mustn't pull the reader around.
+  if (!showing && target) {
+    setTarget(undefined);
+  } else if (showing && reveal && target?.visit !== reveal.visit && thread.current && chat) {
+    setTarget({
+      visit: reveal.visit,
+      ask: chat.sends ? openQuestion(entries, reveal.ask) : undefined,
+    });
+  }
 
   return (
     <>
       {thread.offline ? <Unread text={UNREACHED} /> : null}
       {chat?.total === 0 && !pending.length ? <Unread text="Nothing here yet" /> : null}
-      {threadOf(chat, pending).map((entry) => {
+      {entries.map((entry) => {
         if (entry.kind === "earlier") {
-          return <Earlier key={entry.key} history={thread.history} />;
+          return (
+            <Earlier
+              key={entry.key}
+              history={thread.history}
+              pinned={!!reveal && chat?.turns[0]?.id !== chat?.before}
+            />
+          );
         }
 
         if (entry.kind === "stamp") {
@@ -83,6 +116,7 @@ const Messages = ({
           <Asked
             key={askKey(entry)}
             asked={entry}
+            reveal={entry.ask.id === target?.ask && needsAnswer(entry) ? target.visit : undefined}
             onAnswer={thread.answer}
             onReply={onReply}
             onDismiss={thread.dismiss}

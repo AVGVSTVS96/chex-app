@@ -1,6 +1,7 @@
 import { ChannelId, generalOf, sidebarChannelsOf } from "./channels";
 import type { Channel } from "./channels";
 import { WorkId } from "./tasks";
+import type { RevealQuestion } from "./thread";
 import { isWorkId } from "./work";
 
 export type ThreadId = ChannelId | WorkId;
@@ -57,12 +58,13 @@ export interface Sidebar {
   mode: "disabled" | "closed" | "open";
   selected: ChannelId | null;
   thread: ThreadId | null;
+  reveal?: RevealQuestion;
 }
 
 export type Action =
   | { to: "enable"; enabled: boolean }
   | { to: "show"; open: boolean }
-  | { to: "thread"; id: ThreadId | null }
+  | { to: "thread"; id: ThreadId | null; ask?: string | undefined }
   | { to: "archive"; id: ChannelId }
   | { to: "select"; id: ChannelId | null };
 
@@ -79,7 +81,17 @@ export const step = (sidebar: Sidebar, action: Action): Sidebar => {
     }
 
     case "thread": {
-      return { ...sidebar, thread: action.id === sidebar.selected ? null : action.id };
+      const thread = action.id === sidebar.selected ? null : action.id;
+
+      return {
+        mode: sidebar.mode,
+        selected: sidebar.selected,
+        thread,
+        ...(thread &&
+          isWorkId(thread) && {
+            reveal: { visit: (sidebar.reveal?.visit ?? 0) + 1, ask: action.ask },
+          }),
+      };
     }
 
     case "archive": {

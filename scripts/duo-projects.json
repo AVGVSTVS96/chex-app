@@ -25,7 +25,7 @@
   "/channels/ch_general/chat": {
     "version": 1,
     "sends": true,
-    "total": 5,
+    "total": 6,
     "before": "in_seedlings",
     "waiting": [],
     "turns": [
@@ -56,6 +56,17 @@
           "id": "tk_seeds",
           "kind": "ready"
         }
+      },
+      {
+        "id": "task:hs_water:19",
+        "from": "chex",
+        "at": "2026-12-11T12:19:00Z",
+        "text": "[Water the beds](chex://task/tk_water): Should I include a timer?",
+        "task": {
+          "id": "tk_water",
+          "kind": "ask",
+          "askId": "hs_water:19"
+        }
       }
     ],
     "session": "hs_general"
@@ -64,7 +75,7 @@
     "version": 1,
     "session": "hs_general",
     "sends": true,
-    "total": 5,
+    "total": 6,
     "waiting": [],
     "turns": [
       {
@@ -258,6 +269,23 @@
         ],
         "createdAt": "2026-12-11T12:00:00Z",
         "updatedAt": "2026-12-11T12:00:00Z",
+        "completedAt": null,
+        "dismissedAt": null
+      },
+      {
+        "id": "tk_water",
+        "subject": "Water the beds",
+        "sessionId": "hs_water",
+        "channelId": null,
+        "workspace": null,
+        "description": "Compare watering systems for all three beds.",
+        "status": "needs_input",
+        "runState": "idle",
+        "line": "I checked the summer watering schedule.",
+        "doing": null,
+        "steps": [],
+        "createdAt": "2026-12-11T12:01:00Z",
+        "updatedAt": "2026-12-11T12:25:00Z",
         "completedAt": null,
         "dismissedAt": null
       }
@@ -481,6 +509,180 @@
         "kind": "read",
         "text": "Read the frost forecast",
         "state": "done"
+      }
+    ]
+  },
+  "/v2/tasks/tk_water": {
+    "version": 1,
+    "task": {
+      "id": "tk_water",
+      "subject": "Water the beds",
+      "sessionId": "hs_water",
+      "channelId": null,
+      "workspace": null,
+      "description": "Compare watering systems for all three beds.",
+      "status": "needs_input",
+      "runState": "idle",
+      "line": "I checked the summer watering schedule.",
+      "doing": null,
+      "steps": [],
+      "createdAt": "2026-12-11T12:01:00Z",
+      "updatedAt": "2026-12-11T12:25:00Z",
+      "completedAt": null,
+      "dismissedAt": null
+    },
+    "updates": [],
+    "resources": [],
+    "asks": [
+      {
+        "id": "hs_water:4",
+        "question": "Which hose should I price?",
+        "options": ["Drip", "Soaker"],
+        "multiple": false
+      },
+      {
+        "id": "hs_water:19",
+        "question": "Should I include a timer?",
+        "options": ["Yes", "No"],
+        "multiple": false
+      }
+    ],
+    "workers": [],
+    "activity": []
+  },
+  "/v2/tasks/tk_water/chat": {
+    "session": "hs_water",
+    "version": 1,
+    "sends": true,
+    "total": 15,
+    "waiting": [],
+    "before": "hs_water:5",
+    "turns": [
+      {
+        "id": "hs_water:4",
+        "from": "chex",
+        "at": "2026-12-11T12:02:00Z",
+        "text": "Which hose should I price?",
+        "ask": {
+          "id": "hs_water:4",
+          "question": "Which hose should I price?",
+          "options": ["Drip", "Soaker"],
+          "multiple": false,
+          "state": "open"
+        }
+      },
+      {
+        "id": "hs_water:5",
+        "from": "chex",
+        "at": "2026-12-11T12:04:00Z",
+        "text": "I’m using the dimensions from last week’s sketch.\n\n- Fence bed, 4 by 10 feet\n- Middle bed, 3 by 12 feet\n- South bed, 4 by 8 feet\n\nThe faucet is on the wall near the back gate."
+      },
+      {
+        "id": "in_measure",
+        "from": "me",
+        "at": "2026-12-11T12:05:00Z",
+        "text": "Include the section from the gate to the fence."
+      },
+      {
+        "id": "hs_water:8",
+        "from": "chex",
+        "at": "2026-12-11T12:06:00Z",
+        "text": "**Drip line**\n\nTwo runs per bed need 60 feet of tubing. The kit includes 75 feet plus elbows, stakes and a hose adapter.\n\n**Soaker hose**\n\nThree 25-foot hoses cover all three beds. Each one needs a short length of regular hose to reach the faucet."
+      },
+      {
+        "id": "in_costs",
+        "from": "me",
+        "at": "2026-12-11T12:08:00Z",
+        "text": "How much for each with the common parts?"
+      },
+      {
+        "id": "hs_water:14",
+        "from": "chex",
+        "at": "2026-12-11T12:10:00Z",
+        "text": "For drip, I found a kit for $48, a pressure regulator for $9 and a filter for $7. That’s $64.\n\nFor soaker, three hoses cost $45, the splitter is $12 and the extension hose is $16. That’s $73.\n\nNeither estimate includes tax."
+      },
+      {
+        "id": "hs_water:19",
+        "from": "chex",
+        "at": "2026-12-11T12:19:00Z",
+        "text": "Should I include a timer?",
+        "ask": {
+          "id": "hs_water:19",
+          "question": "Should I include a timer?",
+          "options": ["Yes", "No"],
+          "multiple": false,
+          "state": "open"
+        }
+      },
+      {
+        "id": "in_timing",
+        "from": "me",
+        "at": "2026-12-11T12:20:00Z",
+        "text": "First check whether there are restrictions on watering in summer."
+      },
+      {
+        "id": "hs_water:20",
+        "from": "chex",
+        "at": "2026-12-11T12:21:00Z",
+        "text": "The water district lists separate schedules depending on the kind of irrigation.\n\n- Sprinklers run on two assigned weekdays.\n- A hose with a shutoff nozzle can be used any day.\n- Drip systems can run daily outside the afternoon window.\n\nI’ll also check whether the soaker hose falls under the drip rule."
+      },
+      {
+        "id": "in_days",
+        "from": "me",
+        "at": "2026-12-11T12:22:00Z",
+        "text": "What’s the window in July?"
+      },
+      {
+        "id": "hs_water:21",
+        "from": "chex",
+        "at": "2026-12-11T12:23:00Z",
+        "text": "In July, the restricted window is 10 a.m. to 6 p.m. The district treats soaker hoses the same as drip tubing when the water stays below the mulch.\n\nAn early morning schedule would work for either setup."
+      },
+      {
+        "id": "in_plan",
+        "from": "me",
+        "at": "2026-12-11T12:24:00Z",
+        "text": "Suggest a schedule for each bed."
+      },
+      {
+        "id": "hs_water:22",
+        "from": "chex",
+        "at": "2026-12-11T12:25:00Z",
+        "text": "**Fence bed**\n\nStart with two short runs each week because this bed stays shaded.\n\n**Middle bed**\n\nTry three mornings a week. Check the soil near the peas before adding a fourth.\n\n**South bed**\n\nCheck this one first on hot mornings. The afternoon sun dries it out faster than the other two."
+      }
+    ]
+  },
+  "/v2/tasks/tk_water/chat?before=hs_water%3A5": {
+    "session": "hs_water",
+    "version": 1,
+    "sends": true,
+    "total": 15,
+    "waiting": [],
+    "turns": [
+      {
+        "id": "in_begin",
+        "from": "me",
+        "at": "2026-12-11T12:01:00Z",
+        "text": "Compare watering systems for all three beds."
+      },
+      {
+        "id": "hs_water:4",
+        "from": "chex",
+        "at": "2026-12-11T12:02:00Z",
+        "text": "Which hose should I price?",
+        "ask": {
+          "id": "hs_water:4",
+          "question": "Which hose should I price?",
+          "options": ["Drip", "Soaker"],
+          "multiple": false,
+          "state": "open"
+        }
+      },
+      {
+        "id": "in_cost",
+        "from": "me",
+        "at": "2026-12-11T12:03:00Z",
+        "text": "Give me an estimate for each option."
       }
     ]
   }

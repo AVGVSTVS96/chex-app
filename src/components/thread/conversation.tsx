@@ -30,7 +30,13 @@ import { gaps, mask, metrics, gutters } from "@/ui/tokens";
 
 import { ConversationView } from "../../../modules/pages/conversation";
 
-export const Earlier = ({ history }: { history: HistoryControls }) => {
+export const Earlier = ({
+  history,
+  pinned = false,
+}: {
+  history: HistoryControls;
+  pinned?: boolean;
+}) => {
   const { loading, failed, load } = history;
   // WHY: after a prepend the next button briefly appears before SwiftUI restores the scroll position.
   const [armed, setArmed] = useState(history.prepended === undefined);
@@ -48,7 +54,7 @@ export const Earlier = ({ history }: { history: HistoryControls }) => {
         onGeometryChange(({ y, height }) => {
           if (y + height <= 0) {
             setArmed(true);
-          } else if (armed && !failed && !loading) {
+          } else if (!pinned && armed && !failed && !loading) {
             setArmed(false);
             load();
           }

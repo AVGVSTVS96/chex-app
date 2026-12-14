@@ -17,9 +17,11 @@ import { ChannelDetail, ChannelList } from "../src/live/channels";
 import { quoteOf, said } from "../src/live/chat";
 import { activityOf } from "../src/live/drawer";
 import { pointersIn } from "../src/live/general";
+import { prepend } from "../src/live/history";
 import { selectionOf } from "../src/live/sidebar";
 import { tasksOf } from "../src/live/task-list";
 import { Chat, TaskStep } from "../src/live/tasks";
+import { openQuestion, threadOf } from "../src/live/thread";
 import { WorkDetail, WorkList } from "../src/live/work";
 import { nth } from "./nth";
 
@@ -197,7 +199,8 @@ test("a task in Earlier opens from its own link and has its full history", () =>
     from: "chex",
     text: "The beds were ready in November.",
   });
-  assert.equal(nth(turns, 3).task?.id, nth(now, 0).item.id);
+  assert.equal(nth(turns, 3).task?.id, nth(now, 1).item.id);
+  assert.equal(nth(turns, 4).task?.id, nth(now, 0).item.id);
   assert.deepEqual(
     named.map((one) => one.name),
     ["Garden"],
@@ -215,6 +218,32 @@ test("a task in Earlier opens from its own link and has its full history", () =>
   assert.equal(activityOf(sheet, 6).earlier, 1);
   assert.equal(activityOf(sheet, Infinity).rows.at(-1)?.text, "Read the frost forecast");
   assert.equal(past.sends, false);
+});
+
+test("the project notice and Tasks land on different open cards before and after loading history", () => {
+  const fixture = Answer.parse(
+    JSON.parse(readFileSync(new URL("../scripts/duo-projects.json", import.meta.url), "utf-8")),
+  );
+
+  const { task, asks } = WorkDetail.parse(fixture["/v2/tasks/tk_water"]);
+
+  const notice = Chat.parse(fixture["/channels/ch_general/chat"]).turns.find(
+    (turn) => turn.task?.id === task.id,
+  );
+
+  const recent = Chat.parse(fixture["/v2/tasks/tk_water/chat"]);
+  const full = prepend(recent, Chat.parse(fixture["/v2/tasks/tk_water/chat?before=hs_water%3A5"]));
+
+  assert.ok(full);
+  assert.equal(full.total, full.turns.length);
+  assert.equal(recent.session, task.sessionId);
+  assert.equal(task.status, "needs_input");
+
+  for (const chat of [recent, full]) {
+    const entries = threadOf(chat, []);
+    assert.equal(openQuestion(entries), nth(asks, 0).id);
+    assert.equal(openQuestion(entries, notice?.task?.askId), nth(asks, 1).id);
+  }
 });
 
 test("the handoff example routes General’s request into the destination with its original author", () => {

@@ -10,7 +10,7 @@ import { linesOf } from "../src/live/general";
 import { prepend } from "../src/live/history";
 import { Chat, SessionId } from "../src/live/tasks";
 import type { AskTurn, ChatTurn } from "../src/live/tasks";
-import { askAction, stampOf, threadOf } from "../src/live/thread";
+import { askAction, openQuestion, stampOf, threadOf } from "../src/live/thread";
 
 const read = (file: string) =>
   z.record(z.string(), z.unknown()).parse(JSON.parse(readFileSync(file, "utf-8")));
@@ -122,6 +122,24 @@ test("each question is a card where it was asked, numbered among the open ones",
   );
 });
 
+test("Tasks opens the first unanswered card even before the page boundary. A notice opens its own card", () => {
+  const turns = [
+    asking("hs_lamp:1", "Which door?"),
+    asking("hs_lamp:9", "Order it?", { state: "dismissed" }),
+    asking("hs_lamp:10", "Which colour?", { state: "answered", choices: ["Warm"] }),
+    asking("hs_lamp:11", "Use a dimmer?"),
+    { id: "in_12", from: "me" as const, text: "Check prices too." },
+  ];
+
+  const entries = threadOf({ ...talk(turns), total: 16, before: "hs_lamp:9" }, []);
+
+  assert.equal(openQuestion(entries), "hs_lamp:1");
+  assert.equal(openQuestion(entries, "hs_lamp:11"), "hs_lamp:11");
+  assert.equal(openQuestion(entries, "hs_lamp:10"), "hs_lamp:1");
+  assert.equal(openQuestion(entries, "missing"), "hs_lamp:1");
+  assert.equal(openQuestion(threadOf(talk(turns.slice(1, 3)), [])), undefined);
+});
+
 test("an answer by options is the card's alone, and a typed one stays a reply", () => {
   const picked = asking("1", "Which door?", { state: "answered", choices: ["Yes", "No"] });
   const typed = asking("3", "Order it?", { state: "answered", text: "next week" });
@@ -154,10 +172,12 @@ test("what's on its way to a question rides on its card", () => {
     settles: { ask: "1", answer: { choices: ["Yes"] } },
   };
 
-  const [first, second] = threadOf(talk([asking("1", "Ship it?"), asking("2", "Order it?")]), [
-    answer,
-  ]);
+  const entries = threadOf(talk([asking("1", "Ship it?"), asking("2", "Order it?")]), [answer]);
+  const [first, second] = entries;
+  const failed = { ...answer, failed: { why: "Delivery unconfirmed" } };
 
+  assert.equal(openQuestion(entries, "1"), "2");
+  assert.equal(openQuestion(threadOf(talk([asking("1", "Ship it?")]), [failed])), "1");
   assert.deepEqual([first?.kind, second?.kind], ["ask", "ask"]);
   assert.equal(first?.kind === "ask" && first.sent, answer);
   assert.equal(second?.kind === "ask" && second.sent, undefined);

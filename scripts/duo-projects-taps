@@ -19,6 +19,10 @@ settle
 frame thread-header
 open-up: at-fold thread-messages
 shoot project
+relaunch
+selected chat-tab
+frame thread-header
+frame Peas, dill
 tap thread-header
 settle
 frame drawer-head
@@ -62,7 +66,39 @@ selected sidebar-channel-ch_garden
 tap sidebar-channel-ch_general
 settle
 absent chat-channel
+# This notice names the second of two open questions, well above the newest reply.
+tap pointer-tk_water
+settle
+above thread-header ask-hs_water:19
+above ask-hs_water:19 thread-input
+shoot linked-question
+relaunch
+selected chat-tab
+above thread-header ask-hs_water:19
+above ask-hs_water:19 thread-input
+tap back
+settle
 tap tasks-tab
+settle
+# From Tasks, start with the first question, pinned above a gap in the history.
+tap Water the beds, Needs input
+settle
+above thread-header ask-hs_water:4
+above ask-hs_water:4 thread-input
+above ask-hs_water:4 thread-earlier
+shoot first-question
+open-up: scroll thread-messages
+open-up: settle
+open-up: inactive ask-hs_water:4
+open-up: tap Water the beds, Needs input
+open-up: settle
+open-up: above thread-header ask-hs_water:4
+open-up: above ask-hs_water:4 thread-input
+tap thread-earlier
+settle
+absent thread-earlier
+once Which hose should I price?
+tap back
 settle
 tap Order seeds, Ready
 settle
@@ -71,6 +107,10 @@ frame Peas, dill
 frame Which seeds are missing
 open-up: at-fold thread-messages
 shoot task
+relaunch
+selected tasks-tab
+frame thread-header
+frame Peas, dill
 tap back
 settle
 absent new-task-project

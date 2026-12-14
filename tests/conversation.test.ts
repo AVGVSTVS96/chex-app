@@ -69,6 +69,25 @@ test("archived topics open their own thread even if the last selected project wa
   assert.equal(channels.find((one) => one.id === opened.thread)?.session, project.session);
 });
 
+test("the selected question stays with its Chat thread when the tab remounts", () => {
+  const id = threadId("tk_water");
+
+  const selected = step(
+    { mode: "closed", selected: null, thread: null },
+    { to: "thread", id, ask: "hs_water:19" },
+  );
+
+  const hidden = step(selected, { to: "enable", enabled: false });
+  const visible = step(hidden, { to: "enable", enabled: true });
+  assert.deepEqual(visible.reveal, { visit: 1, ask: "hs_water:19" });
+  assert.deepEqual(step(visible, { to: "thread", id, ask: "hs_water:4" }).reveal, {
+    visit: 2,
+    ask: "hs_water:4",
+  });
+  assert.equal(step(visible, { to: "thread", id: null }).reveal, undefined);
+  assert.equal(step(visible, { to: "select", id: project.id }).reveal, undefined);
+});
+
 const storage = () => {
   let saved: string | null = null;
   const files = new Set<string>();

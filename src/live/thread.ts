@@ -17,6 +17,31 @@ export type Entry =
   | { kind: "said"; key: string; turn: ChatTurn }
   | ({ kind: "ask"; key: string } & Asked);
 
+export interface RevealQuestion {
+  visit: number;
+  ask?: string | undefined;
+}
+
+export const needsAnswer = ({ ask, sent }: Asked) =>
+  ask.state === "open" && (!sent || !!sent.failed);
+
+// WHY: the question named by a notice may have been answered since it was sent.
+export const openQuestion = (entries: Entry[], requested?: string) => {
+  let first: string | undefined;
+
+  for (const entry of entries) {
+    if (entry.kind === "ask" && needsAnswer(entry)) {
+      if (entry.ask.id === requested) {
+        return requested;
+      }
+
+      first ??= entry.ask.id;
+    }
+  }
+
+  return first;
+};
+
 const asksIn = (turns: ChatTurn[], sending: Sent[]) => {
   const asks = turns.flatMap((turn) => turn.ask ?? []);
   const open = asks.filter((ask) => ask.state === "open");

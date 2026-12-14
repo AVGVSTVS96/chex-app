@@ -20,6 +20,28 @@ private struct HistoryPosition: Equatable {
   let scroll: ScrollGeometry
 }
 
+private enum Question: PreferenceKey {
+  typealias Value = (visit: Int, bounds: Anchor<CGRect>)?
+  static let defaultValue: Value = nil
+  static func reduce(value: inout Value, nextValue: () -> Value) {
+    value = value ?? nextValue()
+  }
+}
+
+struct QuestionTarget: ViewModifier, Record {
+  @Field var visit: Int = 0
+
+  func body(content: Content) -> some View {
+    content.anchorPreference(key: Question.self, value: .bounds) { (visit, $0) }
+  }
+}
+
+private struct QuestionPosition: Equatable {
+  let visit: Int
+  let y: CGFloat
+  let height: CGFloat
+}
+
 // The inset reserves the whole dock, including any work line, quote, attachments and multiline
 // field. Its measured height only affects drawing, never layout.
 struct ConversationView: ExpoSwiftUI.View {
@@ -28,6 +50,8 @@ struct ConversationView: ExpoSwiftUI.View {
   @State private var reserved: CGFloat = 0
   @State private var position = ScrollPosition(edge: .bottom)
   @State private var readingAnchor: (distanceFromEnd: CGFloat, height: CGFloat)?
+
+  @State private var questionY: CGFloat?
 
   var body: some View {
     if let children = props.children, children.count == 2 {
@@ -41,6 +65,12 @@ struct ConversationView: ExpoSwiftUI.View {
         ScrollView(.vertical, showsIndicators: false) {
           AnyView(messages)
             .environment(\.messageViewport, head...bottom)
+            .frame(width: room.size.width)
+            .overlayPreferenceValue(Question.self) { question in
+              if let question {
+                reveal(question, available: bottom - head)
+              }
+            }
             .padding(.top, props.head)
         }
         .scrollClipDisabled()
@@ -53,7 +83,10 @@ struct ConversationView: ExpoSwiftUI.View {
           preservePosition(old, new)
         }
         .onScrollPhaseChange { _, phase in
-          if phase == .tracking || phase == .interacting { readingAnchor = nil }
+          if phase == .tracking || phase == .interacting {
+            readingAnchor = nil
+            questionY = nil
+          }
         }
         .accessibilityIdentifier("thread-messages")
         // The mask spans the whole viewport. Measuring inside the inset fades the final row twice.
@@ -78,10 +111,41 @@ struct ConversationView: ExpoSwiftUI.View {
     }
   }
 
+  // Resolve the top of the card against the stack, below the header. Late text layout
+  // changes the stack's height even when the card itself stays at the top.
+  private func reveal(
+    _ question: (visit: Int, bounds: Anchor<CGRect>), available: CGFloat
+  ) -> some View {
+    GeometryReader { stack in
+      let height = stack.size.height
+      let y = max(0, min(stack[question.bounds].minY, height - available))
+      let target = QuestionPosition(visit: question.visit, y: y, height: height)
+      Color.clear
+        .onChange(of: target, initial: true) { old, new in
+          let opening = old == new || old.visit != new.visit
+          guard opening || questionY != nil else { return }
+          questionY = new.y
+          if new.y == 0 {
+            position.scrollTo(edge: .top)
+          } else {
+            position.scrollTo(y: new.y)
+          }
+        }
+        .onDisappear { questionY = nil }
+    }
+    .allowsHitTesting(false)
+  }
+
   // A page takes several layout passes as its text and attachments acquire their heights.
   private func preservePosition(_ old: HistoryPosition, _ new: HistoryPosition) {
     let prior = old.scroll
     let next = new.scroll
+    if let questionY, new.prepended == nil {
+      if abs(next.contentOffset.y - questionY) > 0.5 {
+        position.scrollTo(y: questionY)
+      }
+      return
+    }
     guard new.prepended != nil, prior.containerSize == next.containerSize,
       prior.contentInsets == next.contentInsets
     else {

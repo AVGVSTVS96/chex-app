@@ -42,7 +42,7 @@ export const General = ({
   beside: PointerTarget["id"] | null;
   call: Idle;
   waiting: boolean;
-  onOpen: (id: PointerTarget["id"]) => void;
+  onOpen: (id: PointerTarget["id"], ask?: string) => void;
   onSend: Send | undefined;
   onAnswer: (ask: string, answer: Answer) => void;
   onDismiss: (ask: string) => void;

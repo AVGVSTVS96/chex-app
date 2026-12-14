@@ -12,12 +12,14 @@ import { useWorkDetail } from "@/hooks/use-channels";
 import { openDrawer } from "@/hooks/use-drawer";
 import { useThread } from "@/hooks/use-thread";
 import type { TaskItem } from "@/live/task-list";
+import type { RevealQuestion } from "@/live/thread";
 import { WorkId } from "@/live/work";
 import { GlassButton } from "@/ui/glass-button";
 import { metrics } from "@/ui/tokens";
 
 export interface ThreadSelection {
   id: string;
+  reveal: RevealQuestion;
   back: Back;
   listed: TaskItem | undefined;
   offline: boolean;
@@ -54,13 +56,23 @@ export const ThreadDetail = ({
   }
 
   return item ? (
-    <TaskThread key={item.id} item={item} open={open} foot={foot} />
+    <TaskThread key={item.id} item={item} open={open} foot={foot} reveal={selection.reveal} />
   ) : (
     <WaitingThread offline={offline || direct.offline} missing={work ? direct.missing : loaded} />
   );
 };
 
-const TaskThread = ({ item, open, foot }: { item: TaskItem; open: boolean; foot: number }) => {
+const TaskThread = ({
+  item,
+  open,
+  foot,
+  reveal,
+}: {
+  item: TaskItem;
+  open: boolean;
+  foot: number;
+  reveal: RevealQuestion;
+}) => {
   const thread = useThread(item, open);
   const channel = thread.work?.task ?? thread.detail?.channel ?? item;
 
@@ -73,7 +85,7 @@ const TaskThread = ({ item, open, foot }: { item: TaskItem; open: boolean; foot:
       alignment="top"
       modifiers={[frame({ maxWidth: Infinity, maxHeight: Infinity, alignment: "top" })]}
     >
-      <Thread channel={channel} thread={thread} foot={foot} onDrawer={onDrawer} />
+      <Thread channel={channel} thread={thread} foot={foot} onDrawer={onDrawer} reveal={reveal} />
       <ThreadHeader channel={channel} onDrawer={onDrawer} onDone={thread.setDone} />
     </ZStack>
   );

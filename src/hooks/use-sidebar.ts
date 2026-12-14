@@ -13,7 +13,8 @@ const send = (action: Action) => {
   if (
     sidebar.mode === next.mode &&
     sidebar.selected === next.selected &&
-    sidebar.thread === next.thread
+    sidebar.thread === next.thread &&
+    sidebar.reveal === next.reveal
   ) {
     return;
   }
@@ -33,8 +34,8 @@ export const openSidebar = () => {
   setSidebarOpen(true);
 };
 
-export const showThread = (id: ThreadId | null) => {
-  send({ to: "thread", id });
+export const showThread = (id: ThreadId | null, ask?: string) => {
+  send({ to: "thread", id, ask });
 };
 
 export const selectChannel = (id: ChannelId | null) => {
@@ -54,9 +55,9 @@ const listen = (heard: () => void) => {
 };
 
 export const useSidebar = () => {
-  const { mode, selected, thread } = useSyncExternalStore(listen, () => sidebar);
+  const { mode, selected, thread, reveal } = useSyncExternalStore(listen, () => sidebar);
 
-  return { open: mode === "open", enabled: mode !== "disabled", selected, thread };
+  return { open: mode === "open", enabled: mode !== "disabled", selected, thread, reveal };
 };
 
 export const useSidebarEdge = (on: boolean) => {

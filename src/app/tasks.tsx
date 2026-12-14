@@ -17,6 +17,7 @@ const Tasks = () => {
   const { task: requested } = useLocalSearchParams<Params>();
   const navigation = useNavigation<NavigationProp<{ tasks: Params }>>();
   const [target, setTarget] = useState(requested);
+  const [visit, setVisit] = useState(0);
   useRemember(tasksPath(requested ?? target));
 
   useEffect(() => {
@@ -46,6 +47,7 @@ const Tasks = () => {
         selected
           ? {
               id: target,
+              reveal: { visit },
               back: {
                 to: "Tasks",
                 onPress: () => {
@@ -71,6 +73,7 @@ const Tasks = () => {
             if (task.sessionId === null) {
               openDrawer(task.id);
             } else {
+              setVisit((previous) => previous + 1);
               select(task.id);
             }
           }}

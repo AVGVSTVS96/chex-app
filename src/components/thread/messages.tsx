@@ -29,6 +29,7 @@ import { theme } from "@/theme";
 import { Text } from "@/ui/text";
 import { gutters, metrics, radius, space } from "@/ui/tokens";
 
+import { questionTarget } from "../../../modules/pages/conversation";
 import { Swipe } from "../../../modules/rows";
 
 const { under } = metrics.thread;
@@ -175,12 +176,14 @@ export const Sending = ({
 
 export const Asked = ({
   asked,
+  reveal,
   onAnswer,
   onReply,
   onDismiss,
   onRetry,
 }: {
   asked: Ask;
+  reveal: number | undefined;
   onAnswer: (ask: string, answer: Answer) => void;
   onReply: (quote: ReplyTarget) => void;
   onDismiss: (ask: string) => void;
@@ -195,6 +198,7 @@ export const Asked = ({
       modifiers={[
         padding({ leading: gutters.thread, trailing: gutters.thread }),
         frame({ maxWidth: Infinity, alignment: "leading" }),
+        ...(reveal === undefined ? [] : [questionTarget(reveal)]),
       ]}
     >
       <Swiped turn={asked.turn} asked={asked} onReply={onReply} onDismiss={onDismiss}>

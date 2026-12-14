@@ -24,7 +24,7 @@ export const Lines = ({
   lines: Line[];
   history: HistoryControls;
   beside: PointerTarget["id"] | null;
-  onOpen: (id: PointerTarget["id"]) => void;
+  onOpen: (id: PointerTarget["id"], ask?: string) => void;
   onAnswer: (ask: string, answer: Answer) => void;
   onReply: (quote: ReplyTarget) => void;
   onDismiss: (ask: string) => void;
@@ -80,11 +80,15 @@ export const Lines = ({
       const { linked, turn, text } = line;
       const [one] = linked;
 
+      const open = (id: PointerTarget["id"]) => {
+        onOpen(id, turn.task?.id === id ? turn.task.askId : undefined);
+      };
+
       return (
         <Swiped key={line.key} turn={turn} gutter={0} onReply={onReply}>
           <Said turn={turn} text={text} variant="chat">
             {one && linked.length === 1 ? (
-              <Pointer channel={one} lit={one.id === beside} onOpen={onOpen} />
+              <Pointer channel={one} lit={one.id === beside} onOpen={open} />
             ) : null}
             {linked.length > 1 ? (
               <Column
@@ -92,7 +96,7 @@ export const Lines = ({
                 spacing={0}
                 modifiers={[padding({ bottom: metrics.chat.pointer.above })]}
               >
-                <Chips channels={linked} onOpen={onOpen} />
+                <Chips channels={linked} onOpen={open} />
               </Column>
             ) : null}
           </Said>

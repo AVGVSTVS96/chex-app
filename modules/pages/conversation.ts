@@ -1,3 +1,4 @@
+import { createModifier } from "@expo/ui/swift-ui/modifiers";
 import { requireNativeView } from "expo";
 import type { ReactElement } from "react";
 
@@ -12,3 +13,5 @@ interface Props {
 
 export const ConversationView =
   process.env.EXPO_OS === "ios" ? requireNativeView<Props>("Pages", "ConversationView") : null;
+
+export const questionTarget = (visit: number) => createModifier("questionTarget", { visit });
