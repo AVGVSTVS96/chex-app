@@ -85,7 +85,7 @@ def check(fixture, suites, args, head):
     answers = "" if local else f"scripts/duo-{fixture}.json"
     files = ["src", "assets", "modules", "plugins", "patches", ":(top,glob)*.json", ":(top,glob)*.config.*", "uitests",
              "scripts/duo", "scripts/duo_check.py", "scripts/duo-source.sh", "scripts/release.sh",
-             "scripts/devicehub.c", "scripts/duo-chex.mjs", "scripts/duo-channels.json",
+             "scripts/devicehub.c", "scripts/duo-chex.mjs", "scripts/duo-channels.json", "scripts/duo-sessions.json",
              "scripts/duo-media.jpg", *[f"scripts/{name}" for name in suites]]
     files.extend(["scripts/duo-local.mjs", "tests/worker.test.mjs"] if local else [answers])
     tree = git("ls-files", "--stage", "--", *files)

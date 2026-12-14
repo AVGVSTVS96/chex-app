@@ -7,13 +7,8 @@ import type {
   ViewStyle,
 } from "react-native";
 
-import { CallAsk } from "@/components/call-ask";
 import { LinkCard } from "@/components/link-card";
 import { SentMedia } from "@/components/media/sent";
-import type { Chosen } from "@/hooks/use-asks";
-import type { CallCard } from "@/live/agents";
-import type { Sent } from "@/live/asks";
-import type { TaskId } from "@/live/tasks";
 import type { TranscriptEntry } from "@/live/types";
 import { motion } from "@/motion";
 import { theme } from "@/theme";
@@ -23,36 +18,26 @@ import { Turn } from "@/ui/turn";
 
 type ScrollEvent = NativeSyntheticEvent<NativeScrollEvent>;
 
-const NO_CARDS: CallCard[] = [];
-
 export const Transcript = ({
   entries,
   active,
   size = "regular",
   emptyAt = "end",
-  cards = NO_CARDS,
   content,
-  onAnswer,
-  onOpenTask,
 }: {
   entries: TranscriptEntry[];
   active: boolean;
   size?: "regular" | "large" | undefined;
   emptyAt?: "end" | "center";
-  cards?: CallCard[];
   content?: ViewStyle;
-  onAnswer?: (card: CallCard, option: Chosen) => Promise<Sent>;
-  onOpenTask?: ((task: TaskId) => void) | undefined;
 }) => {
   const scroll = useRef<ScrollViewInstance>(null);
   const following = useRef(true);
   const touching = useRef(false);
 
-  const visible = entries.filter(
+  const moments = entries.filter(
     (entry) => entry.media !== undefined || entry.item !== undefined || entry.text.trim() !== "",
   );
-
-  const moments = interleave(visible, cards);
 
   useEffect(() => {
     if (!active) {
@@ -100,19 +85,6 @@ export const Transcript = ({
     >
       {moments.length ? (
         moments.map((moment) => {
-          if ("ask" in moment) {
-            return (
-              <CallAsk
-                key={`ask ${moment.ask.id}`}
-                card={moment}
-                onAnswer={async (option) => {
-                  await onAnswer?.(moment, option);
-                }}
-                onOpenTask={() => onOpenTask?.(moment.ask.task)}
-              />
-            );
-          }
-
           if (moment.item) {
             return <LinkCard key={moment.id} item={moment.item} />;
           }
@@ -136,17 +108,6 @@ export const Transcript = ({
       )}
     </ScrollView>
   );
-};
-
-const interleave = (entries: TranscriptEntry[], cards: CallCard[]) => {
-  const moments: (TranscriptEntry | CallCard)[] = [...entries];
-
-  for (const card of [...cards].sort((a, b) => a.at - b.at)) {
-    const after = moments.findIndex((moment) => !("ask" in moment) && moment.startMs > card.at);
-    moments.splice(after === -1 ? moments.length : after, 0, card);
-  }
-
-  return moments;
 };
 
 const Line = ({ entry, size }: { entry: TranscriptEntry; size: "regular" | "large" }) => {

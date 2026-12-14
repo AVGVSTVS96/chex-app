@@ -5,16 +5,9 @@ import { follow } from "./watch";
 
 export const sessionOf = (item: TaskItem) => ("session" in item ? item.session : item.sessionId);
 
-export const conversationKey = (item: TaskItem, session = sessionOf(item)) =>
-  JSON.stringify([item.id, session]);
+export const conversationKey = (item: TaskItem) => JSON.stringify([item.id, sessionOf(item)]);
 
-export const previousKey = (item: TaskItem) => {
-  const before = item.previousSessions?.[0];
-
-  return before && before !== sessionOf(item) ? conversationKey(item, before) : null;
-};
-
-// WHY: A chat poll can observe a reset before the directory switches sessions.
+// WHY: refuse writes when a cached directory points to a different session than the open chat.
 export const writeTarget = (item: TaskItem | undefined, chat: Chat | undefined) => {
   const session = item && sessionOf(item);
 

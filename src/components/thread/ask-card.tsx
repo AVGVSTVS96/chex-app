@@ -20,7 +20,6 @@ import { Failure } from "@/components/tasks/parts";
 import { openURL, useFailures } from "@/hooks/use-failures";
 import { useNow } from "@/hooks/use-now";
 import type { Sent } from "@/hooks/use-sends";
-import { PICK } from "@/live/asks";
 import type { AskTurn } from "@/live/tasks";
 import { askAction } from "@/live/thread";
 import { motion } from "@/motion";
@@ -189,7 +188,7 @@ const Action = ({ ask }: { ask: AskTurn }) => {
 };
 
 const saysOf = (label: string, pick: boolean, ticked: boolean) =>
-  [label, ...(pick ? [PICK] : []), ...(ticked ? ["chosen"] : [])].join(", ");
+  [label, ...(pick ? ["chex’s pick"] : []), ...(ticked ? ["chosen"] : [])].join(", ");
 
 const Tile = ({
   label,

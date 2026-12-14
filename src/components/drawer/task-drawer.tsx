@@ -1,12 +1,5 @@
-import { Button, Image, Menu, Rectangle } from "@expo/ui/swift-ui";
-import {
-  accessibilityLabel,
-  background,
-  contentShape,
-  foregroundStyle,
-  frame,
-  shapes,
-} from "@expo/ui/swift-ui/modifiers";
+import { Rectangle } from "@expo/ui/swift-ui";
+import { foregroundStyle } from "@expo/ui/swift-ui/modifiers";
 import { router, useGlobalSearchParams } from "expo-router";
 import { useEffect, useEffectEvent, useRef, useState } from "react";
 import { DynamicColorIOS, Pressable, StyleSheet, Text, View } from "react-native";
@@ -26,12 +19,10 @@ import { Glyph } from "@/components/glyph";
 import { UNREACHED } from "@/components/tasks/parts";
 import { useChannelDetail, useWorkDetail } from "@/hooks/use-channels";
 import { closeDrawer, openDrawer, useOpenDrawer } from "@/hooks/use-drawer";
-import { openURL, useFailures } from "@/hooks/use-failures";
 import { useNow } from "@/hooks/use-now";
 import { useUnstartedTask } from "@/hooks/use-tasks";
 import { ChannelId } from "@/live/channels";
 import { standingLine } from "@/live/drawer";
-import { PLACES, placeOf } from "@/live/inbox";
 import { SIGN_TONE, taskTitle } from "@/live/task-list";
 import type { TaskItem } from "@/live/task-list";
 import { WorkId, isWorkId } from "@/live/work";
@@ -84,8 +75,8 @@ export const TaskDrawer = ({ room }: { room: Room }) => {
 
 const useDrawerDetail = (id: TaskItem["id"], open: boolean) => {
   const channel = useChannelDetail(isWorkId(id) ? null : id, open);
-  const task = isWorkId(id) ? id : channel.detail?.channel.migratedTaskId;
-  const work = useWorkDetail(task ?? null, open);
+  const task = isWorkId(id) ? id : null;
+  const work = useWorkDetail(task, open);
   const source = task ? work : channel;
   const item = task ? work.detail?.task : channel.detail?.channel;
   const brief = unstarted(work.detail?.task);
@@ -279,14 +270,8 @@ const Bare = () => (
 );
 
 const Head = ({ item, now }: { item: TaskItem; now: Date }) => {
-  const tries = useFailures();
-  const [failed] = Object.values(tries.failed);
   const { name, word, sign } = taskTitle(item);
   const standing = "kind" in item ? standingLine(item, now) : [];
-
-  const links = ("kind" in item ? item.bindings : []).flatMap(({ platform, link }) =>
-    link === null || link === "" ? [] : [{ platform, link }],
-  );
 
   return (
     <>
@@ -294,48 +279,14 @@ const Head = ({ item, now }: { item: TaskItem; now: Date }) => {
         <Text accessibilityRole="header" style={[styles.title, styles.name]}>
           {name}
         </Text>
-        {links.length ? (
-          <Host matchContents style={styles.more}>
-            <Menu
-              testID="drawer-more"
-              label={
-                <Image
-                  systemName="ellipsis"
-                  size={metrics.symbol.bar}
-                  color={theme.secondary}
-                  modifiers={[
-                    frame({ width: touch.drawer, height: touch.drawer }),
-                    background(theme.quiet, shapes.circle()),
-                    contentShape(shapes.circle()),
-                  ]}
-                />
-              }
-              modifiers={[accessibilityLabel("More")]}
-            >
-              {links.map(({ platform, link }) => (
-                <Button
-                  key={link}
-                  label={`Open in ${PLACES[placeOf(platform)]}`}
-                  systemImage="arrow.up.right"
-                  onPress={() => {
-                    void tries.attempt(link, "Not opened", async () => {
-                      await openURL(link);
-                    });
-                  }}
-                />
-              ))}
-            </Menu>
-          </Host>
-        ) : null}
         <Close />
       </View>
-      {failed === undefined && !("subject" in item && item.status === "suggested") ? (
+      {"subject" in item && item.status === "suggested" ? null : (
         <Text testID="drawer-status" style={styles.status}>
           <Text style={{ color: theme[SIGN_TONE[sign]] }}>{word}</Text>
           {standing.map((part) => ` · ${part}`).join("")}
         </Text>
-      ) : null}
-      {failed === undefined ? null : <Text style={[styles.status, styles.failed]}>{failed}</Text>}
+      )}
     </>
   );
 };
@@ -389,7 +340,6 @@ const styles = StyleSheet.create({
   titled: { flexDirection: "row", alignItems: "flex-start", gap: space[2] },
   title: { flex: 1, paddingTop: metrics.drawer.head.title },
   name: { ...textOf("heading"), color: theme.text },
-  more: circle(touch.drawer),
   quiet: {
     ...circle(touch.drawer),
     alignItems: "center",

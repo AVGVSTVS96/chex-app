@@ -24,7 +24,7 @@ tap-at 40 20
 wait 1
 absent task-drawer
 shoot closed-again
-launch chexapp:///tasks?task=hs_garden
+launch chexapp:///tasks?task=tk_garden
 wait 3
 tap thread-header
 wait 1

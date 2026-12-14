@@ -45,7 +45,6 @@ const project = Channel.parse({
 test("only actual tasks appear alongside one another after the channel split", () => {
   const { now, suggestions, earlier } = tasksOf(
     [
-      project,
       work,
       Work.parse({ ...work, id: "tk_closed", status: "completed" }),
       Work.parse({ ...work, id: "tk_ready", status: "ready", runState: "idle" }),

@@ -25,14 +25,14 @@ open-up: at-fold thread-messages
 tap back
 absent thread-header
 frame chat-menu
-launch chexapp:///tasks?task=hs_garden
+launch chexapp:///tasks?task=tk_garden
 selected tasks-tab
 still thread-header
 open-up: at-fold thread-messages
 shoot task
 tap back
 absent thread-header
-open chexapp:///tasks?task=hs_garden
+open chexapp:///tasks?task=tk_garden
 still thread-header
 tap chat-tab
 tap tasks-tab
@@ -41,7 +41,7 @@ tap back
 absent thread-header
 frame new-task-input
 # Even when the detail has no content and no side column carries Back, the list is reachable.
-launch chexapp:///tasks?task=hs_missing
+launch chexapp:///tasks?task=tk_missing
 selected tasks-tab
 absent thread-header
 shoot missing

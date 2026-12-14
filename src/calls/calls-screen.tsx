@@ -20,7 +20,6 @@ import { timeOf } from "@/calls/words";
 import type { PersonaVariant } from "@/components/persona/variants";
 import type { Back } from "@/components/tasks/bar";
 import { VoiceSettings } from "@/components/voice-settings";
-import { useAgentLine } from "@/hooks/use-agent-line";
 import { useCallActivity } from "@/hooks/use-call-activity";
 import { useCallFeedback } from "@/hooks/use-call-feedback";
 import { REACTIONS, useCallPreferences } from "@/hooks/use-call-preferences";
@@ -33,9 +32,7 @@ import { useTalk } from "@/hooks/use-talk";
 import { useTrouble } from "@/hooks/use-trouble";
 import { useVoicePreference } from "@/hooks/use-voice-preference";
 import { activityOrb } from "@/live/activity-orb";
-import type { CallCard } from "@/live/agents";
 import type { CallId, CallSummary } from "@/live/calls";
-import type { TaskId } from "@/live/tasks";
 import type { LiveVoice } from "@/live/voices";
 import { motion } from "@/motion";
 import { useColumn, useColumnBack, useDockFoot } from "@/screens/shell";
@@ -53,19 +50,17 @@ export const CallsScreen = ({
   room,
   opening,
   link,
-  onTasks,
 }: {
   room: Room;
   opening: Opening;
   link: { open?: Opening } | undefined;
-  onTasks: (at: { task?: TaskId; agent?: string }) => void;
 }) => {
   const voices = useVoicePreference();
   const persona = usePersonaPreference();
   const preferences = useCallPreferences();
   const history = useCalls();
 
-  const { call, agent, cards, start, end, toggleMute, trouble, tried } = useLiveCall({
+  const { call, start, end, toggleMute, trouble, tried } = useLiveCall({
     preferences,
     voice: voices.voice,
     persona: persona.variant,
@@ -81,7 +76,7 @@ export const CallsScreen = ({
   const arrangement = arrange(room, column);
   const both = arrangement.words !== undefined;
 
-  const scene = useScene({ opening, link, call, cards, history, both, now });
+  const scene = useScene({ opening, link, call, history, both, now });
   const { panel, setPanel, setViewing, words, covered } = scene;
   const settings = scene.page !== undefined;
 
@@ -146,7 +141,6 @@ export const CallsScreen = ({
           words={wordsOf(call)}
           look={orb}
           ready={voices.loaded}
-          agent={agent}
           trouble={trouble}
           historyOpen={panel === "calls"}
           covered={covered || settings}
@@ -161,9 +155,6 @@ export const CallsScreen = ({
           onStart={startCall}
           onMute={mute}
           onEnd={endCall}
-          onAgent={() => {
-            onTasks(agent?.agent === undefined ? {} : { agent: agent.agent });
-          }}
           onEnded={(id) => {
             const ended = scene.past?.find((one) => one.id === id);
 
@@ -187,12 +178,6 @@ export const CallsScreen = ({
               bar: { foot: dock, look: orb, onBack: leave, onMute: mute, onEnd: endCall },
               again: startCall,
             })}
-            onOpenTask={(task) => {
-              onTasks({ task });
-            }}
-            onOpenAgent={(taskAgent) => {
-              onTasks({ agent: taskAgent });
-            }}
           />
         )}
         {!covered && !settings && (
@@ -239,7 +224,6 @@ const useScene = ({
   opening,
   link,
   call,
-  cards,
   history,
   both,
   now,
@@ -247,7 +231,6 @@ const useScene = ({
   opening: Opening;
   link: { open?: Opening } | undefined;
   call: Call;
-  cards: CallCard[];
   history: ReturnType<typeof useCalls>;
   both: boolean;
   now: Date;
@@ -276,7 +259,7 @@ const useScene = ({
   }
 
   const { shown } = scene;
-  const words = useWords(shown, call, live, cards);
+  const words = useWords(shown, call, live);
   const page = panel === "calls" ? undefined : panel;
 
   return {
@@ -307,7 +290,6 @@ const useLiveCall = ({
   held: CallId | null;
   onEnded: (call: CallSummary) => void;
 }) => {
-  const activity = useAgentLine(preferences.haptics);
   const { call, start, end, toggleMute } = useCall(held);
   const { tried, troubleNow: trouble } = useTrouble(callIdOf(call));
   useCallFeedback(call.kind === "here" && call.phase === "live", preferences);
@@ -317,12 +299,8 @@ const useLiveCall = ({
     end,
   });
 
-  const active = activity.call !== null && activity.call === callIdOf(call);
-
   return {
     call,
-    agent: active ? activity.line : null,
-    cards: active ? activity.cards : [],
     start,
     end,
     toggleMute,
@@ -413,7 +391,6 @@ const useWords = (
   shown: CallSummary | "live" | undefined,
   call: Call,
   live: CallSummary | undefined,
-  cards: CallCard[],
 ): Words | undefined => {
   const { call: record, failed } = usePastCall(shown === "live" ? undefined : shown?.id);
 
@@ -423,7 +400,6 @@ const useWords = (
       started: call.kind === "elsewhere" ? call.record.started : live?.started,
       tasks: live?.tasks,
       entries: wordsOf(call),
-      cards,
     };
   }
 

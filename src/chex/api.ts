@@ -1,18 +1,14 @@
 import * as z from "zod/mini";
 
-import { AgentActivity } from "../live/agents";
-import { AskList, Check, Sent, Words } from "../live/asks";
-import type { AskId } from "../live/asks";
 import { CallId, CallList, CallRecord } from "../live/calls";
-import { ChannelDetail, ChannelList, Made, hasTasks } from "../live/channels";
+import { ChannelDetail, ChannelList, Made } from "../live/channels";
 import type { ChannelId } from "../live/channels";
 import type { Conversation } from "../live/chat";
 import { Shared } from "../live/media";
 import type { MediaId, Picked } from "../live/media";
 import { Talk } from "../live/talk";
 import type { TalkChange } from "../live/talk";
-import { Chat, TaskCounts, TaskList, TaskOrPage } from "../live/tasks";
-import type { TaskId } from "../live/tasks";
+import { Chat } from "../live/tasks";
 import type { SessionAPI } from "../live/types";
 import { Work, WorkDetail, WorkList, isWorkId } from "../live/work";
 import type { AttachmentPath, WorkId } from "../live/work";
@@ -46,7 +42,7 @@ export const createChex = ({ request, send, source, upload }: Client) => {
     return shared.length ? { media: shared.map((one) => one.id) } : {};
   };
 
-  const madeBy = async (path: string, body?: Named | { prompt: string; key: string }) => {
+  const madeBy = async (path: string, body?: Named) => {
     const { channel } = await request(path, Made, { method: "POST", body });
 
     return channel;
@@ -68,10 +64,10 @@ export const createChex = ({ request, send, source, upload }: Client) => {
   };
 
   const callSession: SessionAPI = {
-    create: async (sdp, voice, about) => {
+    create: async (sdp, voice) => {
       const { session: opened, transport } = await request("/session", Opened, {
         method: "POST",
-        body: { sdp, voice, from: "app", about: about === "asks" ? about : about?.task },
+        body: { sdp, voice, from: "app" },
       });
 
       return { sdp: transport.sdp, sessionId: opened.id };
@@ -108,20 +104,6 @@ export const createChex = ({ request, send, source, upload }: Client) => {
       change: async (change: TalkChange) =>
         await request("/settings", Talk, { method: "PUT", body: change }),
     },
-    activity: {
-      watch: async (after: number | undefined, signal: AbortSignal) => {
-        try {
-          return await request("/activity", AgentActivity, { after, signal });
-        } catch (error) {
-          // WHY: chex retired the call's agent board. Without a version the watcher stops here.
-          if (error instanceof RefusedError && error.status === 404) {
-            return { version: undefined, call: null, tasks: [], asks: [] };
-          }
-
-          throw error;
-        }
-      },
-    },
     calls: {
       list: async (after?: number, signal?: AbortSignal) =>
         await request("/calls", CallList, { after, signal }),
@@ -132,24 +114,6 @@ export const createChex = ({ request, send, source, upload }: Client) => {
       },
       media: async (id: CallId, shared: MediaId[]) => {
         await send(`/calls/${enc(id)}/media`, { body: { media: shared } });
-      },
-    },
-    tasks: {
-      list: async (after?: number, signal?: AbortSignal) =>
-        await request("/tasks", TaskList, { after, signal }),
-      counts: async (after?: number, signal?: AbortSignal) =>
-        await request("/tasks/summary", TaskCounts, { after, signal }),
-      get: async (id: TaskId) => await request(`/tasks/${enc(id)}`, TaskOrPage),
-      chat: async (id: TaskId, after?: number, signal?: AbortSignal) =>
-        await request(`/tasks/${enc(id)}/chat`, Chat, { after, signal }),
-      talk: async (id: TaskId) => {
-        await send(`/tasks/${enc(id)}/talk`);
-      },
-      send: async (id: TaskId, text: string, key: string, picked: Picked[] = []) => {
-        await send(`/tasks/${enc(id)}/chat`, { body: { text, key, ...(await mediaOf(picked)) } });
-      },
-      stop: async (id: TaskId) => {
-        await send(`/tasks/${enc(id)}/stop`);
       },
     },
     channels: {
@@ -167,20 +131,6 @@ export const createChex = ({ request, send, source, upload }: Client) => {
       upload: (id: string) => source(`/uploads/${enc(id)}`),
       get: async (id: ChannelId, after?: number, signal?: AbortSignal) =>
         await request(`/channels/${enc(id)}`, ChannelDetail, { after, signal }),
-    },
-    // WHY: cached channels may predate the rollout. A legacy task write on new chex would create a Telegram topic.
-    createTask: async (prompt: string, key: string) => {
-      const { channels } = await request("/channels", ChannelList);
-
-      if (hasTasks(channels)) {
-        return await createWork(prompt, key);
-      }
-
-      if (!channels.length || channels.some((channel) => channel.status === undefined)) {
-        throw new Error("Couldn’t determine how to create a task. Try again.");
-      }
-
-      return await madeBy("/channels", { prompt, key });
     },
     work: {
       attachment: (path: AttachmentPath) => source(path),
@@ -225,40 +175,6 @@ export const createChex = ({ request, send, source, upload }: Client) => {
       },
       dismiss: async ({ id, session }: Conversation, askId: string) => {
         await send(`${threadPath(id)}/dismiss`, { body: { askId, session } });
-      },
-    },
-    asks: {
-      list: async (after?: number, signal?: AbortSignal) =>
-        await request("/asks", AskList, { after, signal }),
-      check: async () => await request("/asks/check", Check),
-      shot: (id: AskId, n: number) => source(`/asks/${enc(id)}/shots/${n}`),
-      words: async (id: AskId) => await request(`/asks/${enc(id)}/words`, Words),
-      answer: async (id: AskId, label: string | string[], picked: Picked[] = []) =>
-        await request(`/asks/${enc(id)}/answer`, Sent, {
-          method: "POST",
-          body: {
-            ...(Array.isArray(label) ? { labels: label } : { label }),
-            ...(await mediaOf(picked)),
-          },
-        }),
-      note: async (id: AskId, text: string, picked: Picked[] = []) =>
-        await request(`/asks/${enc(id)}/note`, Sent, {
-          method: "POST",
-          body: { text, ...(await mediaOf(picked)) },
-        }),
-      dismiss: async (id: AskId) =>
-        await request(`/asks/${enc(id)}/dismiss`, Sent, { method: "POST" }),
-      undo: async (id: AskId) => {
-        await send(`/asks/${enc(id)}/undo`);
-      },
-      act: async (id: string) => {
-        await send(`/stuck/${enc(id)}/act`);
-      },
-      read: async (id: string) => {
-        await send(`/fresh/${enc(id)}/read`);
-      },
-      talk: async () => {
-        await send("/asks/talk");
       },
     },
   };

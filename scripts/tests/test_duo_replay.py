@@ -57,7 +57,7 @@ class ReplayTest(unittest.TestCase):
 
     def test_explicit_scenario_cannot_inherit_saved_reads_or_change_chat(self):
         self.assertEqual(self.request("/stale").getresponse().status, 404)
-        self.assertEqual(self.request("/tasks").getresponse().status, 200)
+        self.assertEqual(self.request("/v2/tasks").getresponse().status, 200)
         before = json.load(self.request(CHAT).getresponse())
         response = self.request(CHAT, {"text": "Tulips", "key": "app-1"}).getresponse()
         self.assertEqual(response.status, 204)

@@ -34,13 +34,10 @@ export const ThreadDetail = ({
   foot: number;
 }) => {
   const { id, listed, loaded, offline } = selection;
-  const migrated = listed && "kind" in listed ? listed.migratedTaskId : undefined;
-  const work = migrated ?? WorkId.safeParse(listed?.id ?? id).data;
+  const work = WorkId.safeParse(listed?.id ?? id).data;
 
   // WHY: a link can arrive before the list has caught up with Start task.
-  const started =
-    !migrated && listed !== undefined && !("sessionId" in listed && listed.sessionId === null);
-
+  const started = listed !== undefined && !("sessionId" in listed && listed.sessionId === null);
   const direct = useWorkDetail(work ?? null, open && !started);
   const item = started ? listed : direct.detail?.task;
   const brief = item && "sessionId" in item && item.sessionId === null ? item : undefined;

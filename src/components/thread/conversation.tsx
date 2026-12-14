@@ -4,8 +4,9 @@ import type { ReactNode } from "react";
 
 import { Composer } from "@/components/thread/composer";
 import type { Idle, Send } from "@/components/thread/composer";
-import { draftKey, useReply } from "@/hooks/use-draft";
+import { useReply } from "@/hooks/use-draft";
 import { useField } from "@/hooks/use-field";
+import { conversationKey } from "@/live/read";
 import { workSign } from "@/live/task-list";
 import type { TaskItem } from "@/live/task-list";
 import type { ReplyTarget } from "@/live/tasks";
@@ -31,7 +32,7 @@ export const Conversation = ({
   children: (onReply: (quote: ReplyTarget) => void) => ReactNode;
 }) => {
   const field = useField();
-  const draft = draftKey(channel);
+  const draft = conversationKey(channel);
   const [replying, setReplying] = useReply(draft);
   const chat = variant === "chat";
   const placeholder = chat ? "Message chex" : "Add a reply";
@@ -41,7 +42,7 @@ export const Conversation = ({
   return (
     ConversationView && (
       <ConversationView
-        key={draft.scope}
+        key={draft}
         head={chat ? metrics.chat.head : metrics.head.under}
         clearance={metrics.chat.foot}
         headColors={mask.chat.head}

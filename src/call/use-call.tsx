@@ -25,7 +25,7 @@ import { LiveSession } from "@/live/session";
 import { batchOf, deliver, retrying, settle } from "@/live/shares";
 import type { Sent } from "@/live/shares";
 import { createTransport } from "@/live/transport";
-import type { CallAbout, Levels } from "@/live/types";
+import type { Levels } from "@/live/types";
 import type { LiveVoice } from "@/live/voices";
 
 import { CallInterruptions } from "../../modules/call-interruptions";
@@ -145,8 +145,8 @@ export const useCall = (held: CallId | null) => {
 
   return {
     call,
-    start: async (voice: LiveVoice, about?: CallAbout) => {
-      await session.start(voice, about);
+    start: async (voice: LiveVoice) => {
+      await session.start(voice);
     },
     end: async () => {
       await (call.kind === "elsewhere" ? elsewhere.hangUp() : session.stop());

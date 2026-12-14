@@ -1,6 +1,6 @@
 import * as z from "zod/mini";
 
-import { AgentTrail, OpenAsk, ReplyFile, SessionId, TaskStep, WorkId, taskTime } from "./tasks";
+import { AgentTrail, OpenAsk, ReplyFile, SessionId, TaskStep, taskTime } from "./tasks";
 
 export const ChannelId = z
   .string()
@@ -29,15 +29,10 @@ export const Channel = z.object({
   name: z.string(),
   kind: z.catch(z.enum(["general", "channel"]), "channel"),
   session: SessionId,
-  migratedTaskId: z.optional(WorkId),
-  previousSessions: z.optional(z.array(SessionId)),
   status: z.optional(z.nullable(z.string())),
   workspace: z.optional(z.nullable(z.string())),
   archived: z.boolean(),
   updatedAt: z.string(),
-  bindings: z.array(
-    z.object({ platform: z.string(), link: z.nullable(z.string()), primary: z.boolean() }),
-  ),
   live: z.optional(ChannelLive),
 });
 
@@ -78,17 +73,8 @@ export type ChannelDetail = z.infer<typeof ChannelDetail>;
 export const generalOf = (channels: Channel[]) =>
   channels.find((channel) => channel.kind === "general");
 
-// WHY: chex added workspace (null for an unscoped channel) when tasks got their own API.
-const separate = (channel: Channel) => channel.workspace !== undefined;
-
-export const hasTasks = (channels: Channel[]) => channels.some(separate);
-
-export const isTaskTopic = (channel: Channel) => channel.kind === "channel" && !separate(channel);
-
 export const sidebarChannelsOf = (channels: Channel[]) =>
-  channels.filter(
-    (channel) => !channel.archived && !channel.migratedTaskId && !isTaskTopic(channel),
-  );
+  channels.filter((channel) => !channel.archived);
 
 export type Sign = "needs" | "failed" | "working" | "idle" | "done";
 

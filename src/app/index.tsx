@@ -1,5 +1,5 @@
 import * as Linking from "expo-linking";
-import { useLocalSearchParams, useRouter } from "expo-router";
+import { useLocalSearchParams } from "expo-router";
 import { useEffect, useState } from "react";
 import type { ReactElement } from "react";
 
@@ -25,29 +25,11 @@ const Home = () => {
   );
 };
 
-const Calls = ({ opening, link }: { opening: Opening; link: { open: Opening } | undefined }) => {
-  const router = useRouter();
-
-  return (
-    <WindowRoom>
-      {(room) =>
-        room && (
-          <CallsScreen
-            room={room}
-            opening={opening}
-            link={link}
-            onTasks={({ task, agent }) => {
-              router.navigate({
-                pathname: "/tasks",
-                params: { ...(task && { task }), ...(agent !== undefined && { agent }) },
-              });
-            }}
-          />
-        )
-      }
-    </WindowRoom>
-  );
-};
+const Calls = ({ opening, link }: { opening: Opening; link: { open: Opening } | undefined }) => (
+  <WindowRoom>
+    {(room) => room && <CallsScreen room={room} opening={opening} link={link} />}
+  </WindowRoom>
+);
 
 const Split = ({ params, children }: { params: Params; children: ReactElement }) => {
   const split = one(params.split);

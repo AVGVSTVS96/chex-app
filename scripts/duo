@@ -734,7 +734,7 @@ sync_harness() {
   local stage_h=$home/harness-stage-$$
   mkdir -p "$stage_h"
   cp -a "$repo/scripts/duo" "$repo/scripts/release.sh" "$repo/scripts/devicehub.c" \
-    "$repo/scripts/duo-chex.mjs" "$repo/scripts/duo-channels.json" "$repo/scripts/duo-media.jpg" "$repo/uitests" "$stage_h/"
+    "$repo/scripts/duo-chex.mjs" "$repo/scripts/duo-channels.json" "$repo/scripts/duo-sessions.json" "$repo/scripts/duo-media.jpg" "$repo/uitests" "$stage_h/"
   rm -rf "$stage_h/uitests/DuoTests.xcodeproj"
   [ "$CHEX" != live ] || install -m 600 "$release/.env.local" "$stage_h/.env.local"
   [ -z "${ANSWERS:-}" ] || cp -a "$ANSWERS" "$stage_h/also.json"

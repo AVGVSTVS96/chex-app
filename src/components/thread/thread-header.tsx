@@ -14,7 +14,7 @@ import { StyleSheet, View } from "react-native";
 import type { SFSymbol } from "sf-symbols-typescript";
 
 import { useChrome } from "@/components/tasks/bar";
-import { isTaskTopic, whenOf } from "@/live/channels";
+import { whenOf } from "@/live/channels";
 import type { Sign as SignState } from "@/live/channels";
 import { SIGN_TONE, taskTitle } from "@/live/task-list";
 import type { TaskItem } from "@/live/task-list";
@@ -93,7 +93,7 @@ export const ThreadHeader = ({
           </Column>
         </Row>
       </Pressed>
-      {!onDone || ("kind" in channel && !isTaskTopic(channel)) ? null : (
+      {!onDone || "kind" in channel ? null : (
         <Button
           onPress={() => {
             onDone(!done);

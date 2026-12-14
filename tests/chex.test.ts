@@ -5,14 +5,12 @@ import * as z from "zod";
 
 import { createChex } from "../src/chex/api";
 import { RefusedError, createClient } from "../src/chex/client";
-import { AgentActivity } from "../src/live/agents";
-import { AskId } from "../src/live/asks";
 import { CallId, CallList, CallRecord, timeline } from "../src/live/calls";
-import { ChannelId, generalOf, hasTasks, sidebarChannelsOf } from "../src/live/channels";
+import { ChannelId, generalOf, sidebarChannelsOf } from "../src/live/channels";
 import { resourceOf } from "../src/live/drawer";
 import { MediaId } from "../src/live/media";
 import { Talk } from "../src/live/talk";
-import { TaskId } from "../src/live/tasks";
+import { SessionId } from "../src/live/tasks";
 import { follow } from "../src/live/watch";
 import type { Following } from "../src/live/watch";
 import { WorkId } from "../src/live/work";
@@ -42,11 +40,12 @@ const sentText = (init?: RequestInit) => z.string().parse(init?.body);
 const sentJson = (init?: RequestInit) => Json.parse(JSON.parse(sentText(init)));
 const sentTextIfAny = (init?: RequestInit) => z.string().nullish().parse(init?.body) ?? "";
 
-const answerWith = async (response: Response) =>
-  await chexAt(async () => response).asks.answer(AskId.parse("a"), "Yes");
+const answerWith = async (response: Response) => {
+  await chexAt(async () => response).chat.answer(thread, "a", "1", ["Yes"]);
+};
 
 const live = CallId.parse("live_1");
-const thread = TaskId.parse("telegram:-100:908");
+const thread = { id: WorkId.parse("tk_demo"), session: SessionId.parse("hs_demo") };
 const summary = { id: "live_1", started: "2026-10-14T06:00:00.000Z", from: "app" };
 
 test("a build without the chex address says how to set it and asks nothing", async () => {
@@ -91,17 +90,6 @@ test("sends the offer and voice to chex and reads OpenAI’s session back", asyn
   });
 });
 
-test("a call started from a task or for your asks tells chex which", async () => {
-  const seen: { url: string; init: RequestInit | undefined }[] = [];
-  const chex = answering({ session: { id: "live_1" }, transport: { sdp: "answer" } }, seen);
-  await chex.session.create("offer", "cedar", { task: thread });
-  await chex.session.create("offer", "cedar", "asks");
-  assert.deepEqual(
-    seen.map(({ init }) => z.object({ about: z.string() }).parse(sentJson(init)).about),
-    [thread, "asks"],
-  );
-});
-
 test("ends a call, and marks when the phone takes its audio and gives it back", async () => {
   const seen: { url: string; init: RequestInit | undefined }[] = [];
   const chex = answering(null, seen);
@@ -113,17 +101,6 @@ test("ends a call, and marks when the phone takes its audio and gives it back", 
       ["DELETE", `${chexUrl}/session`, { sessionId: "live_1" }],
       ["POST", `${chexUrl}/calls/live_1/moments`, { kind: "paused" }],
     ],
-  );
-});
-
-test("answers a question with one pick, or with several together", async () => {
-  const seen: { url: string; init: RequestInit | undefined }[] = [];
-  const chex = answering({ thread: "t", topic: "General", settled: 1, missed: 0 }, seen);
-  await chex.asks.answer(AskId.parse("a"), "iikb");
-  await chex.asks.answer(AskId.parse("a"), ["iikb", "brim"]);
-  assert.deepEqual(
-    seen.map(({ init }) => sentJson(init)),
-    [{ label: "iikb" }, { labels: ["iikb", "brim"] }],
   );
 });
 
@@ -164,7 +141,7 @@ test("chex turning a request down is a refusal in its own words; its own failure
 test("a thread chex has no steps for is refused as not there, so it isn't asked for again", async () => {
   const chex = chexAt(async () => new Response("no such task", { status: 404 }));
   await assert.rejects(
-    chex.tasks.get(thread),
+    chex.work.get(thread.id),
     (error) => error instanceof RefusedError && error.status === 404,
   );
 });
@@ -176,7 +153,7 @@ test("an unreachable chex points at the connection", async () => {
 
   await assert.rejects(chex.session.create("offer"), /Check your connection/u);
   await assert.rejects(
-    chex.activity.watch(undefined, new AbortController().signal),
+    chex.work.list(undefined, new AbortController().signal),
     /Check your connection/u,
   );
 });
@@ -184,7 +161,6 @@ test("an unreachable chex points at the connection", async () => {
 test("what chex answers before its first call reads in this app", () => {
   const version = 1_795_407_911_295;
   assert.deepEqual(CallList.parse({ version, calls: [] }).calls, []);
-  assert.equal(AgentActivity.parse({ version, call: null, tasks: [] }).call, null);
 
   const talk = Talk.parse({
     settings: {},
@@ -320,7 +296,7 @@ test("every request carries the chex token when the app has one", async () => {
 
   const { signal } = new AbortController();
   await chexAt(fetch, "secret").session.close(live);
-  await chexAt(fetch, "secret").activity.watch(undefined, signal);
+  await chexAt(fetch, "secret").work.list(undefined, signal);
   await chexAt(fetch).session.close(live);
   assert.deepEqual(seen, ["Bearer secret", "Bearer secret", null]);
 });
@@ -331,25 +307,19 @@ test("lists are asked for, then waited on from the version they last saw", async
   await answering({ version: 7, live: "live_2", calls: [] }, seen).calls.list();
   await answering({ version: 7, calls: [] }, seen).calls.list(7);
   await answering({ version: 8, turns: [], tasks: [], ...summary }, seen).calls.get(live, 8);
-  await answering({ version: 7, call: "live_1", tasks: [] }, seen).activity.watch(7, signal);
-  await answering({ version: 7, tasks: [] }, seen).tasks.list(7);
-  await answering({ version: 3, needs: 1, working: 2 }, seen).tasks.counts(2);
-  await answering({ version: 4, sends: true, total: 0, turns: [], waiting: [] }, seen).tasks.chat(
-    thread,
+  await answering({ version: 7, tasks: [] }, seen).work.list(7, signal);
+  await answering({ version: 4, sends: true, total: 0, turns: [], waiting: [] }, seen).chat.read(
+    thread.id,
     4,
   );
-  await answering({ version: 5, asks: [], stuck: [], fresh: [], check: null }, seen).asks.list(5);
   assert.deepEqual(
     seen.map(({ url }) => url.slice(url.indexOf("/", 8))),
     [
       "/calls",
       "/calls?after=7",
       "/calls/live_1?after=8",
-      "/activity?after=7",
-      "/tasks?after=7",
-      "/tasks/summary?after=2",
-      "/tasks/telegram%3A-100%3A908/chat?after=4",
-      "/asks?after=5",
+      "/v2/tasks?after=7",
+      "/v2/tasks/tk_demo/chat?after=4",
     ],
   );
 });
@@ -388,10 +358,10 @@ test("chex's channels are read where the App API keeps them, and General is the 
   );
 });
 
-test("channel writes carry the session shown, including replies routed by milestone ID", async () => {
+test("channel writes carry the session shown, including quoted milestones", async () => {
   const seen: { url: string; init: RequestInit | undefined }[] = [];
   const chex = answering(null, seen);
-  const channel = { id: ChannelId.parse("ch_2"), session: TaskId.parse("hs_2") };
+  const channel = { id: ChannelId.parse("ch_2"), session: SessionId.parse("hs_2") };
   await chex.chat.send(channel, "Ship it", "app-1");
   await chex.chat.stop(channel);
   await chex.chat.answer(channel, "app-2", "ask_1", ["Warm"]);
@@ -426,7 +396,6 @@ test("a channel is made, renamed, closed and reopened where chex keeps it, and c
       status: null,
       archived: false,
       updatedAt: "2026-12-08T08:00:00.000Z",
-      bindings: [],
     },
   };
 
@@ -475,53 +444,11 @@ test("closing a list stops its waiting request as it is", async () => {
   await assert.rejects(waiting, { name: "AbortError" });
 });
 
-test("each tap goes to chex where it belongs, by id", async () => {
+test("removing a call addresses the saved call", async () => {
   const seen: { url: string; init: RequestInit | undefined }[] = [];
-  const chex = answering(null, seen);
-  await chex.calls.remove(live);
-  await chex.tasks.talk(thread);
-  await chex.tasks.send(thread, "Ship it", "app-1");
-  await chex.tasks.stop(thread);
-  await chex.asks.undo(AskId.parse("check:music"));
-  await chex.asks.act("t3-limit");
-  await chex.asks.read("fresh-1");
-  await chex.asks.talk();
-  assert.deepEqual(
-    seen.map(({ url, init }) =>
-      `${init?.method} ${url.slice(url.indexOf("/", 8))} ${sentTextIfAny(init)}`.trim(),
-    ),
-    [
-      "DELETE /calls/live_1",
-      "POST /tasks/telegram%3A-100%3A908/talk",
-      'POST /tasks/telegram%3A-100%3A908/chat {"text":"Ship it","key":"app-1"}',
-      "POST /tasks/telegram%3A-100%3A908/stop",
-      "POST /asks/check%3Amusic/undo",
-      "POST /stuck/t3-limit/act",
-      "POST /fresh/fresh-1/read",
-      "POST /asks/talk",
-    ],
-  );
-});
-
-test("an answer, a note and a not needed each go to their ask and say what they reached", async () => {
-  const seen: { url: string; init: RequestInit | undefined }[] = [];
-  const reached = { thread: "telegram:-100:1", topic: "chex", settled: 2, missed: 1 };
-  const chex = answering(reached, seen);
-  const ask = AskId.parse("telegram:-100:1:7");
-  assert.deepEqual(await chex.asks.answer(ask, "Deep"), reached);
-  assert.deepEqual(await chex.asks.note(ask, "Only if it ships today"), reached);
-  assert.deepEqual(await chex.asks.dismiss(ask), reached);
-  assert.deepEqual(
-    seen.map(({ url, init }) =>
-      `${init?.method} ${url.slice(url.indexOf("/", 8))} ${sentTextIfAny(init)}`.trim(),
-    ),
-    [
-      'POST /asks/telegram%3A-100%3A1%3A7/answer {"label":"Deep"}',
-      'POST /asks/telegram%3A-100%3A1%3A7/note {"text":"Only if it ships today"}',
-      "POST /asks/telegram%3A-100%3A1%3A7/dismiss",
-    ],
-  );
-  await assert.rejects(answering(null).asks.note(ask, "x"), /asks\/.*note/u);
+  await answering(null, seen).calls.remove(live);
+  assert.equal(nth(seen, 0).init?.method, "DELETE");
+  assert.equal(nth(seen, 0).url, `${chexUrl}/calls/live_1`);
 });
 
 test("a photo goes to chex as its bytes, and to a call or a thread by the ids chex gave it", async () => {
@@ -547,7 +474,7 @@ test("a photo goes to chex as its bytes, and to a call or a thread by the ids ch
   const photo = { uri: "file:///shot.jpg", kind: "photo" as const, type: "image/jpeg" };
   assert.deepEqual(await chex.media.upload(photo), { id: "m1", kind: "photo" });
   await chex.calls.media(live, [MediaId.parse("m2")]);
-  await chex.tasks.send(thread, "", "app-2", [photo, photo]);
+  await chex.chat.send(thread, "", "app-2", [photo, photo]);
   assert.deepEqual(
     await Promise.all(
       seen.map(async ({ url, init }) => [
@@ -562,9 +489,9 @@ test("a photo goes to chex as its bytes, and to a call or a thread by the ids ch
       ["/media", "image/jpeg", "file file:///shot.jpg"],
       ["/media", "image/jpeg", "file file:///shot.jpg"],
       [
-        "/tasks/telegram%3A-100%3A908/chat",
+        "/v2/tasks/tk_demo/chat",
         "application/json",
-        '{"text":"","key":"app-2","media":["m3","m4"]}',
+        '{"text":"","key":"app-2","session":"hs_demo","media":["m3","m4"]}',
       ],
     ],
   );
@@ -601,7 +528,6 @@ const project = {
   session: "hs_project",
   kind: "channel",
   archived: false,
-  bindings: [],
   updatedAt: "2026-12-11T06:30:00Z",
 };
 
@@ -616,7 +542,6 @@ const task = {
   line: "Planning",
   doing: null,
   steps: [{ title: "Book flights", status: "in_progress" }],
-  preview: null,
   createdAt: project.updatedAt,
   updatedAt: project.updatedAt,
   completedAt: null,
@@ -632,7 +557,6 @@ test("a named channel with no workspace still belongs in Chat after the task spl
     channels: [channel, { ...project, id: "ch_closed", workspace: "closed", archived: true }],
   }).channels.list();
 
-  assert.ok(hasTasks(channels));
   assert.deepEqual(sidebarChannelsOf(channels), [channel]);
   assert.deepEqual(await answering({ channel }).channels.create({ name: channel.name }), channel);
 
@@ -659,33 +583,21 @@ test("a named channel with no workspace still belongs in Chat after the task spl
   assert.deepEqual(chat.turns[0]?.task, mirror);
 });
 
-test("New task determines the current protocol before writing and never falls back on a failed write", async () => {
-  const legacy = { ...project, status: null };
-  const current = { ...project, workspace: null };
+test("new tasks go directly to the task API and never create channels on failure", async () => {
   const posts: string[] = [];
 
-  const create = async (channels: Json[], result: Response) =>
+  const create = async (result: Response) =>
     await chexAt(async (input, init) => {
-      if (init?.method === "POST") {
-        posts.push(`${new URL(urlOf(input)).pathname} ${sentText(init)}`);
+      assert.equal(init?.method, "POST");
+      posts.push(new URL(urlOf(input)).pathname);
+      assert.deepEqual(sentJson(init), { subject: task.subject, key: "k" });
 
-        return result;
-      }
+      return result;
+    }).work.create(task.subject, "k");
 
-      assert.equal(urlOf(input), `${chexUrl}/channels`);
-
-      return Response.json({ version: 4, channels });
-    }).createTask(task.subject, "k");
-
-  assert.deepEqual(await create([legacy], Response.json({ channel: legacy })), legacy);
-  assert.deepEqual(await create([current], Response.json({ task })), task);
-  await assert.rejects(create([current], new Response("gone", { status: 404 })), RefusedError);
-  await assert.rejects(create([], new Response()), /determine/u);
-  assert.deepEqual(posts, [
-    '/channels {"prompt":"Plan a trip","key":"k"}',
-    '/v2/tasks {"subject":"Plan a trip","key":"k"}',
-    '/v2/tasks {"subject":"Plan a trip","key":"k"}',
-  ]);
+  assert.deepEqual(await create(Response.json({ task })), task);
+  await assert.rejects(create(new Response("gone", { status: 404 })), RefusedError);
+  assert.deepEqual(posts, ["/v2/tasks", "/v2/tasks"]);
 });
 
 test("a task keeps its identity across sessions and all its actions use task routes", async () => {
@@ -762,16 +674,13 @@ test("a task keeps its identity across sessions and all its actions use task rou
   );
 });
 
-test("calls without the retired task board still list and open, and /activity stops polling", async () => {
+test("calls without the retired task board still list and open", async () => {
   const listed = await answering({
     version: 2,
     calls: [{ ...summary, seconds: 10, preview: "Hello" }],
   }).calls.list();
 
   const record = await answering({ ...summary, turns: [], moments: [] }).calls.get(live);
-  const noBoard = chexAt(async () => new Response(null, { status: 404 }));
-  const board = await noBoard.activity.watch(undefined, new AbortController().signal);
   assert.equal(listed.calls[0]?.tasks, 0);
   assert.deepEqual(record.tasks, []);
-  assert.equal(board.version, undefined);
 });

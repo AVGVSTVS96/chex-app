@@ -3,7 +3,7 @@
 launch chexapp:///tasks
 wait 3
 shoot tasks
-tap Weekend trip, Idle
+tap Weekend trip, Open
 wait 2
 shoot trip
 launch chexapp:///tasks
@@ -18,6 +18,6 @@ wait 2
 shoot garden
 launch chexapp:///tasks
 wait 3
-tap Weekend trip, Idle
+tap Weekend trip, Open
 wait 2
 shoot trip-again

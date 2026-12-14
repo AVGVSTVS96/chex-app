@@ -7,7 +7,7 @@ import { useSends } from "@/hooks/use-sends";
 import { useActive } from "@/hooks/use-watch";
 import { Channel } from "@/live/channels";
 import type { ChannelId } from "@/live/channels";
-import { conversationKey, previousKey, sessionOf, sharedRead, writeTarget } from "@/live/read";
+import { conversationKey, sessionOf, sharedRead, writeTarget } from "@/live/read";
 import type { SharedRead } from "@/live/read";
 import type { TaskItem } from "@/live/task-list";
 import { Chat } from "@/live/tasks";
@@ -18,20 +18,20 @@ const directory = sharedRead(
   async (_id: string, after, signal) => await chex.channels.withArchived(after, signal),
   {
     load: async () => {
-      const saved = await restore("kept:channels-archived", z.array(Channel));
+      const saved = await restore("kept:channels-v2", z.array(Channel));
 
       return saved && { version: 0, channels: saved };
     },
     save: (_, value) => {
-      store("kept:channels-archived", value.channels);
+      store("kept:channels-v2", value.channels);
     },
   },
 );
 
 const work = sharedRead(async (_id: string, after, signal) => await chex.work.list(after, signal), {
-  load: async () => await restore("kept:work", WorkList),
+  load: async () => await restore("kept:tasks-v2", WorkList),
   save: (_, value) => {
-    store("kept:work", value);
+    store("kept:tasks-v2", value);
   },
 });
 
@@ -43,12 +43,12 @@ const SavedChat = z.object({ key: z.string(), chat: Chat });
 
 const general = sharedRead(chex.chat.read, {
   load: async (key) => {
-    const saved = await restore("kept:general-chat", SavedChat);
+    const saved = await restore("kept:general-chat-v2", SavedChat);
 
     return saved?.key === key ? saved.chat : undefined;
   },
   save: (key, chat) => {
-    store("kept:general-chat", { key, chat });
+    store("kept:general-chat-v2", { key, chat });
   },
 });
 
@@ -108,7 +108,7 @@ export const useConversation = (item: TaskItem | undefined, open: boolean) => {
   const { value, offline } = useRead(source, id, open, key);
   const target = writeTarget(active, value);
   const chat = target ? value : undefined;
-  const sends = useSends(target, chat, key, active ? previousKey(active) : null);
+  const sends = useSends(target, chat, key);
 
   return { chat, offline, ...sends };
 };

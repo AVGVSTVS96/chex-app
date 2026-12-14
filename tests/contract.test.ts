@@ -4,8 +4,6 @@ import test from "node:test";
 
 import * as z from "zod";
 
-import { AgentActivity } from "../src/live/agents";
-import { AskList, Check } from "../src/live/asks";
 import {
   CallList,
   CallRecord,
@@ -21,8 +19,7 @@ import { activityOf } from "../src/live/drawer";
 import { pointersIn } from "../src/live/general";
 import { selectionOf } from "../src/live/sidebar";
 import { tasksOf } from "../src/live/task-list";
-import { taskFor, taskTarget } from "../src/live/task-selection";
-import { Chat, TaskCounts, TaskList, TaskOrPage } from "../src/live/tasks";
+import { Chat, TaskStep } from "../src/live/tasks";
 import { WorkDetail, WorkList } from "../src/live/work";
 import { nth } from "./nth";
 
@@ -37,14 +34,7 @@ test("the app still reads the recorded Chex responses", () => {
   for (const [name, schema] of [
     ["calls", CallList],
     ["call", CallRecord],
-    ["tasks", TaskList],
-    ["tasks-summary", TaskCounts],
-    ["task", TaskOrPage],
-    ["page", TaskOrPage],
     ["chat", Chat],
-    ["asks", AskList],
-    ["check", Check],
-    ["activity", AgentActivity],
   ] as const) {
     const answer = schema.safeParse(real(name));
     assert.ok(answer.success, `${name}: ${answer.error?.message}`);
@@ -142,24 +132,15 @@ test("a value chex adds later reads as the nearest one this app knows, and no li
   assert.equal(record.end, undefined);
   assert.equal(timeline(record).filter((moment) => moment.kind === "mark").length, 0);
 
-  const [firstTask] = z.array(Answer).parse(real("tasks").tasks);
-
-  const [row] = TaskList.parse({
-    version: 1,
-    tasks: [{ ...firstTask, state: "paused" }],
-  }).tasks;
-
-  assert.ok(row);
-
-  const task = TaskOrPage.parse({
-    ...real("task"),
-    steps: [
-      { at: "2026-11-03T08:00:00.000Z", kind: "browse", text: "Opened a page", state: "odd" },
-    ],
+  const step = TaskStep.parse({
+    at: "2026-11-03T08:00:00.000Z",
+    kind: "browse",
+    text: "Opened a page",
+    state: "odd",
   });
 
-  assert.ok(task.kind === "task");
-  assert.equal(nth(task.steps, 0).kind, "tool");
+  assert.equal(step.kind, "tool");
+  assert.equal(step.state, undefined);
 });
 
 test("a Discord call, as chex records one from its Discord voice channel, says so", () => {
@@ -167,29 +148,11 @@ test("a Discord call, as chex records one from its Discord voice channel, says s
   assert.equal(SOURCES[call.from].started, "You called from Discord");
 });
 
-test("a thread off the board reads as a page to read, and a task with a broken field never passes for one", () => {
-  const page = TaskOrPage.parse(real("page"));
-  assert.equal(page.kind, "page");
-  assert.ok(!("steps" in page) && !("running" in page));
-  assert.equal(TaskOrPage.parse(real("task")).kind, "task");
-  assert.equal(TaskOrPage.safeParse({ ...real("task"), steps: "none" }).success, false);
-});
-
-test("an ask answered on a call says what its answer reached, and the undo that took one back shows nothing", () => {
-  const [ask] = AskList.parse(real("asks")).asks;
-  const sent = { thread: "telegram:-1001:2583", topic: "voiceapp", settled: 1, missed: 0 };
-
-  const { asks } = AgentActivity.parse({
-    ...real("activity"),
-    asks: [{ at: 1, ask, answer: "Yes", sent }],
-  });
-
-  assert.deepEqual(asks?.[0]?.sent, sent);
-
+test("past answer markers stay readable without duplicating transcript turns", () => {
   const record = CallRecord.parse({
     ...real("call"),
     moments: [
-      { at: 1, kind: "answered", text: "Yes", sent },
+      { at: 1, kind: "answered", text: "Yes" },
       { at: 2, kind: "undone", text: "Yes" },
     ],
   });
@@ -217,7 +180,7 @@ test("a reply to a project milestone uses its reference, separate from the task 
   Chat.parse(fixture["/v2/tasks/tk_seeds/chat"]);
 });
 
-test("a fresh chat keeps its history and old channel links open the same task as Earlier", () => {
+test("a task in Earlier opens from its own link and has its full history", () => {
   const fixture = Answer.parse(
     JSON.parse(readFileSync(new URL("../scripts/duo-projects.json", import.meta.url), "utf-8")),
   );
@@ -225,10 +188,9 @@ test("a fresh chat keeps its history and old channel links open the same task as
   const { channels } = ChannelList.parse(fixture["/channels?include=archived"]);
   const { tasks } = WorkList.parse(fixture["/v2/tasks"]);
   const { turns } = Chat.parse(fixture["/channels/ch_general/chat"]);
-  const { general, named } = selectionOf(channels, null);
+  const { named } = selectionOf(channels, null);
   const { earlier, now, suggestions } = tasksOf(tasks, channels);
 
-  assert.equal(taskFor(tasks, taskTarget("hs_winter"), undefined, channels), general);
   assert.equal(quoteOf(nth(turns, 0))?.id, "history:in_seedlings");
   assert.deepEqual(quoteOf(nth(turns, 1)), {
     id: "history:hs_winter:2",
@@ -244,13 +206,10 @@ test("a fresh chat keeps its history and old channel links open the same task as
   const sheet = WorkDetail.parse(fixture["/v2/tasks/tk_winter"]);
   const { task } = sheet;
   const past = Chat.parse(fixture["/v2/tasks/tk_winter/chat"]);
-  const original = nth(channels, 2);
   const pointer = nth(pointersIn(nth(turns, 2).text, channels).linked, 0);
 
   assert.equal(pointer.id, task.id);
   assert.equal(nth(earlier, 0).item.id, task.id);
-  assert.equal(taskFor(tasks, taskTarget(original.id), undefined, channels)?.id, task.id);
-  assert.equal(taskFor(tasks, taskTarget(original.session), undefined, channels)?.id, task.id);
   assert.equal(past.session, task.sessionId);
   assert.equal(nth(past.turns, 0).text, "All beds covered.");
   assert.equal(activityOf(sheet, 6).earlier, 1);

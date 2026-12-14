@@ -1,14 +1,11 @@
 import { useNativeState } from "@expo/ui";
-import { useEffect, useLayoutEffect, useRef, useSyncExternalStore } from "react";
+import { useLayoutEffect, useRef, useSyncExternalStore } from "react";
 import { Settings } from "react-native";
 import * as z from "zod/mini";
 
 import { createDrafts } from "@/live/drafts";
-import type { DraftKey } from "@/live/drafts";
 import type { Picked } from "@/live/media";
 import type { ReplyTarget } from "@/live/tasks";
-
-export { draftKey } from "@/live/drafts";
 
 const KEY = "ChexDrafts";
 const saved = z.record(z.string(), z.string()).safeParse(Settings.get(KEY));
@@ -21,7 +18,7 @@ export const keepDraft = (where: string, text: string) => {
   drafts.change(where, { text });
 };
 
-export const useReply = ({ scope }: DraftKey) => {
+export const useReply = (scope: string) => {
   const reply = useSyncExternalStore(drafts.subscribe, () => drafts.read(scope).reply);
 
   return [
@@ -32,14 +29,10 @@ export const useReply = ({ scope }: DraftKey) => {
   ] as const;
 };
 
-export const useDraft = ({ scope, previous }: DraftKey) => {
+export const useDraft = (scope: string) => {
   const { text, media } = useSyncExternalStore(drafts.subscribe, () => drafts.read(scope));
   const value = useNativeState(text);
   const typed = useRef(text);
-
-  useEffect(() => {
-    drafts.adopt({ scope, previous });
-  }, [scope, previous]);
 
   // WHY: only replay another composer’s edits. Writing each keystroke back to SwiftUI could overwrite a newer native edit.
   useLayoutEffect(() => {

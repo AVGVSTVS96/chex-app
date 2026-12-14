@@ -9,9 +9,7 @@
         "name": "General",
         "workspace": null,
         "archived": false,
-        "updatedAt": "2026-12-11T12:00:00Z",
-        "bindings": [],
-        "previousSessions": ["hs_winter"]
+        "updatedAt": "2026-12-11T12:00:00Z"
       },
       {
         "id": "ch_garden",
@@ -20,19 +18,7 @@
         "name": "Garden",
         "workspace": "garden",
         "archived": false,
-        "updatedAt": "2026-12-11T12:00:00Z",
-        "bindings": []
-      },
-      {
-        "id": "ch_winter",
-        "session": "hs_closed",
-        "kind": "channel",
-        "name": "Winter beds",
-        "workspace": null,
-        "archived": true,
-        "updatedAt": "2026-12-11T12:00:00Z",
-        "bindings": [],
-        "migratedTaskId": "tk_winter"
+        "updatedAt": "2026-12-11T12:00:00Z"
       }
     ]
   },
@@ -60,7 +46,7 @@
         "id": "1",
         "from": "chex",
         "at": "2026-12-11T12:00:00Z",
-        "text": "The plan is ready. I used the dates from [Winter beds](chex://channel/ch_winter)."
+        "text": "The plan is ready. I used the dates from [Winter beds](chex://task/tk_winter)."
       },
       {
         "id": "task:seeds",
@@ -108,7 +94,6 @@
         "line": "The list is ready.",
         "doing": null,
         "steps": [],
-        "preview": null,
         "createdAt": "2026-12-11T12:00:00Z",
         "updatedAt": "2026-12-11T12:00:00Z",
         "completedAt": null,
@@ -126,12 +111,10 @@
         "line": "All beds covered.",
         "doing": null,
         "steps": [],
-        "preview": null,
         "createdAt": "2026-11-21T09:58:00Z",
         "updatedAt": "2026-11-21T10:00:00Z",
         "completedAt": null,
-        "dismissedAt": "2026-11-21T10:00:00Z",
-        "previousSessions": ["hs_closed"]
+        "dismissedAt": "2026-11-21T10:00:00Z"
       },
       {
         "id": "tk_frost",
@@ -154,7 +137,6 @@
             "status": "pending"
           }
         ],
-        "preview": null,
         "createdAt": "2026-12-11T12:00:00Z",
         "updatedAt": "2026-12-11T12:00:00Z",
         "completedAt": null,
@@ -176,7 +158,6 @@
       "line": "The list is ready.",
       "doing": null,
       "steps": [],
-      "preview": null,
       "createdAt": "2026-12-11T12:00:00Z",
       "updatedAt": "2026-12-11T12:00:00Z",
       "completedAt": null,
@@ -225,7 +206,6 @@
           "status": "pending"
         }
       ],
-      "preview": null,
       "createdAt": "2026-12-11T12:00:00Z",
       "updatedAt": "2026-12-11T12:00:00Z",
       "completedAt": null,
@@ -264,8 +244,7 @@
       "name": "Garden",
       "workspace": "garden",
       "archived": false,
-      "updatedAt": "2026-12-11T12:00:00Z",
-      "bindings": []
+      "updatedAt": "2026-12-11T12:00:00Z"
     },
     "steps": [
       {
@@ -309,12 +288,10 @@
       "line": "All beds covered.",
       "doing": null,
       "steps": [],
-      "preview": null,
       "createdAt": "2026-11-21T09:58:00Z",
       "updatedAt": "2026-11-21T10:00:00Z",
       "completedAt": null,
-      "dismissedAt": "2026-11-21T10:00:00Z",
-      "previousSessions": ["hs_closed"]
+      "dismissedAt": "2026-11-21T10:00:00Z"
     },
     "updates": [],
     "resources": [],

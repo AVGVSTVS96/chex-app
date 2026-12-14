@@ -14,11 +14,8 @@ import { CallTranscript } from "@/components/call-transcript";
 import { Glyph } from "@/components/glyph";
 import type { Back } from "@/components/tasks/bar";
 import { Transcript } from "@/components/transcript";
-import { answerAsk } from "@/hooks/use-asks";
-import type { CallCard } from "@/live/agents";
 import { callName, timeline } from "@/live/calls";
 import type { CallRecord, CallSummary } from "@/live/calls";
-import type { TaskId } from "@/live/tasks";
 import type { TranscriptEntry } from "@/live/types";
 import { motion } from "@/motion";
 import type { Rect } from "@/screens/window";
@@ -35,7 +32,6 @@ export type Words =
       started: string | undefined;
       tasks: number | undefined;
       entries: TranscriptEntry[];
-      cards: CallCard[];
     }
   | { kind: "past"; summary: CallSummary; record: CallRecord | undefined; failed: boolean };
 
@@ -58,8 +54,6 @@ interface Props {
   back?: Back | undefined;
   bar?: Bar | undefined;
   again?: (() => void) | undefined;
-  onOpenTask: (task: TaskId) => void;
-  onOpenAgent: (agent: string) => void;
 }
 
 // WHY: a transcript is one call's words under its name: the live call's as they come, or a past call's. On the cover it takes the call's place, so a live call stays in reach in a bar where a composer would dock.
@@ -74,8 +68,6 @@ export const TranscriptPage = ({
   back,
   bar,
   again,
-  onOpenTask,
-  onOpenAgent,
 }: Props) => {
   const still = useReducedMotion();
   const on = call.kind !== "none";
@@ -98,16 +90,7 @@ export const TranscriptPage = ({
       {...(!still && { entering: FadeIn.duration(motion.pageIn.duration) })}
       style={[styles.page, { left: area.x, top: area.y, width: area.width, height: area.height }]}
     >
-      {words.kind === "live" && (
-        <Transcript
-          entries={words.entries}
-          active
-          cards={words.cards}
-          content={content}
-          onAnswer={async (card, option) => await answerAsk(card.ask, option)}
-          onOpenTask={onOpenTask}
-        />
-      )}
+      {words.kind === "live" && <Transcript entries={words.entries} active content={content} />}
       {words.kind === "past" && !offer && (
         <CallTranscript
           summary={words.summary}
@@ -115,7 +98,6 @@ export const TranscriptPage = ({
           failed={words.failed}
           live={false}
           content={content}
-          onOpenAgent={onOpenAgent}
         />
       )}
       {offer && (

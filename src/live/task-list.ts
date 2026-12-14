@@ -1,8 +1,7 @@
-import { SIGN_WORDS, isTaskTopic, signOf, workingLines } from "./channels";
+import { SIGN_WORDS, signOf, workingLines } from "./channels";
 import type { Channel, Sign } from "./channels";
 import type { Work, WorkDetail } from "./work";
 
-// WHY: On the original API a task was a channel. A project channel on the new API is never a task.
 export type TaskItem = Work | Channel;
 
 export const workSign = (task: Work): Sign => {
@@ -22,7 +21,7 @@ export const workSign = (task: Work): Sign => {
 };
 
 export const workLineOf = ({ task, live, activity, workers }: WorkDetail) =>
-  workSign(task) === "working"
+  task.runState === "working" && workSign(task) !== "done"
     ? {
         doing: workingLines(task.doing ?? live?.doing, activity, workers),
         workers: live?.agents.working ?? 0,
@@ -61,7 +60,7 @@ export const taskTitle = (item: TaskItem) => {
   }
 
   const sign = signOf(item);
-  const word = item.archived && !isTaskTopic(item) ? "Archived" : SIGN_WORDS[sign];
+  const word = item.archived ? "Archived" : SIGN_WORDS[sign];
 
   return { name: item.name, sign, word };
 };
@@ -69,37 +68,19 @@ export const taskTitle = (item: TaskItem) => {
 const firstText = (...values: (string | null | undefined)[]) =>
   values.find((value) => value !== null && value !== undefined && value !== "") ?? "";
 
-const lineOf = (item: TaskItem, channels: Channel[]) => {
+const lineOf = (item: Work, channels: Channel[]) => {
   const title = taskTitle(item);
-  const working = title.sign === "working";
-
-  if ("subject" in item) {
-    const project =
-      item.channelId === null ? undefined : channels.find((one) => one.id === item.channelId)?.name;
-
-    return {
-      ...title,
-      item,
-      project,
-      at: item.updatedAt,
-      preview:
-        item.status === "suggested"
-          ? firstText(item.description, item.line)
-          : firstText(working ? item.doing : null, item.line, item.description),
-      workers: 0,
-    };
-  }
-
-  const { live } = item;
-  const at = live?.at ?? item.updatedAt;
+  const project = channels.find((one) => one.id === item.channelId)?.name;
 
   return {
     ...title,
     item,
-    project: undefined,
-    at: Date.parse(item.updatedAt) > Date.parse(at) ? item.updatedAt : at,
-    preview: firstText(working ? live?.doing : null, live?.line),
-    workers: working ? (live?.agents.working ?? 0) : 0,
+    project,
+    at: item.updatedAt,
+    preview:
+      item.status === "suggested"
+        ? firstText(item.description, item.line)
+        : firstText(item.runState === "working" ? item.doing : null, item.line, item.description),
   };
 };
 
@@ -108,7 +89,7 @@ export type TaskLine = ReturnType<typeof lineOf>;
 const FIRST: Partial<Record<Sign, number>> = { needs: 0, failed: 1, working: 2 };
 
 const rank = ({ sign, item }: TaskLine) => {
-  if (sign === "idle" && "subject" in item) {
+  if (sign === "idle") {
     return item.status === "ready" ? 3 : 4;
   }
 
@@ -117,23 +98,19 @@ const rank = ({ sign, item }: TaskLine) => {
 
 const newest = (a: TaskLine, b: TaskLine) => Date.parse(b.at) - Date.parse(a.at);
 
-export const tasksOf = (items: TaskItem[], channels: Channel[] = []) => {
+export const tasksOf = (items: Work[], channels: Channel[] = []) => {
   const now: TaskLine[] = [];
   const suggestions: TaskLine[] = [];
   const earlier: TaskLine[] = [];
 
   for (const item of items) {
-    if ("kind" in item && !isTaskTopic(item)) {
-      continue;
-    }
-
-    if ("subject" in item && item.status === "dismissed" && item.sessionId === null) {
+    if (item.status === "dismissed" && item.sessionId === null) {
       continue;
     }
 
     const line = lineOf(item, channels);
 
-    if ("subject" in item && item.status === "suggested") {
+    if (item.status === "suggested") {
       suggestions.push(line);
     } else if (rank(line) === undefined) {
       earlier.push(line);

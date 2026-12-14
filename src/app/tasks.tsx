@@ -4,57 +4,53 @@ import { useEffect, useState } from "react";
 
 import { TaskList } from "@/components/tasks/task-list";
 import { closeDrawer, openDrawer } from "@/hooks/use-drawer";
-import { useTaskList, useTasks } from "@/hooks/use-tasks";
-import type { TaskTarget } from "@/live/task-selection";
-import { taskFor, taskTarget } from "@/live/task-selection";
+import { useTaskList } from "@/hooks/use-tasks";
 import { AdaptivePages } from "@/screens/tab-page";
 
-type Params = Partial<Record<"task" | "agent", string | undefined>>;
+type Params = Partial<Record<"task", string | undefined>>;
 
 const Tasks = () => {
   const open = useIsFocused();
 
-  const { task: requested, agent: caller } = useLocalSearchParams<Params>();
+  const { task: requested } = useLocalSearchParams<Params>();
   const navigation = useNavigation<NavigationProp<{ tasks: Params }>>();
-  const [target, setTarget] = useState<TaskTarget>(() => taskTarget(requested, caller));
+  const [target, setTarget] = useState(requested);
 
   useEffect(() => {
-    if (open && (requested !== undefined || caller !== undefined)) {
+    if (open && requested !== undefined) {
       closeDrawer();
-      setTarget(taskTarget(requested, caller));
+      setTarget(requested);
     }
-  }, [open, requested, caller]);
+  }, [open, requested]);
 
   // WHY: keep the link through mounting, then clear it on this tab so the same URL opens again after Back.
-  const select = (next: TaskTarget) => {
+  const select = (next?: string) => {
     setTarget(next);
 
-    if (requested !== undefined || caller !== undefined) {
-      navigation.setParams({ task: undefined, agent: undefined });
+    if (requested !== undefined) {
+      navigation.setParams({ task: undefined });
     }
   };
 
   const list = useTaskList(open);
-  const lookup = target?.kind === "agent";
-  const legacy = useTasks(open && lookup);
-  const listed = taskFor(list.items, target, legacy.tasks, list.channels);
+  const listed = list.items?.find((task) => task.id === target);
 
   return (
     <AdaptivePages
       tab="tasks"
       detail={
-        target
+        target !== undefined && target !== ""
           ? {
-              id: target.id,
+              id: target,
               back: {
                 to: "Tasks",
                 onPress: () => {
-                  select(null);
+                  select();
                 },
               },
               listed,
-              offline: list.offline || (lookup && legacy.offline),
-              loaded: list.current && (!lookup || legacy.current),
+              offline: list.offline,
+              loaded: list.current,
             }
           : null
       }
@@ -68,15 +64,15 @@ const Tasks = () => {
           alone={paired && target === null}
           foot={foot}
           onOpen={(selected) => {
-            if ("sessionId" in selected && selected.sessionId === null) {
+            if (selected.sessionId === null) {
               openDrawer(selected.id);
             } else {
-              select({ kind: "task", id: selected.id });
+              select(selected.id);
             }
           }}
           onStart={async (prompt, key) => {
             const made = await list.start(prompt, key);
-            select({ kind: "task", id: made.id });
+            select(made.id);
           }}
         />
       )}

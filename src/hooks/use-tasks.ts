@@ -1,48 +1,25 @@
 import { router } from "expo-router";
 import { useState } from "react";
-import * as z from "zod/mini";
 
 import { chex } from "@/chex";
 import { useChannels, useWorkList } from "@/hooks/use-channels";
 import { closeDrawer } from "@/hooks/use-drawer";
 import { useFailures } from "@/hooks/use-failures";
-import { useKept } from "@/hooks/use-kept";
-import { useWatch } from "@/hooks/use-watch";
-import { hasTasks, isTaskTopic } from "@/live/channels";
 import { threadRoute } from "@/live/sidebar";
-import { taskTitle, workSign } from "@/live/task-list";
-import { TaskRow } from "@/live/tasks";
+import { workSign } from "@/live/task-list";
 import type { Work } from "@/live/work";
 
 export const useTaskList = (open: boolean) => {
-  const list = useChannels(open);
-  const separate = !!list.channels && hasTasks(list.channels);
-  const work = useWorkList(open && separate);
+  const { channels } = useChannels(open);
+  const { tasks, offline, current } = useWorkList(open);
 
-  return {
-    channels: list.channels,
-    items: separate ? work.tasks : list.channels?.filter(isTaskTopic),
-    offline: separate ? work.offline : list.offline,
-    current: separate ? work.current : list.current,
-    start: chex.createTask,
-  };
+  return { channels, items: tasks, offline, current, start: chex.work.create };
 };
 
 export const useTaskCounts = () => {
-  const { items } = useTaskList(true);
+  const { tasks } = useWorkList(true);
 
-  return { needs: items?.filter((item) => taskTitle(item).sign === "needs").length ?? 0 };
-};
-
-// WHY: Calls from the original API link by agent, so a legacy session lookup can still be needed.
-export const useTasks = (open: boolean) => {
-  const [tasks, keep] = useKept("tasks", z.array(TaskRow));
-
-  const watching = useWatch(open ? "tasks" : null, chex.tasks.list, (list) => {
-    keep(list.tasks);
-  });
-
-  return { tasks, offline: watching === "offline", current: watching === "current" };
+  return { needs: tasks?.filter((task) => task.status === "needs_input").length ?? 0 };
 };
 
 export const useUnstartedTask = (task: Work) => {

@@ -1,7 +1,6 @@
 import type { CallEnding, CallId } from "./calls";
 import type {
   AudioStats,
-  CallAbout,
   Levels,
   LiveEvent,
   LiveSnapshot,
@@ -122,7 +121,7 @@ export class LiveSession {
     }
   }
 
-  start = async (voice: LiveVoice = DEFAULT_VOICE, about?: CallAbout) => {
+  start = async (voice: LiveVoice = DEFAULT_VOICE) => {
     if (this.busy()) {
       return;
     }
@@ -154,7 +153,7 @@ export class LiveSession {
         return;
       }
 
-      const session = await this.api.create(sdp, voice, about);
+      const session = await this.api.create(sdp, voice);
 
       if (!isCurrent()) {
         try {

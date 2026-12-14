@@ -2,7 +2,7 @@
 call         chexapp:///
 chat         chexapp:///chat
 tasks        chexapp:///tasks
-task         chexapp:///tasks?task=hs_trip
+task         chexapp:///tasks?task=tk_trip
 call-live    chexapp:///?demo=call
 tasks-call   chexapp:///tasks?demo=call
 call-split   chexapp:///?split=second

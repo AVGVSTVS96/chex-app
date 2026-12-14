@@ -7,6 +7,7 @@ import * as z from "zod/mini";
 import { ChannelList, sidebarChannelsOf, signOf } from "../src/live/channels";
 import type { Channel, ChannelLive } from "../src/live/channels";
 import { tasksOf } from "../src/live/task-list";
+import { WorkList } from "../src/live/work";
 import { nth } from "./nth";
 
 const stand = z
@@ -17,6 +18,14 @@ const stand = z
 
 const { channels } = ChannelList.parse(stand["/channels?include=archived"]);
 
+const { tasks } = WorkList.parse(
+  z
+    .record(z.string(), z.unknown())
+    .parse(
+      JSON.parse(readFileSync(new URL("../scripts/duo-sessions.json", import.meta.url), "utf-8")),
+    )["/v2/tasks"],
+);
+
 const withLive = (live: Partial<ChannelLive>, archived = false): Channel => {
   const row = nth(channels, 1);
   assert.ok(row.live);
@@ -24,24 +33,22 @@ const withLive = (live: Partial<ChannelLive>, archived = false): Channel => {
   return { ...row, archived, live: { ...row.live, ...live } };
 };
 
-test("Tasks lists every channel but General: needs input, stopped, working, then the rest newest first", () => {
-  const { now, earlier } = tasksOf(channels);
+test("Tasks uses the task records and keeps active work above completed work", () => {
+  const { now, earlier } = tasksOf(tasks, channels);
 
   assert.deepEqual(
     now.map(({ name, sign }) => [name, sign]),
     [
       ["Porch lamp", "needs"],
+      ["Crash on launch", "failed"],
       ["Nightly backup", "failed"],
       ["Garden plan", "working"],
+      ["Weekend trip", "idle"],
     ],
   );
   assert.deepEqual(
     earlier.map(({ name, sign }) => [name, sign]),
-    [
-      ["Crash on launch", "idle"],
-      ["Weekend trip", "idle"],
-      ["Changelog for 2.3", "done"],
-    ],
+    [["Changelog for 2.3", "done"]],
   );
 });
 
@@ -54,9 +61,9 @@ test("a task's sign: archived is done, an open question next, and a failure show
 });
 
 test("a working row says what it is doing, the rest their last line, regardless of step counts", () => {
-  const { now, earlier } = tasksOf(channels);
-  const garden = nth(now, 2);
-  const trip = nth(earlier, 1);
+  const { now } = tasksOf(tasks, channels);
+  const garden = nth(now, 3);
+  const trip = nth(now, 4);
 
   assert.equal(garden.preview, "Laying out the beds");
   assert.match(trip.preview, /^Booked Pine Hollow/u);
@@ -64,9 +71,10 @@ test("a working row says what it is doing, the rest their last line, regardless 
   assert.equal("share" in garden, false);
 });
 
-test("the sidebar lists General alone, none of the task topics", () => {
+test("the sidebar lists every nonarchived channel, even without a workspace", () => {
   assert.deepEqual(
-    sidebarChannelsOf(channels).map(({ name, kind }) => [name, kind]),
-    [["General", "general"]],
+    sidebarChannelsOf(channels),
+    channels.filter((channel) => !channel.archived),
   );
+  assert.ok(sidebarChannelsOf(channels).length > 1);
 });

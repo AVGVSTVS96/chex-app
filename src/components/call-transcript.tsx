@@ -1,3 +1,4 @@
+import { router } from "expo-router";
 import { ActivityIndicator, Pressable, StyleSheet, Text, View } from "react-native";
 import type { ColorValue, ViewStyle } from "react-native";
 import type { SFSymbol } from "sf-symbols-typescript";
@@ -8,6 +9,8 @@ import { SentMedia } from "@/components/media/sent";
 import { WrapUp } from "@/components/wrap-up";
 import { ENDINGS, SOURCES, clock, timeOfDay, timeline } from "@/live/calls";
 import type { CallRecord, CallSummary, CallTask, ShownMark } from "@/live/calls";
+import { threadRoute } from "@/live/sidebar";
+import { WorkId } from "@/live/work";
 import { circle, theme } from "@/theme";
 import { ScrollView } from "@/ui/scroll";
 import { metrics, space, textOf } from "@/ui/tokens";
@@ -37,10 +40,9 @@ interface Props {
   failed: boolean;
   live: boolean;
   content?: ViewStyle;
-  onOpenAgent: (agent: string) => void;
 }
 
-export const CallTranscript = ({ summary, call, failed, live, content, onOpenAgent }: Props) => {
+export const CallTranscript = ({ summary, call, failed, live, content }: Props) => {
   const ending = summary.end && !live ? ENDINGS[summary.end] : undefined;
 
   return (
@@ -59,7 +61,7 @@ export const CallTranscript = ({ summary, call, failed, live, content, onOpenAge
       {call &&
         timeline(call).map((moment) => {
           if (moment.kind === "task") {
-            return <Marker key={moment.key} task={moment.task} onOpen={onOpenAgent} />;
+            return <Marker key={moment.key} task={moment.task} />;
           }
 
           if (moment.kind === "mark") {
@@ -120,20 +122,20 @@ const Line = ({
   );
 };
 
-const Marker = ({ task, onOpen }: { task: CallTask; onOpen: (agent: string) => void }) => {
+const Marker = ({ task }: { task: CallTask }) => {
   const look = MARKERS[task.state];
-  const { agent } = task;
+  const id = WorkId.safeParse(task.id).data;
 
   return (
     <Pressable
-      disabled={agent === undefined}
+      disabled={id === undefined}
       onPress={() => {
-        if (agent !== undefined) {
-          onOpen(agent);
+        if (id !== undefined) {
+          router.navigate(threadRoute(id));
         }
       }}
-      accessibilityRole={agent === undefined ? undefined : "button"}
-      accessibilityHint={agent === undefined ? undefined : "Shows its steps"}
+      accessibilityRole={id === undefined ? undefined : "button"}
+      accessibilityHint={id === undefined ? undefined : "Shows its steps"}
       hitSlop={space[3]}
       style={styles.marker}
     >

@@ -3,7 +3,7 @@
 # the dismissal, so the card stays slid off here and never comes back as "Dismissed". Over the
 # checks' own channels:
 # scripts/duo tap <ref> scripts/duo-reply-taps
-launch chexapp:///tasks?task=hs_lamp
+launch chexapp:///tasks?task=tk_lamp
 frame Checking which bulbs
 shoot thread
 absent thread-unquote

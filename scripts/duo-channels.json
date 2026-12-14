@@ -10,18 +10,6 @@
         "status": null,
         "archived": false,
         "updatedAt": "2026-12-08T06:30:00.000Z",
-        "bindings": [
-          {
-            "threadKey": "telegram:-1001:1",
-            "platform": "telegram",
-            "ref": {
-              "_tag": "Telegram",
-              "chat": -1001
-            },
-            "link": "https://t.me/c/1/1",
-            "primary": true
-          }
-        ],
         "live": {
           "state": "idle",
           "running": false,
@@ -42,19 +30,6 @@
         "status": null,
         "archived": false,
         "updatedAt": "2026-12-08T08:00:00.000Z",
-        "bindings": [
-          {
-            "threadKey": "telegram:-1001:2",
-            "platform": "telegram",
-            "ref": {
-              "_tag": "Telegram",
-              "chat": -1001,
-              "topic": 2
-            },
-            "link": "https://t.me/c/1/2",
-            "primary": true
-          }
-        ],
         "live": {
           "state": "needs",
           "running": false,
@@ -75,19 +50,6 @@
         "status": null,
         "archived": false,
         "updatedAt": "2026-12-08T08:44:00.000Z",
-        "bindings": [
-          {
-            "threadKey": "telegram:-1001:3",
-            "platform": "telegram",
-            "ref": {
-              "_tag": "Telegram",
-              "chat": -1001,
-              "topic": 3
-            },
-            "link": "https://t.me/c/1/3",
-            "primary": true
-          }
-        ],
         "live": {
           "state": "working",
           "running": true,
@@ -113,19 +75,6 @@
         "status": null,
         "archived": false,
         "updatedAt": "2026-12-08T07:09:00.000Z",
-        "bindings": [
-          {
-            "threadKey": "telegram:-1001:4",
-            "platform": "telegram",
-            "ref": {
-              "_tag": "Telegram",
-              "chat": -1001,
-              "topic": 4
-            },
-            "link": "https://t.me/c/1/4",
-            "primary": true
-          }
-        ],
         "live": {
           "state": "idle",
           "running": false,
@@ -146,19 +95,6 @@
         "status": null,
         "archived": false,
         "updatedAt": "2026-12-08T02:14:00.000Z",
-        "bindings": [
-          {
-            "threadKey": "telegram:-1001:5",
-            "platform": "telegram",
-            "ref": {
-              "_tag": "Telegram",
-              "chat": -1001,
-              "topic": 5
-            },
-            "link": "https://t.me/c/1/5",
-            "primary": true
-          }
-        ],
         "live": {
           "state": "idle",
           "running": false,
@@ -180,19 +116,6 @@
         "status": "Bisecting 2.2.4",
         "archived": false,
         "updatedAt": "2026-12-08T08:20:00.000Z",
-        "bindings": [
-          {
-            "threadKey": "telegram:-1001:6",
-            "platform": "telegram",
-            "ref": {
-              "_tag": "Telegram",
-              "chat": -1001,
-              "topic": 6
-            },
-            "link": "https://t.me/c/1/6",
-            "primary": true
-          }
-        ],
         "live": {
           "state": "idle",
           "running": false,
@@ -219,18 +142,6 @@
         "status": null,
         "archived": false,
         "updatedAt": "2026-12-08T06:30:00.000Z",
-        "bindings": [
-          {
-            "threadKey": "telegram:-1001:1",
-            "platform": "telegram",
-            "ref": {
-              "_tag": "Telegram",
-              "chat": -1001
-            },
-            "link": "https://t.me/c/1/1",
-            "primary": true
-          }
-        ],
         "live": {
           "state": "idle",
           "running": false,
@@ -251,19 +162,6 @@
         "status": null,
         "archived": false,
         "updatedAt": "2026-12-08T08:00:00.000Z",
-        "bindings": [
-          {
-            "threadKey": "telegram:-1001:2",
-            "platform": "telegram",
-            "ref": {
-              "_tag": "Telegram",
-              "chat": -1001,
-              "topic": 2
-            },
-            "link": "https://t.me/c/1/2",
-            "primary": true
-          }
-        ],
         "live": {
           "state": "needs",
           "running": false,
@@ -284,19 +182,6 @@
         "status": null,
         "archived": false,
         "updatedAt": "2026-12-08T08:44:00.000Z",
-        "bindings": [
-          {
-            "threadKey": "telegram:-1001:3",
-            "platform": "telegram",
-            "ref": {
-              "_tag": "Telegram",
-              "chat": -1001,
-              "topic": 3
-            },
-            "link": "https://t.me/c/1/3",
-            "primary": true
-          }
-        ],
         "live": {
           "state": "working",
           "running": true,
@@ -322,19 +207,6 @@
         "status": null,
         "archived": false,
         "updatedAt": "2026-12-08T07:09:00.000Z",
-        "bindings": [
-          {
-            "threadKey": "telegram:-1001:4",
-            "platform": "telegram",
-            "ref": {
-              "_tag": "Telegram",
-              "chat": -1001,
-              "topic": 4
-            },
-            "link": "https://t.me/c/1/4",
-            "primary": true
-          }
-        ],
         "live": {
           "state": "idle",
           "running": false,
@@ -355,19 +227,6 @@
         "status": null,
         "archived": false,
         "updatedAt": "2026-12-08T02:14:00.000Z",
-        "bindings": [
-          {
-            "threadKey": "telegram:-1001:5",
-            "platform": "telegram",
-            "ref": {
-              "_tag": "Telegram",
-              "chat": -1001,
-              "topic": 5
-            },
-            "link": "https://t.me/c/1/5",
-            "primary": true
-          }
-        ],
         "live": {
           "state": "idle",
           "running": false,
@@ -389,19 +248,6 @@
         "status": "Bisecting 2.2.4",
         "archived": false,
         "updatedAt": "2026-12-08T08:20:00.000Z",
-        "bindings": [
-          {
-            "threadKey": "telegram:-1001:6",
-            "platform": "telegram",
-            "ref": {
-              "_tag": "Telegram",
-              "chat": -1001,
-              "topic": 6
-            },
-            "link": "https://t.me/c/1/6",
-            "primary": true
-          }
-        ],
         "live": {
           "state": "idle",
           "running": false,
@@ -423,19 +269,6 @@
         "status": null,
         "archived": true,
         "updatedAt": "2026-12-05T16:00:00.000Z",
-        "bindings": [
-          {
-            "threadKey": "telegram:-1001:7",
-            "platform": "telegram",
-            "ref": {
-              "_tag": "Telegram",
-              "chat": -1001,
-              "topic": 7
-            },
-            "link": "https://t.me/c/1/7",
-            "primary": true
-          }
-        ],
         "live": {
           "state": "idle",
           "running": false,
@@ -460,19 +293,6 @@
       "status": null,
       "archived": false,
       "updatedAt": "2026-12-08T02:14:00.000Z",
-      "bindings": [
-        {
-          "threadKey": "telegram:-1001:5",
-          "platform": "telegram",
-          "ref": {
-            "_tag": "Telegram",
-            "chat": -1001,
-            "topic": 5
-          },
-          "link": "https://t.me/c/1/5",
-          "primary": true
-        }
-      ],
       "live": {
         "state": "idle",
         "running": false,
@@ -529,19 +349,6 @@
       "status": null,
       "archived": true,
       "updatedAt": "2026-12-05T16:00:00.000Z",
-      "bindings": [
-        {
-          "threadKey": "telegram:-1001:7",
-          "platform": "telegram",
-          "ref": {
-            "_tag": "Telegram",
-            "chat": -1001,
-            "topic": 7
-          },
-          "link": "https://t.me/c/1/7",
-          "primary": true
-        }
-      ],
       "live": {
         "state": "idle",
         "running": false,
@@ -611,19 +418,6 @@
       "status": "Bisecting 2.2.4",
       "archived": false,
       "updatedAt": "2026-12-08T08:20:00.000Z",
-      "bindings": [
-        {
-          "threadKey": "telegram:-1001:6",
-          "platform": "telegram",
-          "ref": {
-            "_tag": "Telegram",
-            "chat": -1001,
-            "topic": 6
-          },
-          "link": "https://t.me/c/1/6",
-          "primary": true
-        }
-      ],
       "live": {
         "state": "idle",
         "running": false,
@@ -718,19 +512,6 @@
       "status": null,
       "archived": false,
       "updatedAt": "2026-12-08T08:44:00.000Z",
-      "bindings": [
-        {
-          "threadKey": "telegram:-1001:3",
-          "platform": "telegram",
-          "ref": {
-            "_tag": "Telegram",
-            "chat": -1001,
-            "topic": 3
-          },
-          "link": "https://t.me/c/1/3",
-          "primary": true
-        }
-      ],
       "live": {
         "state": "working",
         "running": true,
@@ -897,18 +678,6 @@
       "status": null,
       "archived": false,
       "updatedAt": "2026-12-08T06:30:00.000Z",
-      "bindings": [
-        {
-          "threadKey": "telegram:-1001:1",
-          "platform": "telegram",
-          "ref": {
-            "_tag": "Telegram",
-            "chat": -1001
-          },
-          "link": "https://t.me/c/1/1",
-          "primary": true
-        }
-      ],
       "live": {
         "state": "idle",
         "running": false,
@@ -1002,19 +771,6 @@
       "status": null,
       "archived": false,
       "updatedAt": "2026-12-08T08:00:00.000Z",
-      "bindings": [
-        {
-          "threadKey": "telegram:-1001:2",
-          "platform": "telegram",
-          "ref": {
-            "_tag": "Telegram",
-            "chat": -1001,
-            "topic": 2
-          },
-          "link": "https://t.me/c/1/2",
-          "primary": true
-        }
-      ],
       "live": {
         "state": "needs",
         "running": false,
@@ -1196,19 +952,6 @@
       "status": null,
       "archived": false,
       "updatedAt": "2026-12-08T07:09:00.000Z",
-      "bindings": [
-        {
-          "threadKey": "telegram:-1001:4",
-          "platform": "telegram",
-          "ref": {
-            "_tag": "Telegram",
-            "chat": -1001,
-            "topic": 4
-          },
-          "link": "https://t.me/c/1/4",
-          "primary": true
-        }
-      ],
       "live": {
         "state": "idle",
         "running": false,
@@ -1382,19 +1125,6 @@
       "status": "Writing the replay test",
       "archived": false,
       "updatedAt": "2026-12-08T08:31:00.000Z",
-      "bindings": [
-        {
-          "threadKey": "telegram:-1001:7",
-          "platform": "telegram",
-          "ref": {
-            "_tag": "Telegram",
-            "chat": -1001,
-            "topic": 7
-          },
-          "link": "https://t.me/c/1/7",
-          "primary": true
-        }
-      ],
       "live": {
         "state": "working",
         "running": false,

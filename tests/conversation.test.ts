@@ -4,8 +4,8 @@ import { setImmediate as settle } from "node:timers/promises";
 
 import { RefusedError } from "../src/chex/client";
 import { Channel } from "../src/live/channels";
-import { createDrafts, draftKey } from "../src/live/drafts";
-import { conversationKey, previousKey, sharedRead, writeTarget } from "../src/live/read";
+import { createDrafts } from "../src/live/drafts";
+import { conversationKey, sharedRead, writeTarget } from "../src/live/read";
 import { selectionOf, step, threadId } from "../src/live/sidebar";
 
 const general = Channel.parse({
@@ -71,32 +71,29 @@ test("archived topics open their own thread even if the last selected project wa
 test("both composers share a draft, only text survives restart, and a fresh session starts empty", () => {
   let saved: Record<string, string> | undefined;
 
-  const drafts = createDrafts({ "thread:hs_garden": "unfinished" }, (texts) => {
+  const drafts = createDrafts({ [conversationKey(project)]: "unfinished" }, (texts) => {
     saved = texts;
   });
 
-  const chat = draftKey(project);
-  const thread = draftKey({ ...project });
-  drafts.adopt(chat);
-  assert.equal(drafts.read(thread.scope).text, "unfinished");
+  const chat = conversationKey(project);
+  const thread = conversationKey({ ...project });
+  assert.equal(drafts.read(thread).text, "unfinished");
   const reply = { id: "1", text: "Plant now?", from: "chex" as const };
   const media = [{ uri: "file:///rose.jpg", kind: "photo" as const, type: "image/jpeg" }];
-  drafts.change(thread.scope, { text: "Yes", media, reply });
-  assert.deepEqual(drafts.read(chat.scope), { text: "Yes", media, reply });
-  assert.deepEqual(saved, { [chat.scope]: "Yes" });
-  const next = draftKey(Channel.parse({ ...project, session: "hs_next" }));
-  drafts.adopt(next);
-  assert.deepEqual(drafts.read(next.scope), { text: "", media: [], reply: null });
-  drafts.clear(thread.scope);
-  assert.deepEqual(drafts.read(chat.scope), { text: "", media: [], reply: null });
+  drafts.change(thread, { text: "Yes", media, reply });
+  assert.deepEqual(drafts.read(chat), { text: "Yes", media, reply });
+  assert.deepEqual(saved, { [chat]: "Yes" });
+  const next = conversationKey(Channel.parse({ ...project, session: "hs_next" }));
+  assert.deepEqual(drafts.read(next), { text: "", media: [], reply: null });
+  drafts.clear(thread);
+  assert.deepEqual(drafts.read(chat), { text: "", media: [], reply: null });
   assert.deepEqual(saved, {});
 });
 
-test("/new pauses writes while the directory catches up and saves the draft without its old reply", () => {
+test("an old directory snapshot cannot send to a different session", () => {
   const current = Channel.parse({
     ...project,
     session: "hs_next",
-    previousSessions: [project.session],
   });
 
   const chat = {
@@ -110,27 +107,6 @@ test("/new pauses writes while the directory catches up and saves the draft with
 
   assert.equal(writeTarget(project, chat), null);
   assert.deepEqual(writeTarget(current, chat), { id: project.id, session: current.session });
-  assert.equal(previousKey(current), conversationKey(project));
-
-  let saved: Record<string, string> | undefined;
-
-  const drafts = createDrafts({}, (texts) => {
-    saved = texts;
-  });
-
-  const media = [{ uri: "file:///rose.jpg", kind: "photo" as const, type: "image/jpeg" }];
-  drafts.change(conversationKey(project), {
-    text: "Try this one",
-    media,
-    reply: { id: "1", from: "chex", text: "Which flower?" },
-  });
-  drafts.adopt(draftKey(current));
-  assert.deepEqual(drafts.read(conversationKey(current)), {
-    text: "Try this one",
-    media,
-    reply: null,
-  });
-  assert.deepEqual(saved, { [conversationKey(current)]: "Try this one" });
 });
 
 test("a single poll serves two readers and stops when both are hidden, retaining the mounted view's snapshot", async () => {

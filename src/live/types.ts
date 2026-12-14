@@ -2,7 +2,6 @@ import * as z from "zod/mini";
 
 import type { CallEnding, CallId, Item } from "./calls";
 import type { Shown } from "./media";
-import type { TaskId } from "./tasks";
 import type { LiveVoice } from "./voices";
 
 export interface FailedHere {
@@ -102,14 +101,8 @@ export interface TransportCallbacks {
 
 export type TransportFactory = (callbacks: TransportCallbacks) => Promise<LiveTransport>;
 
-export type CallAbout = { task: TaskId } | "asks";
-
 export interface SessionAPI {
-  create: (
-    sdp: string,
-    voice?: LiveVoice,
-    about?: CallAbout,
-  ) => Promise<{ sdp: string; sessionId: CallId }>;
+  create: (sdp: string, voice?: LiveVoice) => Promise<{ sdp: string; sessionId: CallId }>;
   carryOn?: (sdp: string, call: CallId) => Promise<{ sdp: string; sessionId: CallId } | null>;
   close: (sessionId: CallId) => Promise<void>;
   mark?: (sessionId: CallId, kind: "paused" | "resumed") => Promise<void>;

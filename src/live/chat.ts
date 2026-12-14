@@ -1,10 +1,10 @@
 import type { ChannelId } from "./channels";
 import type { Picked } from "./media";
-import type { ChatTurn, ReplyTarget, TaskId, WorkId } from "./tasks";
+import type { ChatTurn, ReplyTarget, SessionId, WorkId } from "./tasks";
 
 export interface Conversation {
   id: ChannelId | WorkId;
-  session: TaskId;
+  session: SessionId;
 }
 
 export interface Sent extends Conversation {

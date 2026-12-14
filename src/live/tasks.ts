@@ -3,23 +3,19 @@ import * as z from "zod/mini";
 import { timeOfDay } from "./calls";
 import { Shared } from "./media";
 
-export const TaskId = z.string().brand<"TaskId">();
+export const SessionId = z
+  .string()
+  .check(z.regex(/^hs_\S+$/u))
+  .brand<"SessionId">();
 
-export type TaskId = z.infer<typeof TaskId>;
+export type SessionId = z.infer<typeof SessionId>;
 
-export const SessionId = TaskId.check(z.regex(/^hs_\S+$/u));
-
-// WHY: TaskId is the legacy session key. A /v2/tasks ID survives a change of session.
 export const WorkId = z
   .string()
   .check(z.regex(/^tk_\S+$/u))
   .brand<"WorkId">();
 
 export type WorkId = z.infer<typeof WorkId>;
-
-const TaskState = z.catch(z.enum(["needs", "working", "done", "failed", "idle"]), "idle");
-
-type TaskState = z.infer<typeof TaskState>;
 
 const StepKind = z.catch(
   z.enum(["think", "say", "plan", "run", "read", "edit", "search", "web", "agent", "tool"]),
@@ -59,104 +55,9 @@ const agentFields = {
   model: z.optional(z.string()),
 };
 
-const TaskAgent = z.object(agentFields);
-
-type TaskAgent = z.infer<typeof TaskAgent>;
-
 export const AgentTrail = z.object({ ...agentFields, steps: z.array(TaskStep) });
 
 export type AgentTrail = z.infer<typeof AgentTrail>;
-
-const TaskMoment = z.object({ at: z.string(), state: TaskState, text: z.string() });
-
-type TaskMoment = z.infer<typeof TaskMoment>;
-
-const Planned = z.object({
-  text: z.string(),
-  state: z.catch(z.enum(["done", "running", "pending"]), "pending"),
-});
-
-type Planned = z.infer<typeof Planned>;
-
-const Turn = z.object({ at: z.string(), state: TaskState });
-
-type Turn = z.infer<typeof Turn>;
-
-const row = {
-  id: TaskId,
-  app: z.string(),
-  name: z.string(),
-  place: z.string(),
-  state: TaskState,
-  running: z.boolean(),
-  line: z.string(),
-  since: z.string(),
-  at: z.string(),
-  track: z.array(Turn),
-  link: z.optional(z.string()),
-};
-
-export const TaskRow = z.object({ ...row, agents: z.array(TaskAgent) });
-
-export type TaskRow = z.infer<typeof TaskRow>;
-
-export const Task = z.object({
-  ...row,
-  needs: z.optional(z.string()),
-  pin: z.optional(z.string()),
-  lately: z.array(TaskMoment),
-  steps: z.array(TaskStep),
-  plan: z.array(Planned),
-  agents: z.array(AgentTrail),
-});
-
-export type Task = z.infer<typeof Task>;
-
-const Page = z.object({
-  id: TaskId,
-  app: z.string(),
-  name: z.string(),
-  place: z.string(),
-  at: z.optional(z.string()),
-  line: z.optional(z.string()),
-  link: z.optional(z.string()),
-  pin: z.optional(z.string()),
-  state: z.optional(z.never()),
-});
-
-export const TaskOrPage = z.union([
-  z.pipe(
-    Task,
-    z.transform((task) => ({ ...task, kind: "task" as const })),
-  ),
-  z.pipe(
-    Page,
-    z.transform((page) => ({ ...page, kind: "page" as const })),
-  ),
-]);
-
-export type TaskOrPage = z.output<typeof TaskOrPage>;
-
-export const Finished = z.object({
-  id: z.string(),
-  title: z.string(),
-  topic: z.string(),
-  app: z.string(),
-  proof: z.string(),
-  at: z.string(),
-  run: z.optional(TaskId),
-  link: z.optional(z.string()),
-});
-
-export type Finished = z.infer<typeof Finished>;
-
-export const TaskList = z.object({
-  version: z.number(),
-  tasks: z.array(TaskRow),
-  finished: z.catch(z.array(Finished), []),
-});
-
-export type TaskList = z.infer<typeof TaskList>;
 
 export const ReplyFile = z.object({
   id: z.string(),
@@ -235,16 +136,10 @@ export const Chat = z.object({
 
 export type Chat = z.infer<typeof Chat>;
 
-export const TaskCounts = z.object({
-  version: z.number(),
-  needs: z.number(),
-  working: z.number(),
-  yours: z.optional(z.number()),
-});
-
-export type TaskCounts = z.infer<typeof TaskCounts>;
-
-export const taskTime = (task: Pick<TaskRow, "state" | "since" | "at">, now = new Date()) => {
+export const taskTime = (
+  task: { state: "needs" | "working" | "idle" | "failed"; since: string; at: string },
+  now = new Date(),
+) => {
   if (task.state === "working") {
     return duration(now.getTime() - Date.parse(task.since));
   }
@@ -282,18 +177,18 @@ export const took = (ms: number) => {
   return seconds < 60 ? `${seconds}s` : duration(ms);
 };
 
-const started = (agent: TaskAgent) =>
+const started = (agent: AgentTrail) =>
   agent.since === undefined || agent.since === "" ? 0 : Date.parse(agent.since);
 
-const ended = (agent: TaskAgent) =>
+const ended = (agent: AgentTrail) =>
   agent.end === undefined || agent.end === "" ? started(agent) : Date.parse(agent.end);
 
-const inOrder = <A extends TaskAgent>(agents: A[]) => [
+const inOrder = <A extends AgentTrail>(agents: A[]) => [
   ...agents.filter((agent) => agent.state === "working").sort((a, b) => started(b) - started(a)),
   ...agents.filter((agent) => agent.state !== "working").sort((a, b) => ended(b) - ended(a)),
 ];
 
-export const agentsInOrder = <A extends TaskAgent>(agents: A[]) => {
+export const agentsInOrder = <A extends AgentTrail>(agents: A[]) => {
   const retried = (agent: A) =>
     agent.state === "stopped" &&
     agents.some((other) => other.label === agent.label && started(other) > started(agent));

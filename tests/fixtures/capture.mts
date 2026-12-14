@@ -17,7 +17,7 @@ const List = z.array(Json);
 const Scalar = z.union([z.string(), z.number(), z.boolean(), z.null()]).optional();
 
 const chex = z.string().default("http://127.0.0.1:8790").parse(process.env.CHEX_URL);
-const token = z.string().optional().parse(process.env.EXPO_PUBLIC_HEX_TOKEN);
+const token = z.string().optional().parse(process.env.EXPO_PUBLIC_CHEX_TOKEN);
 const records = path.join(homedir(), ".claude/channels/voice/calls");
 const out = import.meta.dirname;
 
@@ -147,72 +147,25 @@ write("call", {
   ),
 });
 
-const tasks = await readWithoutStartingACheck("/tasks");
-const rows = Items.parse(tasks.tasks);
+const directory = await readWithoutStartingACheck("/channels");
+const general = Items.parse(directory.channels).find((channel) => channel.kind === "general");
 
-write("tasks", {
-  ...tasks,
-  tasks: firstOfEachKindThenUpTo(tasks.tasks, field("state"), 6).map((row) => ({
-    ...row,
-    agents: List.parse(row.agents).slice(0, 2),
-    track: List.parse(row.track).slice(0, 3),
-  })),
-});
-
-write("tasks-summary", await readWithoutStartingACheck("/tasks/summary"));
-
-const working = rows.find((row) => row.state === "working");
-const id = encodeURIComponent(text(working?.id));
-const task = await readWithoutStartingACheck(`/tasks/${id}`);
-
-write("task", {
-  ...task,
-  steps: firstOfEachKindThenUpTo(task.steps, field("kind"), 0),
-  agents: Items.parse(task.agents)
-    .slice(0, 2)
-    .map((agent) => ({ ...agent, steps: List.parse(agent.steps).slice(0, 2) })),
-  lately: List.parse(task.lately).slice(0, 2),
-});
-
-const chat = await readWithoutStartingACheck(`/tasks/${id}/chat`);
-
-write("chat", { ...chat, turns: firstOfEachKindThenUpTo(chat.turns, field("from"), 4) });
-
-const asks = await readWithoutStartingACheck("/asks");
-const linked = (ask: Item) => (ask.links === undefined ? "" : "links");
-
-const called = (ask: Item) =>
-  Items.parse(ask.places).some((place) => place.call !== undefined) ? "call" : "";
-
-write("asks", {
-  ...asks,
-  asks: firstOfEachKindThenUpTo(
-    asks.asks,
-    (ask) => `${text(ask.kind)} ${linked(ask)} ${called(ask)}`,
-    6,
-  ),
-  stuck: firstOfEachKindThenUpTo(asks.stuck, field("mark"), 0),
-  fresh: List.parse(asks.fresh).slice(0, 2),
-});
-
-const check = await readWithoutStartingACheck("/asks/check");
-
-write("check", {
-  ...check,
-  asks: List.parse(check.asks).slice(0, 1),
-  stuck: List.parse(check.stuck).slice(0, 1),
-  fixed: List.parse(check.fixed).slice(0, 2),
-  flagged: List.parse(check.flagged).slice(0, 2),
-});
-
-write("activity", await readWithoutStartingACheck("/activity"));
-
-const askOffBoard = Items.parse(asks.asks).find((ask) => !rows.some((row) => row.id === ask.task));
-
-if (askOffBoard !== undefined) {
-  const page = await readWithoutStartingACheck(
-    `/tasks/${encodeURIComponent(text(askOffBoard.task))}`,
+if (general) {
+  const chat = await readWithoutStartingACheck(
+    `/channels/${encodeURIComponent(text(general.id))}/chat`,
   );
 
-  write("page", { ...page, asks: List.parse(page.asks).slice(0, 1) });
+  write("chat", {
+    version: chat.version ?? 0,
+    sends: chat.sends ?? true,
+    total: chat.total ?? 0,
+    turns: Items.parse(chat.turns)
+      .slice(0, 8)
+      .map(({ text: message, from, at }) => ({
+        text: message ?? "",
+        from: from ?? "chex",
+        at: at ?? "",
+      })),
+    waiting: [],
+  });
 }

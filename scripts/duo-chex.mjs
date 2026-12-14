@@ -13,9 +13,6 @@ const {
 
 const { EXPO_PUBLIC_CHEX_URL, EXPO_PUBLIC_CHEX_TOKEN } = process.env;
 
-const SAYS_WHAT_IT_REACHED = /^\/asks\/[^/?]+\/(?:answer|note|dismiss)(?:\?|$)/u;
-const REACHED_NOTHING = JSON.stringify({ thread: "", topic: "", settled: 0, missed: 0 });
-
 const answers =
   !DUO_CHEX_LOCAL && !(DUO_CHEX_REPLAY && DUO_CHEX_ALSO) && existsSync(DUO_CHEX_ANSWERS)
     ? JSON.parse(readFileSync(DUO_CHEX_ANSWERS, "utf-8"))
@@ -29,6 +26,7 @@ const readJsonMap = (file) =>
   );
 
 let ownAnswers = readJsonMap(DUO_CHEX_ALSO);
+const tasks = readJsonMap(new URL("duo-sessions.json", import.meta.url));
 let channels = readJsonMap(new URL("duo-channels.json", import.meta.url));
 
 const standInJpeg = {
@@ -52,7 +50,7 @@ const CHEX_MEDIA_TYPES = [
 ];
 
 const KEPT_AS_SENT = new Set(["image/jpeg", "image/png"]);
-const SENDS_MEDIA = /^\/(?:calls|tasks|channels)\/[^/?]+\/(?:media|chat)(?:\?|$)/u;
+const SENDS_MEDIA = /^\/(?:calls|v2\/tasks|channels)\/[^/?]+\/(?:media|chat)(?:\?|$)/u;
 const CHANNELS = /^\/channels(?:\/|$)/u;
 
 const bodyOf = async (request) => {
@@ -160,11 +158,7 @@ const keepSettingsHere = async (request, response) => {
 const dropWrite = (request, response) => {
   request.resume();
 
-  if (SAYS_WHAT_IT_REACHED.test(request.url ?? "")) {
-    response.writeHead(200, { "content-type": "application/json" }).end(REACHED_NOTHING);
-  } else {
-    response.writeHead(204).end();
-  }
+  response.writeHead(204).end();
 };
 
 const replay = (url, response, from = answers, key = url.pathname) => {
@@ -253,7 +247,7 @@ const read = async (request, response) => {
   }
 
   if (DUO_CHEX_REPLAY) {
-    replay(url, response);
+    replay(url, response, url.pathname.startsWith("/v2/tasks") ? tasks : answers);
 
     return;
   }

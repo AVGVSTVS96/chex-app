@@ -9,7 +9,7 @@ tap tasks-tab
 shoot tasks
 selected tasks-tab
 still calls-tab
-tap Weekend trip, Idle
+tap Weekend trip, Open
 wait 0.5
 shoot task
 # Back rides the tab bar's pill in the side column, and leads the thread's header where there's no

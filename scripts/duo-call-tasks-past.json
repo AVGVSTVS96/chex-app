@@ -1,9 +1,4 @@
 {
-  "/activity": {
-    "version": 1,
-    "call": null,
-    "tasks": []
-  },
   "/calls": {
     "version": 1,
     "calls": [
@@ -53,99 +48,147 @@
     ],
     "tasks": [
       {
-        "id": "log",
+        "id": "tk_log",
         "state": "running",
         "text": "Reading the router's log",
-        "at": 8000,
-        "agent": "a7f03"
+        "at": 8000
       },
       {
-        "id": "outage",
+        "id": "tk_outage",
         "state": "running",
         "text": "Checking the outage page",
-        "at": 9000,
-        "agent": "a7f04"
+        "at": 9000
       },
       {
-        "id": "outage",
+        "id": "tk_outage",
         "state": "done",
         "text": "No outage nearby",
-        "at": 30000,
-        "agent": "a7f04"
+        "at": 30000
       },
       {
-        "id": "log",
+        "id": "tk_log",
         "state": "done",
         "text": "Signal lost at 6:02 pm",
-        "at": 60000,
-        "agent": "a7f03"
+        "at": 60000
       }
     ]
   },
-  "/agents/a7f03/steps": {
+  "/v2/tasks": {
+    "tasks": [
+      {
+        "id": "tk_log",
+        "subject": "Review the router log",
+        "sessionId": "hs_log",
+        "channelId": null,
+        "workspace": null,
+        "status": "completed",
+        "runState": "idle",
+        "line": "Signal lost at 6:02 pm",
+        "description": null,
+        "doing": null,
+        "steps": [],
+        "createdAt": "2026-11-24T18:20:00.000Z",
+        "updatedAt": "2026-11-24T18:23:10.000Z",
+        "completedAt": "2026-11-24T18:23:10.000Z",
+        "dismissedAt": null
+      },
+      {
+        "id": "tk_outage",
+        "subject": "Check the outage page",
+        "sessionId": "hs_outage",
+        "channelId": null,
+        "workspace": null,
+        "status": "completed",
+        "runState": "idle",
+        "line": "No outage nearby",
+        "description": null,
+        "doing": null,
+        "steps": [],
+        "createdAt": "2026-11-24T18:20:00.000Z",
+        "updatedAt": "2026-11-24T18:23:10.000Z",
+        "completedAt": "2026-11-24T18:23:10.000Z",
+        "dismissedAt": null
+      }
+    ],
+    "version": 1
+  },
+  "/v2/tasks/tk_log": {
     "version": 1,
-    "steps": [
+    "task": {
+      "id": "tk_log",
+      "subject": "Review the router log",
+      "sessionId": "hs_log",
+      "channelId": null,
+      "workspace": null,
+      "status": "completed",
+      "runState": "idle",
+      "line": "Signal lost at 6:02 pm",
+      "description": null,
+      "doing": null,
+      "steps": [],
+      "createdAt": "2026-11-24T18:20:00.000Z",
+      "updatedAt": "2026-11-24T18:23:10.000Z",
+      "completedAt": "2026-11-24T18:23:10.000Z",
+      "dismissedAt": null
+    },
+    "updates": [],
+    "resources": [],
+    "asks": [],
+    "workers": [],
+    "activity": []
+  },
+  "/v2/tasks/tk_log/chat": {
+    "session": "hs_log",
+    "version": 1,
+    "sends": false,
+    "total": 1,
+    "waiting": [],
+    "turns": [
       {
-        "id": "l1",
-        "at": "2026-11-24T18:20:08.500Z",
-        "end": "2026-11-24T18:20:20.000Z",
-        "kind": "web",
-        "text": "Opening the router's admin page",
-        "state": "done"
-      },
-      {
-        "id": "l2",
-        "at": "2026-11-24T18:20:21.000Z",
-        "end": "2026-11-24T18:20:50.000Z",
-        "kind": "read",
-        "text": "Reading the system log for the last hour, where the WAN link went down and came back up several times before it stayed down",
-        "state": "done",
-        "result": "WAN down at 18:02"
-      },
-      {
-        "id": "l3",
-        "at": "2026-11-24T18:20:58.000Z",
-        "kind": "say",
-        "text": "Signal lost at 6:02 pm."
+        "id": "1",
+        "text": "Signal lost at 6:02 pm",
+        "at": "2026-11-24T18:23:10.000Z",
+        "from": "chex"
       }
     ]
   },
-  "/agents/a7f04/steps": {
+  "/v2/tasks/tk_outage": {
     "version": 1,
-    "steps": [
-      {
-        "id": "o1",
-        "at": "2026-11-24T18:20:09.500Z",
-        "end": "2026-11-24T18:20:28.000Z",
-        "kind": "web",
-        "text": "Searching the provider's outage map",
-        "state": "done",
-        "result": "none nearby"
-      }
-    ]
+    "task": {
+      "id": "tk_outage",
+      "subject": "Check the outage page",
+      "sessionId": "hs_outage",
+      "channelId": null,
+      "workspace": null,
+      "status": "completed",
+      "runState": "idle",
+      "line": "No outage nearby",
+      "description": null,
+      "doing": null,
+      "steps": [],
+      "createdAt": "2026-11-24T18:20:00.000Z",
+      "updatedAt": "2026-11-24T18:23:10.000Z",
+      "completedAt": "2026-11-24T18:23:10.000Z",
+      "dismissedAt": null
+    },
+    "updates": [],
+    "resources": [],
+    "asks": [],
+    "workers": [],
+    "activity": []
   },
-  "/agents": {
+  "/v2/tasks/tk_outage/chat": {
+    "session": "hs_outage",
     "version": 1,
-    "agents": [
+    "sends": false,
+    "total": 1,
+    "waiting": [],
+    "turns": [
       {
-        "id": "a7f03",
-        "session": "hs_duo",
-        "place": "Router check",
-        "label": "Reading the router's log",
-        "who": "general-purpose",
-        "state": "done",
-        "since": "2026-11-24T18:20:08.000Z",
-        "end": "2026-11-24T18:21:00.000Z"
-      },
-      {
-        "id": "a7f04",
-        "session": "hs_duo",
-        "place": "Router check",
-        "label": "Checking the outage page",
-        "who": "general-purpose",
-        "state": "done",
-        "since": "2026-11-24T18:20:09.000Z",
-        "end": "2026-11-24T18:20:30.000Z"
+        "id": "1",
+        "text": "No outage nearby",
+        "at": "2026-11-24T18:23:10.000Z",
+        "from": "chex"
       }
     ]
   }

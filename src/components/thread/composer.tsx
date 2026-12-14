@@ -20,7 +20,6 @@ import { Waiting } from "@/components/media/waiting";
 import { Quoted } from "@/components/thread/quote";
 import { useDraft } from "@/hooks/use-draft";
 import { Showing } from "@/hooks/use-field";
-import type { DraftKey } from "@/live/drafts";
 import { MOST } from "@/live/media";
 import type { Picked } from "@/live/media";
 import type { ReplyTarget } from "@/live/tasks";
@@ -42,7 +41,7 @@ export const Composer = ({
   onSend,
 }: {
   input: RefObject<TextInputRef | null>;
-  draft: DraftKey;
+  draft: string;
   placeholder: string;
   idle?: Idle | undefined;
   foot: number;

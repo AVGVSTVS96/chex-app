@@ -1,138 +1,142 @@
 {
-  "/tasks": {
-    "version": 1,
+  "/v2/tasks": {
     "tasks": [
       {
-        "place": "",
-        "running": false,
-        "track": [],
-        "agents": [
-          {
-            "id": "a_lamp",
-            "label": "Compare bulbs",
-            "who": "general-purpose",
-            "state": "done",
-            "since": "2026-12-08T07:50:00.000Z",
-            "end": "2026-12-08T07:58:00.000Z"
-          }
-        ],
-        "id": "hs_lamp",
-        "app": "telegram",
-        "name": "Porch lamp",
-        "state": "needs",
+        "id": "tk_lamp",
+        "subject": "Porch lamp",
+        "sessionId": "hs_work_lamp",
+        "description": null,
+        "workspace": null,
+        "channelId": null,
+        "status": "needs_input",
+        "runState": "idle",
         "line": "Pick a **warm** or *cool* bulb for the [porch](https://example.com/lamp)?",
-        "since": "2026-12-08T08:00:00.000Z",
-        "at": "2026-12-08T08:00:00.000Z",
-        "link": "https://t.me/c/1/2"
+        "doing": null,
+        "steps": [],
+        "createdAt": "2026-12-08T08:00:00.000Z",
+        "updatedAt": "2026-12-08T08:00:00.000Z",
+        "completedAt": null,
+        "dismissedAt": null
       },
       {
-        "place": "",
-        "running": true,
-        "track": [],
-        "agents": [
-          {
-            "id": "a_beds",
-            "label": "Measure the beds",
-            "who": "general-purpose",
-            "state": "working",
-            "since": "2026-12-08T08:41:00.000Z",
-            "line": "Reading the yard survey"
-          },
-          {
-            "id": "a_seeds",
-            "label": "Order seeds",
-            "who": "general-purpose",
-            "state": "working",
-            "since": "2026-12-08T08:43:00.000Z",
-            "line": "Comparing two seed shops"
-          }
-        ],
-        "id": "hs_garden",
-        "app": "telegram",
-        "name": "Garden plan",
-        "state": "working",
+        "id": "tk_garden",
+        "subject": "Garden plan",
+        "sessionId": "hs_work_garden",
+        "description": null,
+        "workspace": null,
+        "channelId": null,
+        "status": "open",
+        "runState": "working",
         "line": "Laying out the beds: `tomatoes` by the fence, **herbs** near the door, and the rest along the path",
-        "since": "2026-12-08T08:40:00.000Z",
-        "at": "2026-12-08T08:44:00.000Z",
-        "link": "https://t.me/c/1/3"
+        "doing": "Laying out the beds",
+        "steps": [],
+        "createdAt": "2026-12-08T08:40:00.000Z",
+        "updatedAt": "2026-12-08T08:44:00.000Z",
+        "completedAt": null,
+        "dismissedAt": null
       },
       {
-        "place": "",
-        "running": false,
-        "track": [],
-        "agents": [],
-        "id": "hs_general",
-        "app": "telegram",
-        "name": "General",
-        "state": "idle",
-        "line": "Morning. Nothing needs you; the garden plan is still running.",
-        "since": "2026-12-08T06:30:00.000Z",
-        "at": "2026-12-08T06:30:00.000Z",
-        "link": "https://t.me/c/1/1"
-      },
-      {
-        "place": "",
-        "running": false,
-        "track": [],
-        "agents": [
-          {
-            "id": "a_cabin",
-            "label": "Find a cabin",
-            "who": "general-purpose",
-            "state": "done",
-            "since": "2026-12-06T23:01:00.000Z",
-            "end": "2026-12-06T23:04:00.000Z"
-          }
-        ],
-        "id": "hs_trip",
-        "app": "telegram",
-        "name": "Weekend trip",
-        "state": "idle",
+        "id": "tk_trip",
+        "subject": "Weekend trip",
+        "sessionId": "hs_work_trip",
+        "description": null,
+        "workspace": null,
+        "channelId": null,
+        "status": "open",
+        "runState": "idle",
         "line": "Booked Pine Hollow for **Friday and Saturday** night. The [map](https://example.com/map) and packing list are ready.",
-        "since": "2026-12-08T07:09:00.000Z",
-        "at": "2026-12-08T07:09:00.000Z",
-        "link": "https://t.me/c/1/4"
+        "doing": null,
+        "steps": [],
+        "createdAt": "2026-12-08T07:09:00.000Z",
+        "updatedAt": "2026-12-08T07:09:00.000Z",
+        "completedAt": null,
+        "dismissedAt": null
       },
       {
-        "place": "Dinner on Friday",
-        "running": false,
-        "track": [],
-        "agents": [],
-        "id": "hs_call",
-        "app": "voice",
-        "name": "Calls",
-        "state": "idle",
-        "line": "Booked a table for four at 7.",
-        "since": "2026-12-06T22:10:00.000Z",
-        "at": "2026-12-06T22:10:00.000Z",
-        "call": "live_dinner"
+        "id": "tk_backup",
+        "subject": "Nightly backup",
+        "sessionId": "hs_work_backup",
+        "description": null,
+        "workspace": null,
+        "channelId": null,
+        "status": "open",
+        "runState": "failed",
+        "line": "The NAS refused the login three times. Nothing was copied.",
+        "doing": null,
+        "steps": [],
+        "createdAt": "2026-12-08T02:10:00.000Z",
+        "updatedAt": "2026-12-08T02:14:00.000Z",
+        "completedAt": null,
+        "dismissedAt": null
       },
       {
-        "place": "Call Dec 2, 7:44 AM",
-        "running": false,
-        "track": [],
-        "agents": [],
-        "id": "hs_quiet",
-        "app": "voice",
-        "name": "Calls",
-        "state": "idle",
-        "line": "",
-        "since": "2026-12-06T20:00:00.000Z",
-        "at": "2026-12-06T20:00:00.000Z",
-        "call": "live_quiet"
+        "id": "tk_crash",
+        "subject": "Crash on launch",
+        "sessionId": "hs_work_crash",
+        "description": null,
+        "workspace": null,
+        "channelId": null,
+        "status": "open",
+        "runState": "cut",
+        "line": "Grouping 212 crash logs by stack",
+        "doing": null,
+        "steps": [],
+        "createdAt": "2026-12-08T08:02:00.000Z",
+        "updatedAt": "2026-12-08T08:20:00.000Z",
+        "completedAt": null,
+        "dismissedAt": null
+      },
+      {
+        "id": "tk_changelog",
+        "subject": "Changelog for 2.3",
+        "sessionId": "hs_work_changelog",
+        "description": null,
+        "workspace": null,
+        "channelId": null,
+        "status": "completed",
+        "runState": "idle",
+        "line": "Published. 9 changes, 2 of them breaking.",
+        "doing": null,
+        "steps": [],
+        "createdAt": "2026-12-05T15:40:00.000Z",
+        "updatedAt": "2026-12-05T16:00:00.000Z",
+        "completedAt": "2026-12-05T16:00:00.000Z",
+        "dismissedAt": null
       }
-    ]
+    ],
+    "version": 2
   },
-  "/tasks/summary": {
+  "/v2/tasks/tk_lamp": {
     "version": 1,
-    "needs": 1,
-    "working": 1
-  },
-  "/tasks/hs_lamp": {
-    "place": "",
-    "running": false,
-    "track": [],
-    "agents": [
+    "task": {
+      "id": "tk_lamp",
+      "subject": "Porch lamp",
+      "sessionId": "hs_work_lamp",
+      "description": null,
+      "workspace": null,
+      "channelId": null,
+      "status": "needs_input",
+      "runState": "idle",
+      "line": "Pick a **warm** or *cool* bulb for the [porch](https://example.com/lamp)?",
+      "doing": null,
+      "steps": [],
+      "createdAt": "2026-12-08T08:00:00.000Z",
+      "updatedAt": "2026-12-08T08:00:00.000Z",
+      "completedAt": null,
+      "dismissedAt": null
+    },
+    "updates": [],
+    "resources": [],
+    "asks": [
+      {
+        "id": "ask_lamp",
+        "question": "Warm or cool bulb for the porch?",
+        "options": ["Warm", "Cool"],
+        "multiple": false,
+        "pick": "Warm"
+      }
+    ],
+    "workers": [
       {
         "id": "a_lamp",
         "label": "Compare bulbs",
@@ -167,17 +171,7 @@
         ]
       }
     ],
-    "id": "hs_lamp",
-    "app": "telegram",
-    "name": "Porch lamp",
-    "state": "needs",
-    "line": "Pick a **warm** or *cool* bulb for the [porch](https://example.com/lamp)?",
-    "since": "2026-12-08T08:00:00.000Z",
-    "at": "2026-12-08T08:00:00.000Z",
-    "link": "https://t.me/c/1/2",
-    "lately": [],
-    "plan": [],
-    "steps": [
+    "activity": [
       {
         "id": "l3",
         "at": "2026-12-08T07:58:30.000Z",
@@ -209,26 +203,125 @@
         "state": "done"
       }
     ],
-    "needs": "Pick a **warm** or *cool* bulb for the [porch](https://example.com/lamp)?"
+    "live": {
+      "state": "needs",
+      "running": false,
+      "line": "Pick a **warm** or *cool* bulb for the [porch](https://example.com/lamp)?",
+      "at": "2026-12-08T08:00:00.000Z",
+      "since": "2026-12-08T08:00:00.000Z",
+      "agents": {
+        "working": 0,
+        "total": 1
+      }
+    }
   },
-  "/tasks/hs_lamp/chat": {
+  "/v2/tasks/tk_lamp/chat": {
     "version": 1,
     "sends": true,
-    "total": 1,
+    "total": 7,
     "turns": [
       {
+        "id": "in_1",
         "from": "me",
         "text": "The porch lamp is out again. What bulb should I get?",
         "at": "2026-12-08T07:49:30.000Z"
+      },
+      {
+        "id": "2",
+        "from": "chex",
+        "text": "Is it the light by the door or the one on the post?",
+        "at": "2026-12-08T07:49:50.000Z",
+        "ask": {
+          "id": "2",
+          "question": "Is it the light by the door or the one on the post?",
+          "options": ["By the door", "On the post"],
+          "multiple": false,
+          "state": "answered",
+          "choices": ["By the door"]
+        }
+      },
+      {
+        "id": "in_2",
+        "from": "me",
+        "text": "By the door",
+        "at": "2026-12-08T07:50:05.000Z",
+        "replyTo": {
+          "id": "2",
+          "from": "chex",
+          "text": "Is it the light by the door or the one on the post?"
+        }
+      },
+      {
+        "id": "4",
+        "from": "chex",
+        "text": "By the door, then. Checking which bulbs fit that fixture.",
+        "at": "2026-12-08T07:50:20.000Z"
+      },
+      {
+        "id": "in_3",
+        "from": "me",
+        "text": "It's an E26 socket, if that helps.",
+        "at": "2026-12-08T07:51:00.000Z",
+        "replyTo": {
+          "id": "4",
+          "from": "chex",
+          "text": "By the door, then. Checking which bulbs fit that fixture."
+        }
+      },
+      {
+        "id": "6",
+        "from": "chex",
+        "text": "Order it once you pick?",
+        "at": "2026-12-08T07:52:00.000Z",
+        "ask": {
+          "id": "6",
+          "question": "Order it once you pick?",
+          "options": ["Order it", "Not yet"],
+          "multiple": false,
+          "state": "dismissed"
+        }
+      },
+      {
+        "id": "ask_lamp",
+        "from": "chex",
+        "text": "Warm or cool bulb for the porch?",
+        "at": "2026-12-08T07:58:31.000Z",
+        "ask": {
+          "id": "ask_lamp",
+          "question": "Warm or cool bulb for the porch?",
+          "options": ["Warm", "Cool"],
+          "multiple": false,
+          "pick": "Warm",
+          "state": "open"
+        }
       }
     ],
-    "waiting": []
+    "waiting": [],
+    "session": "hs_work_lamp"
   },
-  "/tasks/hs_garden": {
-    "place": "",
-    "running": true,
-    "track": [],
-    "agents": [
+  "/v2/tasks/tk_garden": {
+    "version": 1,
+    "task": {
+      "id": "tk_garden",
+      "subject": "Garden plan",
+      "sessionId": "hs_work_garden",
+      "description": null,
+      "workspace": null,
+      "channelId": null,
+      "status": "open",
+      "runState": "working",
+      "line": "Laying out the beds: `tomatoes` by the fence, **herbs** near the door, and the rest along the path",
+      "doing": "Laying out the beds",
+      "steps": [],
+      "createdAt": "2026-12-08T08:40:00.000Z",
+      "updatedAt": "2026-12-08T08:44:00.000Z",
+      "completedAt": null,
+      "dismissedAt": null
+    },
+    "updates": [],
+    "resources": [],
+    "asks": [],
+    "workers": [
       {
         "id": "a_seeds",
         "label": "Order seeds",
@@ -252,7 +345,8 @@
             "end": "2026-12-08T08:43:09.000Z",
             "state": "done"
           }
-        ]
+        ],
+        "model": "claude-sonnet-5"
       },
       {
         "id": "a_beds",
@@ -277,20 +371,11 @@
             "end": "2026-12-08T08:41:12.000Z",
             "state": "done"
           }
-        ]
+        ],
+        "model": "claude-sonnet-5"
       }
     ],
-    "id": "hs_garden",
-    "app": "telegram",
-    "name": "Garden plan",
-    "state": "working",
-    "line": "Laying out the beds: `tomatoes` by the fence, **herbs** near the door, and the rest along the path",
-    "since": "2026-12-08T08:40:00.000Z",
-    "at": "2026-12-08T08:44:00.000Z",
-    "link": "https://t.me/c/1/3",
-    "lately": [],
-    "plan": [],
-    "steps": [
+    "activity": [
       {
         "id": "g6",
         "at": "2026-12-08T08:44:00.000Z",
@@ -335,9 +420,25 @@
         "end": "2026-12-08T08:40:06.000Z",
         "state": "done"
       }
-    ]
+    ],
+    "live": {
+      "state": "working",
+      "running": true,
+      "line": "Laying out the beds: `tomatoes` by the fence, **herbs** near the door, and the rest along the path",
+      "at": "2026-12-08T08:44:00.000Z",
+      "since": "2026-12-08T08:40:00.000Z",
+      "agents": {
+        "working": 2,
+        "total": 2
+      },
+      "doing": "Laying out the beds",
+      "progress": {
+        "done": 1,
+        "total": 3
+      }
+    }
   },
-  "/tasks/hs_garden/chat": {
+  "/v2/tasks/tk_garden/chat": {
     "version": 1,
     "sends": true,
     "total": 2,
@@ -353,43 +454,32 @@
         "at": "2026-12-08T08:40:30.000Z"
       }
     ],
-    "waiting": []
+    "waiting": [],
+    "session": "hs_work_garden"
   },
-  "/tasks/hs_general": {
-    "place": "",
-    "running": false,
-    "track": [],
-    "agents": [],
-    "id": "hs_general",
-    "app": "telegram",
-    "name": "General",
-    "state": "idle",
-    "line": "Morning. Nothing needs you; the garden plan is still running.",
-    "since": "2026-12-08T06:30:00.000Z",
-    "at": "2026-12-08T06:30:00.000Z",
-    "link": "https://t.me/c/1/1",
-    "lately": [],
-    "plan": [],
-    "steps": []
-  },
-  "/tasks/hs_general/chat": {
+  "/v2/tasks/tk_trip": {
     "version": 1,
-    "sends": true,
-    "total": 1,
-    "turns": [
-      {
-        "from": "chex",
-        "text": "Morning. Nothing needs you; the garden plan is still running.",
-        "at": "2026-12-08T06:30:00.000Z"
-      }
-    ],
-    "waiting": []
-  },
-  "/tasks/hs_trip": {
-    "place": "",
-    "running": false,
-    "track": [],
-    "agents": [
+    "task": {
+      "id": "tk_trip",
+      "subject": "Weekend trip",
+      "sessionId": "hs_work_trip",
+      "description": null,
+      "workspace": null,
+      "channelId": null,
+      "status": "open",
+      "runState": "idle",
+      "line": "Booked Pine Hollow for **Friday and Saturday** night. The [map](https://example.com/map) and packing list are ready.",
+      "doing": null,
+      "steps": [],
+      "createdAt": "2026-12-08T07:09:00.000Z",
+      "updatedAt": "2026-12-08T07:09:00.000Z",
+      "completedAt": null,
+      "dismissedAt": null
+    },
+    "updates": [],
+    "resources": [],
+    "asks": [],
+    "workers": [
       {
         "id": "a_cabin",
         "label": "Find a cabin",
@@ -424,17 +514,7 @@
         ]
       }
     ],
-    "id": "hs_trip",
-    "app": "telegram",
-    "name": "Weekend trip",
-    "state": "idle",
-    "line": "Booked Pine Hollow for **Friday and Saturday** night. The [map](https://example.com/map) and packing list are ready.",
-    "since": "2026-12-08T07:09:00.000Z",
-    "at": "2026-12-08T07:09:00.000Z",
-    "link": "https://t.me/c/1/4",
-    "lately": [],
-    "plan": [],
-    "steps": [
+    "activity": [
       {
         "id": "t9",
         "at": "2026-12-08T07:09:05.000Z",
@@ -504,9 +584,20 @@
         "end": "2026-12-06T23:00:12.000Z",
         "state": "done"
       }
-    ]
+    ],
+    "live": {
+      "state": "idle",
+      "running": false,
+      "line": "Booked Pine Hollow for **Friday and Saturday** night. The [map](https://example.com/map) and packing list are ready.",
+      "at": "2026-12-08T07:09:00.000Z",
+      "since": "2026-12-08T07:09:00.000Z",
+      "agents": {
+        "working": 0,
+        "total": 1
+      }
+    }
   },
-  "/tasks/hs_trip/chat": {
+  "/v2/tasks/tk_trip/chat": {
     "version": 1,
     "sends": true,
     "total": 4,
@@ -529,62 +620,248 @@
       {
         "from": "chex",
         "text": "Booked Pine Hollow for **Friday and Saturday** night. The [map](https://example.com/map) and packing list are ready.",
-        "at": "2026-12-08T07:09:00.000Z"
+        "at": "2026-12-08T07:09:00.000Z",
+        "files": [
+          {
+            "id": "up_packing",
+            "name": "Packing list.pdf",
+            "mimeType": "application/pdf",
+            "size": 48211
+          }
+        ]
       }
     ],
-    "waiting": []
+    "waiting": [],
+    "session": "hs_work_trip"
   },
-  "/tasks/hs_call": {
-    "place": "Dinner on Friday",
-    "running": false,
-    "track": [],
-    "agents": [],
-    "id": "hs_call",
-    "app": "voice",
-    "name": "Calls",
-    "state": "idle",
-    "line": "Booked a table for four at 7.",
-    "since": "2026-12-06T22:10:00.000Z",
-    "at": "2026-12-06T22:10:00.000Z",
-    "call": "live_dinner",
-    "lately": [],
-    "plan": [],
-    "steps": [
+  "/v2/tasks/tk_backup": {
+    "version": 1,
+    "task": {
+      "id": "tk_backup",
+      "subject": "Nightly backup",
+      "sessionId": "hs_work_backup",
+      "description": null,
+      "workspace": null,
+      "channelId": null,
+      "status": "open",
+      "runState": "failed",
+      "line": "The NAS refused the login three times. Nothing was copied.",
+      "doing": null,
+      "steps": [],
+      "createdAt": "2026-12-08T02:10:00.000Z",
+      "updatedAt": "2026-12-08T02:14:00.000Z",
+      "completedAt": null,
+      "dismissedAt": null
+    },
+    "updates": [],
+    "resources": [],
+    "asks": [],
+    "workers": [],
+    "activity": [
       {
-        "id": "c4",
-        "at": "2026-12-06T22:10:00.000Z",
-        "kind": "say",
-        "text": "Booked a table for four at 7."
+        "id": "b2",
+        "at": "2026-12-08T02:14:00.000Z",
+        "kind": "run",
+        "text": "Copy the photos to the NAS",
+        "state": "failed",
+        "result": "rsync: login refused by nas.local (3 tries)"
       },
       {
-        "id": "c3",
-        "at": "2026-12-06T22:09:20.000Z",
-        "kind": "web",
-        "text": "Open the restaurant's booking page",
-        "end": "2026-12-06T22:09:50.000Z",
-        "state": "done"
-      },
-      {
-        "id": "c2",
-        "at": "2026-12-06T22:09:00.000Z",
-        "kind": "say",
-        "text": "On it. Checking Friday at 7."
-      },
-      {
-        "id": "c1",
-        "at": "2026-12-06T22:08:50.000Z",
-        "kind": "read",
-        "text": "Read notes/places.md",
-        "end": "2026-12-06T22:08:52.000Z",
+        "id": "b1",
+        "at": "2026-12-08T02:10:00.000Z",
+        "kind": "run",
+        "text": "Check the NAS is up",
         "state": "done"
       }
-    ]
+    ],
+    "live": {
+      "state": "idle",
+      "running": false,
+      "line": "The NAS refused the login three times. Nothing was copied.",
+      "at": "2026-12-08T02:14:00.000Z",
+      "since": "2026-12-08T02:10:00.000Z",
+      "agents": {
+        "working": 0,
+        "total": 0
+      },
+      "failed": true
+    }
   },
-  "/tasks/hs_call/chat": {
+  "/v2/tasks/tk_backup/chat": {
     "version": 1,
     "sends": true,
-    "total": 0,
-    "turns": [],
-    "waiting": []
+    "total": 1,
+    "turns": [
+      {
+        "from": "chex",
+        "text": "The NAS refused the login three times. Nothing was copied.",
+        "at": "2026-12-08T02:14:00.000Z"
+      }
+    ],
+    "waiting": [],
+    "session": "hs_work_backup"
+  },
+  "/v2/tasks/tk_crash": {
+    "version": 1,
+    "task": {
+      "id": "tk_crash",
+      "subject": "Crash on launch",
+      "sessionId": "hs_work_crash",
+      "description": null,
+      "workspace": null,
+      "channelId": null,
+      "status": "open",
+      "runState": "cut",
+      "line": "Grouping 212 crash logs by stack",
+      "doing": null,
+      "steps": [],
+      "createdAt": "2026-12-08T08:02:00.000Z",
+      "updatedAt": "2026-12-08T08:20:00.000Z",
+      "completedAt": null,
+      "dismissedAt": null
+    },
+    "updates": [],
+    "resources": [],
+    "asks": [],
+    "workers": [
+      {
+        "id": "a_logs",
+        "label": "Group the crash logs",
+        "state": "stopped",
+        "who": "general-purpose",
+        "model": "claude-opus-5-5",
+        "since": "2026-12-08T08:05:00.000Z",
+        "end": "2026-12-08T08:20:00.000Z",
+        "line": "Grouping 212 crash logs by stack",
+        "steps": [
+          {
+            "id": "l1",
+            "at": "2026-12-08T08:06:00.000Z",
+            "kind": "read",
+            "text": "Read 212 crash logs",
+            "state": "done"
+          }
+        ]
+      }
+    ],
+    "activity": [
+      {
+        "id": "c1",
+        "at": "2026-12-08T08:05:00.000Z",
+        "kind": "agent",
+        "text": "Group the crash logs",
+        "state": "done"
+      }
+    ],
+    "live": {
+      "state": "idle",
+      "running": false,
+      "line": "Grouping 212 crash logs by stack",
+      "at": "2026-12-08T08:20:00.000Z",
+      "since": "2026-12-08T08:02:00.000Z",
+      "agents": {
+        "working": 0,
+        "total": 1
+      },
+      "cut": true
+    }
+  },
+  "/v2/tasks/tk_crash/chat": {
+    "version": 1,
+    "sends": true,
+    "total": 2,
+    "turns": [
+      {
+        "from": "me",
+        "text": "2.2.4 crashes on launch with Labs on. Can you find why?",
+        "at": "2026-12-08T08:02:00.000Z",
+        "via": {
+          "kind": "channel",
+          "id": "ch_general",
+          "name": "General",
+          "forwarded": true
+        }
+      },
+      {
+        "from": "chex",
+        "text": "On it. Grouping the crash logs first.",
+        "at": "2026-12-08T08:04:00.000Z"
+      }
+    ],
+    "waiting": [],
+    "session": "hs_work_crash"
+  },
+  "/v2/tasks/tk_changelog": {
+    "version": 1,
+    "task": {
+      "id": "tk_changelog",
+      "subject": "Changelog for 2.3",
+      "sessionId": "hs_work_changelog",
+      "description": null,
+      "workspace": null,
+      "channelId": null,
+      "status": "completed",
+      "runState": "idle",
+      "line": "Published. 9 changes, 2 of them breaking.",
+      "doing": null,
+      "steps": [],
+      "createdAt": "2026-12-05T15:40:00.000Z",
+      "updatedAt": "2026-12-05T16:00:00.000Z",
+      "completedAt": "2026-12-05T16:00:00.000Z",
+      "dismissedAt": null
+    },
+    "updates": [],
+    "resources": [],
+    "asks": [],
+    "workers": [],
+    "activity": [],
+    "live": {
+      "state": "idle",
+      "running": false,
+      "line": "Published. 9 changes, 2 of them breaking.",
+      "at": "2026-12-05T16:00:00.000Z",
+      "since": "2026-12-05T15:40:00.000Z",
+      "agents": {
+        "working": 0,
+        "total": 0
+      }
+    }
+  },
+  "/v2/tasks/tk_changelog/chat": {
+    "version": 1,
+    "sends": false,
+    "total": 4,
+    "turns": [
+      {
+        "from": "me",
+        "text": "Write the changelog for 2.3.",
+        "at": "2026-12-05T15:40:00.000Z"
+      },
+      {
+        "from": "chex",
+        "text": "Lead with the breaking changes, or keep them in the order they shipped?",
+        "at": "2026-12-05T15:44:00.000Z"
+      },
+      {
+        "from": "me",
+        "text": "Breaking first",
+        "at": "2026-12-05T15:45:00.000Z"
+      },
+      {
+        "from": "chex",
+        "text": "Published. 9 changes, 2 of them breaking.",
+        "at": "2026-12-05T16:00:00.000Z",
+        "files": [
+          {
+            "id": "up_changelog",
+            "name": "CHANGELOG-2.3.md",
+            "mimeType": "text/markdown",
+            "size": 4210
+          }
+        ]
+      }
+    ],
+    "waiting": [],
+    "session": "hs_work_changelog"
   }
 }

@@ -1,4 +1,4 @@
-import { Pressable, StyleSheet, Text, View } from "react-native";
+import { StyleSheet, Text, View } from "react-native";
 import Animated, { useReducedMotion, withTiming } from "react-native-reanimated";
 
 import { errorOf, footerOf } from "@/call/call";
@@ -10,8 +10,6 @@ import { StageOrb } from "@/calls/orb";
 import type { OrbLook } from "@/calls/orb";
 import { captionOf, timeOf } from "@/calls/words";
 import type { Caption } from "@/calls/words";
-import { AgentLine } from "@/components/agent-line";
-import type { AgentLine as Line } from "@/live/agents";
 import type { TranscriptEntry } from "@/live/types";
 import { motion } from "@/motion";
 import { theme } from "@/theme";
@@ -39,7 +37,6 @@ interface Props {
   words: TranscriptEntry[];
   look: OrbLook;
   ready: boolean;
-  agent: Line | null;
   trouble: string | undefined;
   historyOpen: boolean;
   covered: boolean;
@@ -49,7 +46,6 @@ interface Props {
   onStart: () => void;
   onMute: () => void;
   onEnd: () => void;
-  onAgent: () => void;
   onEnded: (call: string) => void;
 }
 
@@ -61,7 +57,6 @@ export const CallStage = ({
   words,
   look,
   ready,
-  agent,
   trouble,
   historyOpen,
   covered,
@@ -71,7 +66,6 @@ export const CallStage = ({
   onStart,
   onMute,
   onEnd,
-  onAgent,
   onEnded,
 }: Props) => {
   const on = call.kind !== "none";
@@ -113,17 +107,6 @@ export const CallStage = ({
           },
         ]}
       >
-        {agent && (
-          <Pressable
-            accessibilityRole="button"
-            accessibilityHint="Opens what chex is working on"
-            hitSlop={calls.notes.gap}
-            onPress={onAgent}
-            style={styles.agent}
-          >
-            <AgentLine line={agent} />
-          </Pressable>
-        )}
         {footing && (
           <Text
             accessibilityRole={footing.kind === "elsewhere" ? undefined : "alert"}
@@ -237,7 +220,6 @@ const styles = StyleSheet.create({
   middle: { flex: 1, alignItems: "center" },
   foot: { position: "absolute", left: 0, right: 0, alignItems: "center" },
   notes: { position: "absolute", alignItems: "center", gap: calls.notes.gap },
-  agent: { alignSelf: "stretch" },
   note: { ...textOf("detail"), color: theme.secondary, textAlign: "center" },
   bad: { color: theme.danger },
   caption: { position: "absolute", gap: calls.caption.gap },

@@ -11,7 +11,6 @@ import {
   frame,
   glassEffect,
   lineLimit,
-  monospacedDigit,
   padding,
   scrollClipDisabled,
   scrollDismissesKeyboard,
@@ -28,8 +27,9 @@ import { useField } from "@/hooks/use-field";
 import type { Channel, Sign as SignState } from "@/live/channels";
 import { newKey } from "@/live/chat";
 import { tasksOf } from "@/live/task-list";
-import type { TaskItem, TaskLine } from "@/live/task-list";
+import type { TaskLine } from "@/live/task-list";
 import { clock } from "@/live/tasks";
+import type { Work } from "@/live/work";
 import { motion } from "@/motion";
 import { useOnCover } from "@/screens/shell";
 import { theme } from "@/theme";
@@ -38,7 +38,7 @@ import { Text } from "@/ui/text";
 import { gaps, gutters, labelOf, mask, metrics, radius, space, touch } from "@/ui/tokens";
 import type { Tone } from "@/ui/tokens";
 
-import { Press, Sign, Workers } from "../../../modules/rows";
+import { Press, Sign } from "../../../modules/rows";
 
 const { tasks: look } = metrics;
 
@@ -54,13 +54,13 @@ export const TaskList = ({
   onOpen,
   onStart,
 }: {
-  items: TaskItem[] | undefined;
+  items: Work[] | undefined;
   channels: Channel[];
   failed: boolean;
-  selected: TaskItem["id"] | null;
+  selected: Work["id"] | null;
   alone: boolean;
   foot: number;
-  onOpen: (item: TaskItem) => void;
+  onOpen: (item: Work) => void;
   onStart: Start;
 }) => {
   const [typing, setTyping] = useState(false);
@@ -98,10 +98,10 @@ const Rows = ({
   selected,
   onOpen,
 }: {
-  items: TaskItem[];
+  items: Work[];
   channels: Channel[];
-  selected: TaskItem["id"] | null;
-  onOpen: (item: TaskItem) => void;
+  selected: Work["id"] | null;
+  onOpen: (item: Work) => void;
 }) => {
   const cover = useOnCover();
   const { now, suggestions, earlier } = tasksOf(items, channels);
@@ -209,7 +209,7 @@ const TaskRow = ({
   selected: boolean;
   onOpen: () => void;
 }) => {
-  const { name, sign, word, project, preview, workers } = line;
+  const { name, sign, word, project, preview } = line;
 
   return (
     <Press
@@ -236,7 +236,7 @@ const TaskRow = ({
           contentShape(shapes.rectangle()),
         ]}
       >
-        {"subject" in line.item && line.item.status === "suggested" ? (
+        {line.item.status === "suggested" ? (
           <Icon name="lightbulb" size={look.sign} color={theme.secondary} />
         ) : (
           <TaskSign sign={sign} />
@@ -246,7 +246,7 @@ const TaskRow = ({
           spacing={0}
           modifiers={[frame({ maxWidth: Infinity, alignment: "leading" })]}
         >
-          <HStack alignment={workers ? "center" : "firstTextBaseline"} spacing={look.row.trailing}>
+          <HStack alignment="firstTextBaseline" spacing={look.row.trailing}>
             <Text
               numberOfLines={2}
               variant="headline"
@@ -318,9 +318,9 @@ const TaskSign = ({ sign }: { sign: SignState }) => {
 };
 
 const Trailing = ({ line }: { line: TaskLine }) => {
-  const { sign, word, workers } = line;
+  const { sign, word } = line;
 
-  if ("subject" in line.item && line.item.status === "suggested") {
+  if (line.item.status === "suggested") {
     return null;
   }
 
@@ -337,37 +337,11 @@ const Trailing = ({ line }: { line: TaskLine }) => {
     );
   }
 
-  if (workers) {
-    return (
-      <HStack alignment="center" spacing={look.workers.gap}>
-        <Workers
-          count={Math.min(workers, look.workers.most)}
-          size={look.workers.dot}
-          spacing={look.workers.gap}
-          color={theme.progress}
-          breath={motion.work.breathe}
-        />
-        <Text
-          numberOfLines={1}
-          variant="caption"
-          tone="secondary"
-          modifiers={[
-            monospacedDigit(),
-            padding({ leading: look.workers.count }),
-            fixedSize({ horizontal: true, vertical: false }),
-          ]}
-        >
-          {String(workers)}
-        </Text>
-      </HStack>
-    );
-  }
-
-  if ("subject" in line.item && (sign !== "done" || line.item.status === "dismissed")) {
-    return <Meta text={word} />;
-  }
-
-  return <Meta text={sign === "working" ? "now" : clock(new Date(line.at))} />;
+  return (
+    <Meta
+      text={sign === "done" && line.item.status !== "dismissed" ? clock(new Date(line.at)) : word}
+    />
+  );
 };
 
 const NewTask = ({
