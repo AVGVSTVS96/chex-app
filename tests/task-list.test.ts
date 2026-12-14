@@ -3,7 +3,7 @@ import test from "node:test";
 
 import { Channel } from "../src/live/channels";
 import { activityOf, leadOf, progressOf, resourceOf, updatesOf } from "../src/live/drawer";
-import { running, taskTitle, tasksOf, activeWork } from "../src/live/task-list";
+import { running, selectedTask, taskTitle, tasksOf, activeWork } from "../src/live/task-list";
 import { Work, WorkDetail } from "../src/live/work";
 import { nth } from "./nth";
 
@@ -28,6 +28,16 @@ const work = Work.parse({
   updatedAt: at,
   dismissedAt: null,
   completedAt: null,
+});
+
+test("the confirmed task opens while its first list update still shows an unstarted brief", () => {
+  const early = { ...work, sessionId: null };
+  assert.equal(selectedTask([early], work), work);
+  assert.equal(selectedTask(undefined, work), work);
+  assert.equal(selectedTask([early], { id: work.id }), early);
+  const live = { ...work, doing: "Checking fares again" };
+  assert.equal(selectedTask([live], work), live);
+  assert.equal(selectedTask([live], { id: "tk_other" }), undefined);
 });
 
 const project = Channel.parse({

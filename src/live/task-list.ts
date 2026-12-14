@@ -4,6 +4,15 @@ import type { Work } from "./work";
 
 export type TaskItem = Work | Channel;
 
+export type TaskSelection = { id: string } | Work;
+
+// WHY: a list update can show the brief before Start attaches its session.
+export const selectedTask = (tasks: Work[] | undefined, selection: TaskSelection | undefined) => {
+  const listed = tasks?.find((task) => task.id === selection?.id);
+
+  return !listed?.sessionId && selection && "sessionId" in selection ? selection : listed;
+};
+
 export const workSign = (task: Work): Sign => {
   if (task.status === "completed" || task.status === "dismissed") {
     return "done";
