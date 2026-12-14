@@ -1,11 +1,14 @@
-"""Exercise the placement functions SwiftUI uses without an iOS host."""
+"""Exercise Swift code without an iOS host."""
 from pathlib import Path
 import subprocess
 import tempfile
 import unittest
 
 
-class Pages(unittest.TestCase):
+class Swift(unittest.TestCase):
+    def test_siri(self):
+        self.run_swift("plugins/siri/SiriTask.swift", "tests/SiriTaskTests.swift")
+
     def test_placement(self):
         self.run_swift("modules/pages/ios/PageLayout.swift", "tests/Pages.swift")
 

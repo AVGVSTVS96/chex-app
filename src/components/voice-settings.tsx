@@ -33,7 +33,7 @@ import {
 } from "@expo/ui/swift-ui/modifiers";
 import * as Haptics from "expo-haptics";
 import { useIsFocused } from "expo-router";
-import { useEffect, useRef, useState } from "react";
+import { useContext, useEffect, useRef, useState } from "react";
 import { DynamicColorIOS, StyleSheet, View, useColorScheme } from "react-native";
 import Animated, {
   Extrapolation,
@@ -61,6 +61,7 @@ import { SelectionCarousel } from "@/components/selection-carousel";
 import { Group, PickerRow, Separator, SettingRow, groupHeight } from "@/components/settings-list";
 import { REACTIONS } from "@/hooks/use-call-preferences";
 import type { CallPreferences, Reaction } from "@/hooks/use-call-preferences";
+import { NotificationSettings } from "@/hooks/use-notifications";
 import type { TalkSettings } from "@/hooks/use-talk";
 import { useVoicePreview } from "@/hooks/use-voice-preview";
 import { UNSET, WORDS_LIMIT } from "@/live/talk";
@@ -120,7 +121,7 @@ const HEADER = 44;
 const PERSONA_PANE_BAR = 60;
 
 const ROWS =
-  settings.swatch.row + groupHeight(1) + hairline + metrics.groupSpacing + groupHeight(3);
+  settings.swatch.row + groupHeight(1) + hairline + metrics.groupSpacing + groupHeight(4);
 
 const WORDS_SHEET = 260;
 
@@ -196,6 +197,7 @@ export const VoiceSettings = ({
   const reaction = REACTIONS.find(({ id }) => id === preferences.reaction) ?? REACTIONS[0];
 
   const voiceLine = voiceSummary(selectedVoice.label, talk.talk);
+  const notifications = useContext(NotificationSettings);
 
   const orbStyle = useAnimatedStyle(() => ({
     transform: heard(reaction.amount, orbSize, level.get(), pitch.get(), tone.get()),
@@ -333,6 +335,19 @@ export const VoiceSettings = ({
             testID="haptics-toggle"
             modifiers={[labelsHidden(), tint(theme.switchOn), accessibilityLabel("Haptics")]}
           />
+        </SettingRow>
+        <Separator />
+        <SettingRow
+          icon="bell"
+          title="Notifications"
+          width={rowsWidth}
+          onPress={notifications.press}
+          testID="notifications-row"
+        >
+          <Text tone="secondary" modifiers={[lineLimit(1)]}>
+            {notifications.status}
+          </Text>
+          <Icon name="chevron.right" size={metrics.symbol.pick} color={theme.tertiary} />
         </SettingRow>
       </Group>
     </>

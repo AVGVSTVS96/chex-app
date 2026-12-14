@@ -801,3 +801,21 @@ test("an unchanged watch immediately re-arms without publishing an empty chat", 
     [1, 2].map(() => `${chexUrl}/channels/ch_watch/chat?watch=same%2F2&after=2`),
   );
 });
+
+test("device registration and removal use the app credential and keep the token out of the URL", async () => {
+  const installation = "124a4e12-5642-45c7-bc94-b06cb3268163";
+  const tokens = ["ab".repeat(32), null];
+
+  const chex = chexAt(async (input, init) => {
+    assert.equal(urlOf(input), `${chexUrl}/notifications`);
+    assert.equal(init?.method, "PUT");
+    assert.equal(new Headers(init?.headers).get("Authorization"), "Bearer owner");
+    assert.deepEqual(sentJson(init), { installation, token: tokens.shift() });
+
+    return new Response(null, { status: 204 });
+  }, "owner");
+
+  await chex.notifications(installation, "ab".repeat(32));
+  await chex.notifications(installation, null);
+  assert.equal(tokens.length, 0);
+});

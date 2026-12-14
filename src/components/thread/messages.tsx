@@ -177,12 +177,14 @@ export const Sending = ({
 export const Asked = ({
   asked,
   reveal,
+  gutter = gutters.thread,
   onAnswer,
   onReply,
   onDismiss,
   onRetry,
 }: {
   asked: Ask;
+  gutter?: number;
   reveal: number | undefined;
   onAnswer: (ask: string, answer: Answer) => void;
   onReply: (quote: ReplyTarget) => void;
@@ -196,7 +198,7 @@ export const Asked = ({
       alignment="start"
       spacing={0}
       modifiers={[
-        padding({ leading: gutters.thread, trailing: gutters.thread }),
+        padding({ leading: gutter, trailing: gutter }),
         frame({ maxWidth: Infinity, alignment: "leading" }),
         ...(reveal === undefined ? [] : [questionTarget(reveal)]),
       ]}

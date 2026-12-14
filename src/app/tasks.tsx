@@ -9,14 +9,15 @@ import { useTaskList } from "@/hooks/use-tasks";
 import { tasksPath } from "@/live/resume";
 import { selectedTask } from "@/live/task-list";
 import type { TaskSelection } from "@/live/task-list";
+import type { RevealQuestion } from "@/live/thread";
 import { AdaptivePages } from "@/screens/tab-page";
 
-type Params = Partial<Record<"task", string | undefined>>;
+type Params = Partial<Record<"task" | "ask", string | undefined>>;
 
 const Tasks = () => {
   const open = useIsFocused();
 
-  const { task: requested } = useLocalSearchParams<Params>();
+  const { task: requested, ask } = useLocalSearchParams<Params>();
   const navigation = useNavigation<NavigationProp<{ tasks: Params }>>();
 
   const [selection, setSelection] = useState<TaskSelection | undefined>(
@@ -24,23 +25,21 @@ const Tasks = () => {
   );
 
   const target = selection?.id;
-  const [visit, setVisit] = useState(0);
-  useRemember(tasksPath(requested ?? target));
+  const [reveal, setReveal] = useState<RevealQuestion>({ visit: 0, ask });
+  useRemember(requested === undefined ? tasksPath(target, reveal.ask) : tasksPath(requested, ask));
 
   useEffect(() => {
     if (open && requested !== undefined) {
       closeDrawer();
       setSelection({ id: requested });
+      setReveal((last) => ({ visit: last.visit + 1, ask }));
+      navigation.setParams({ task: undefined, ask: undefined });
     }
-  }, [open, requested]);
+  }, [open, requested, ask, navigation]);
 
-  // WHY: keep the link through mounting, then clear it on this tab so the same URL opens again after Back.
   const select = (next?: TaskSelection) => {
     setSelection(next);
-
-    if (requested !== undefined) {
-      navigation.setParams({ task: undefined });
-    }
+    setReveal((last) => ({ visit: last.visit + 1 }));
   };
 
   const list = useTaskList(open);
@@ -54,7 +53,7 @@ const Tasks = () => {
         selected
           ? {
               id: target,
-              reveal: { visit },
+              reveal,
               back: {
                 to: "Tasks",
                 onPress: () => {
@@ -80,7 +79,6 @@ const Tasks = () => {
             if (task.sessionId === null) {
               openDrawer(task.id);
             } else {
-              setVisit((previous) => previous + 1);
               select(task);
             }
           }}

@@ -8,6 +8,7 @@ import { GestureHandlerRootView } from "react-native-gesture-handler";
 import { CallProvider, useMicHeld } from "@/call/use-call";
 import { TaskDrawer } from "@/components/drawer/task-drawer";
 import { touch, useFront } from "@/hooks/use-front";
+import { NotificationSettings, useNotifications } from "@/hooks/use-notifications";
 import { usePeek } from "@/hooks/use-peek";
 import { useTaskCounts } from "@/hooks/use-tasks";
 import { Shell } from "@/screens/shell";
@@ -20,6 +21,8 @@ const RootLayout = () => {
   const system = useColorScheme() === "light" ? DefaultTheme : DarkTheme;
   const { demo, update } = useGlobalSearchParams<{ demo?: string; update?: string }>();
   const epoch = usePeek();
+  const { needs, working } = useTaskCounts();
+  const notifications = useNotifications(working);
   useFront();
 
   return (
@@ -36,28 +39,31 @@ const RootLayout = () => {
         }}
       >
         <StatusBar />
-        <CallProvider key={epoch} demo={demo === "call"}>
-          <WindowRoom>
-            {(room) => (
-              <>
-                <Sidebar room={room}>
-                  <Shell room={room}>
-                    <Tabs />
-                  </Shell>
-                </Sidebar>
-                {room && <TaskDrawer room={room} />}
-                {room && <Update room={room} demo={update === "demo" ? DEMO_UPDATE : undefined} />}
-              </>
-            )}
-          </WindowRoom>
-        </CallProvider>
+        <NotificationSettings value={notifications}>
+          <CallProvider key={epoch} demo={demo === "call"}>
+            <WindowRoom>
+              {(room) => (
+                <>
+                  <Sidebar room={room}>
+                    <Shell room={room}>
+                      <Tabs needs={needs} />
+                    </Shell>
+                  </Sidebar>
+                  {room && <TaskDrawer room={room} />}
+                  {room && (
+                    <Update room={room} demo={update === "demo" ? DEMO_UPDATE : undefined} />
+                  )}
+                </>
+              )}
+            </WindowRoom>
+          </CallProvider>
+        </NotificationSettings>
       </ThemeProvider>
     </GestureHandlerRootView>
   );
 };
 
-const Tabs = () => {
-  const { needs } = useTaskCounts();
+const Tabs = ({ needs }: { needs: number }) => {
   const onCall = useMicHeld();
 
   return (

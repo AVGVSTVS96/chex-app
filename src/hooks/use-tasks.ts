@@ -6,7 +6,7 @@ import { useChannels, useWorkList } from "@/hooks/use-channels";
 import { closeDrawer } from "@/hooks/use-drawer";
 import { useFailures } from "@/hooks/use-failures";
 import { threadRoute } from "@/live/sidebar";
-import { workSign } from "@/live/task-list";
+import { running, workSign } from "@/live/task-list";
 import type { Work } from "@/live/work";
 
 export const useTaskList = (open: boolean) => {
@@ -17,9 +17,12 @@ export const useTaskList = (open: boolean) => {
 };
 
 export const useTaskCounts = () => {
-  const { tasks } = useWorkList(true);
+  const { tasks, current } = useWorkList(true);
 
-  return { needs: tasks?.filter((task) => task.status === "needs_input").length ?? 0 };
+  return {
+    needs: tasks?.filter((task) => task.status === "needs_input").length ?? 0,
+    working: current && (tasks?.some(running) ?? false),
+  };
 };
 
 export const useUnstartedTask = (task: Work) => {

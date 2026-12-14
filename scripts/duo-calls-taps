@@ -22,6 +22,7 @@ selected calls-tab
 still calls-button
 # Settings is a page over Calls, not a sheet: the Tasks tab still answers, and Back closes it.
 tap voice-settings-button
+frame notifications-row
 shoot settings-open
 tap tasks-tab
 shoot tasks-from-settings

@@ -38,8 +38,8 @@ export const showThread = (id: ThreadId | null, ask?: string) => {
   send({ to: "thread", id, ask });
 };
 
-export const selectChannel = (id: ChannelId | null) => {
-  send({ to: "select", id });
+export const selectChannel = (id: ChannelId | null, ask?: string) => {
+  send({ to: "select", id, ask });
 };
 
 export const selectArchived = (id: ChannelId) => {

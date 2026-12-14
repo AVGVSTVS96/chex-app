@@ -103,6 +103,16 @@ tap thread-earlier
 settle
 absent thread-earlier
 once Which hose should I price?
+# An alert for the other question must move this same open task to that card.
+open chexapp:///tasks?task=tk_water&ask=hs_water%3A19
+settle
+above thread-header ask-hs_water:19
+above ask-hs_water:19 thread-input
+shoot task-alert
+relaunch
+selected tasks-tab
+above thread-header ask-hs_water:19
+above ask-hs_water:19 thread-input
 tap back
 settle
 tap Order seeds, Ready

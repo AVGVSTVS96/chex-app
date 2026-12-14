@@ -4,13 +4,13 @@ Parked items — not the current focus yet. For the active spec and build order,
 
 ## Notifications
 
-Decide which questions, failures and finished tasks warrant a notification. A question mirrored in General should alert once and open the original answer card. Test delivery with the phone locked.
+Check delivery with the Duo locked and the iPad open. A mirrored question should alert once per device and open the original answer card. Try answering on one device before opening the alert on the other.
 
 Keep Live Activities scoped to calls until we decide where ongoing progress would help.
 
 ## Siri and App Intents
 
-Let Siri AI on iOS 27.3 ask chex and report progress. Match the spoken answer and Stop action to that request even when General is busy. Dismissing Siri should leave the work running.
+Try Ask Chex on iOS 27.3 while General is busy. Check that dismissing Siri leaves the new task running and Stop in Tasks cancels only that request. Try passing a short result to another app in the same Siri request.
 
 ## Connections
 

@@ -66,7 +66,7 @@ export type Action =
   | { to: "show"; open: boolean }
   | { to: "thread"; id: ThreadId | null; ask?: string | undefined }
   | { to: "archive"; id: ChannelId }
-  | { to: "select"; id: ChannelId | null };
+  | { to: "select"; id: ChannelId | null; ask?: string | undefined };
 
 export const step = (sidebar: Sidebar, action: Action): Sidebar => {
   switch (action.to) {
@@ -107,6 +107,9 @@ export const step = (sidebar: Sidebar, action: Action): Sidebar => {
         mode: sidebar.mode === "disabled" ? "disabled" : "closed",
         selected: action.id,
         thread: null,
+        ...(action.ask !== undefined && {
+          reveal: { visit: (sidebar.reveal?.visit ?? 0) + 1, ask: action.ask },
+        }),
       };
     }
 

@@ -16,6 +16,8 @@ test("relaunch and Hangar restore the project and its open thread together", () 
       question,
       chatPath(),
       chatPath("ch_travel"),
+      chatPath("ch_general", null, "hs_here:4"),
+      chatPath("ch_travel", null, "hs_there:19"),
       chatPath(undefined, "ch_travel"),
       tasksPath(),
       tasksPath("tk_lamp"),

@@ -41,6 +41,7 @@ const Chat = () => {
   const {
     channel,
     channels,
+    channelsCurrent,
     thread,
     reveal,
     chat,
@@ -58,7 +59,13 @@ const Chat = () => {
 
   useRemember(
     channel && requested === undefined && linkedId === undefined
-      ? chatPath(channel.kind === "general" ? undefined : channel.id, thread, reveal?.ask)
+      ? chatPath(
+          channel.kind === "general" && (thread || reveal?.ask === undefined)
+            ? undefined
+            : channel.id,
+          thread,
+          reveal?.ask,
+        )
       : undefined,
   );
 
@@ -79,7 +86,10 @@ const Chat = () => {
       const target = sidebarChannelsOf(channels).find((one) => one.id === id);
 
       if (target) {
-        selectChannel(target.kind === "general" ? null : target.id);
+        selectChannel(target.kind === "general" ? null : target.id, linkedAsk);
+      } else if (!channelsCurrent && !offline) {
+        // WHY: The alert may be for a project created after the last saved channel list.
+        return;
       } else {
         selectArchived(id);
       }
@@ -90,7 +100,7 @@ const Chat = () => {
     }
 
     navigation.setParams({ channel: undefined, thread: undefined, ask: undefined });
-  }, [open, requested, linkedId, linkedAsk, channels, navigation]);
+  }, [open, requested, linkedId, linkedAsk, channels, channelsCurrent, offline, navigation]);
 
   return (
     <AdaptivePages
@@ -120,6 +130,7 @@ const Chat = () => {
             <General
               key={channel.session}
               channel={channel}
+              question={thread ? undefined : reveal}
               history={history}
               lines={linesOf(chat, channels?.filter((one) => one.id !== channel.id) ?? [], pending)}
               foot={foot}

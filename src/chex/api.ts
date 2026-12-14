@@ -117,6 +117,13 @@ export const createChex = ({ request, send, source, upload }: Client) => {
   return {
     session: callSession,
     media,
+    notifications: async (installation: string, token: string | null) => {
+      await send("/notifications", {
+        method: "PUT",
+        body: { installation, token },
+        timeout: 10_000,
+      });
+    },
     talk: {
       get: async () => await request("/settings", Talk),
       change: async (change: TalkChange) =>

@@ -14,6 +14,7 @@ import { openSidebar } from "@/hooks/use-sidebar";
 import type { Channel } from "@/live/channels";
 import type { Answer } from "@/live/chat";
 import type { Line, Posted, PointerTarget } from "@/live/general";
+import type { RevealQuestion } from "@/live/thread";
 import { GlassButton, glass } from "@/ui/glass-button";
 import { Pressed } from "@/ui/pressed";
 import { Text } from "@/ui/text";
@@ -23,6 +24,7 @@ const { chat } = metrics;
 
 export const General = ({
   channel,
+  question,
   lines,
   history,
   foot,
@@ -36,6 +38,7 @@ export const General = ({
   onRetry,
 }: {
   channel: Channel;
+  question: RevealQuestion | undefined;
   lines: Line[];
   history: HistoryControls;
   foot: number;
@@ -63,6 +66,7 @@ export const General = ({
     >
       {(onReply) => (
         <Lines
+          question={question}
           lines={lines}
           history={history}
           beside={beside}

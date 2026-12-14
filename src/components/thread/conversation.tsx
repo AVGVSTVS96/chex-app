@@ -19,6 +19,7 @@ import type { Idle, Send } from "@/components/thread/composer";
 import type { HistoryControls } from "@/hooks/use-channels";
 import { useReply } from "@/hooks/use-draft";
 import { useField } from "@/hooks/use-field";
+import { useVisibleThread } from "@/hooks/use-notifications";
 import { useExecution } from "@/hooks/use-thread";
 import { freshRequest } from "@/live/chat";
 import { conversationKey } from "@/live/read";
@@ -89,6 +90,7 @@ export const Conversation = ({
   onSend: Send | undefined;
   children: (onReply: (quote: ReplyTarget) => void) => ReactNode;
 }) => {
+  useVisibleThread(channel.id);
   const field = useField();
   const execution = useExecution(channel);
   const draft = conversationKey(channel);

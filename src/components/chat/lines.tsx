@@ -2,17 +2,19 @@ import { Column } from "@expo/ui";
 import { padding } from "@expo/ui/swift-ui/modifiers";
 
 import { Chips, Pointer } from "@/components/chat/pointer";
-import { AskCard } from "@/components/thread/ask-card";
 import { Earlier } from "@/components/thread/conversation";
-import { Said, Sending, Stamp, Swiped, askKey } from "@/components/thread/messages";
+import { Asked, Said, Sending, Stamp, Swiped, askKey } from "@/components/thread/messages";
 import type { HistoryControls } from "@/hooks/use-channels";
 import type { Answer } from "@/live/chat";
 import type { Line, Posted, PointerTarget } from "@/live/general";
 import type { ReplyTarget } from "@/live/tasks";
+import { needsAnswer } from "@/live/thread";
+import type { RevealQuestion } from "@/live/thread";
 import { metrics } from "@/ui/tokens";
 
 export const Lines = ({
   lines,
+  question,
   history,
   beside,
   onOpen,
@@ -22,6 +24,7 @@ export const Lines = ({
   onRetry,
 }: {
   lines: Line[];
+  question: RevealQuestion | undefined;
   history: HistoryControls;
   beside: PointerTarget["id"] | null;
   onOpen: (id: PointerTarget["id"], ask?: string) => void;
@@ -41,26 +44,17 @@ export const Lines = ({
       }
 
       if (line.kind === "ask") {
-        const { ask, count, sent } = line;
-
         return (
-          <Swiped
+          <Asked
             key={askKey(line)}
-            turn={line.turn}
             asked={line}
+            gutter={0}
+            reveal={line.ask.id === question?.ask && needsAnswer(line) ? question.visit : undefined}
+            onAnswer={onAnswer}
             onReply={onReply}
             onDismiss={onDismiss}
-          >
-            <AskCard
-              ask={ask}
-              {...(count && { count })}
-              {...(sent && { sent })}
-              onAnswer={(choices) => {
-                onAnswer(ask.id, choices);
-              }}
-              onRetry={onRetry}
-            />
-          </Swiped>
+            onRetry={onRetry}
+          />
         );
       }
 

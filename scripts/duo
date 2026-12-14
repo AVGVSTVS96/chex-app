@@ -97,7 +97,7 @@ stop_tree() {
 
 mac_build_config() {
   local config=$1 dest=$2 keep=$3 filter=$4
-  (cd app && prepare_native && SKIP_BUNDLING=1 xcodebuild -workspace ios/chex.xcworkspace -scheme chex \
+  (cd app && CHEX_SIMULATOR=1 prepare_native && SKIP_BUNDLING=1 xcodebuild -workspace ios/chex.xcworkspace -scheme chex \
     -configuration "$config" -sdk iphonesimulator -destination 'generic/platform=iOS Simulator' \
     -derivedDataPath build ARCHS=arm64 CODE_SIGNING_ALLOWED=NO build >build/xcodebuild.log 2>&1) || {
     grep -E 'error:' app/build/xcodebuild.log | sort -u >&2
