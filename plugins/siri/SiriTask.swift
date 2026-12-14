@@ -39,7 +39,8 @@ struct SiriTask {
   func ask(_ words: String, progress: (Stage) -> Void) async throws -> String {
     let tasks = url.appending(path: "v2/tasks")
     let deadline = Date().addingTimeInterval(22)
-    var post = URLRequest(url: tasks, timeoutInterval: 10)
+    var post = URLRequest(url: tasks)
+    post.timeoutInterval = 10
     post.httpMethod = "POST"
     post.setValue("application/json", forHTTPHeaderField: "Content-Type")
     post.httpBody = try JSONEncoder().encode(["subject": words, "key": "siri-\(UUID())"])
@@ -52,7 +53,8 @@ struct SiriTask {
     var next = chat
     while deadline.timeIntervalSinceNow > 0.5 {
       try Task.checkCancellation()
-      let request = URLRequest(url: next, timeoutInterval: deadline.timeIntervalSinceNow)
+      var request = URLRequest(url: next)
+      request.timeoutInterval = deadline.timeIntervalSinceNow
       guard let page: Chat = try? await read(request) else {
         try Task.checkCancellation()
         return receipt
