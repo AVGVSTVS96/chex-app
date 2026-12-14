@@ -28,7 +28,8 @@ export const quoteOf = (turn: ChatTurn): ReplyTarget | undefined =>
         from: turn.from,
         text:
           (turn.ask?.question ?? turn.text).replaceAll(/\s+/gu, " ").trim() ||
-          (turn.media ?? []).map(({ kind }) => (kind === "photo" ? "Photo" : "Video")).join(", "),
+          (turn.media ?? []).map(({ kind }) => (kind === "photo" ? "Photo" : "Video")).join(", ") ||
+          (turn.files ?? []).map(({ name }) => name).join(", "),
         ...(turn.media && { media: turn.media }),
       };
 

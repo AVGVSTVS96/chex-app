@@ -34,7 +34,7 @@ export const ResourceCard = ({
   onPress,
 }: {
   file: ReplyFile;
-  onPress: (() => void) | undefined;
+  onPress?: (() => void) | undefined;
 }) => {
   const facts = factsOf(file);
   const { attempt, failed } = useFailures();

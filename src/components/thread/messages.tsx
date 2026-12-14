@@ -134,6 +134,9 @@ export const Said = ({
       ) : (
         <Bubble text={one.text} media={turn.media ?? []} markdown={turn.from === "chex"} />
       )}
+      {turn.files?.map((file) => (
+        <ResourceCard key={file.id} file={file} />
+      ))}
       {delivery !== undefined && (
         <Under>
           <Text variant="note" tone={turn.uncertain === true ? "danger" : "secondary"}>

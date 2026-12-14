@@ -248,6 +248,13 @@ test("a turn is quoted on one line, an ask by its question, and only when chex g
   assert.equal(quoteOf({ from: "chex", text: "Shipped." }), undefined);
 });
 
+test("a quote of a file-only response identifies the files", () => {
+  const file = { id: "up_1", name: "report.pdf", mimeType: "application/pdf", size: 100 };
+  const turn = { id: "hs_1:55", from: "chex" as const, text: "", files: [file] };
+  assert.equal(quoteOf(turn)?.text, "report.pdf");
+  assert.equal(quoteOf({ ...turn, text: "Read this" })?.text, "Read this");
+});
+
 test("quotes keep the selected photo and give captionless media a visible label", () => {
   const first = Shared.parse({ id: "md_first", kind: "photo" });
   const second = Shared.parse({ id: "md_second", kind: "photo" });
