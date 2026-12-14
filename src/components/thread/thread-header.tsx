@@ -93,7 +93,7 @@ export const ThreadHeader = ({
           </Column>
         </Row>
       </Pressed>
-      {!onDone || "kind" in channel ? null : (
+      {!onDone || ("kind" in channel && !done) ? null : (
         <Button
           onPress={() => {
             onDone(!done);
@@ -115,7 +115,7 @@ export const ThreadHeader = ({
             ]}
           >
             <Icon
-              name="checkmark"
+              name={done ? "arrow.uturn.backward" : "checkmark"}
               size={metrics.thread.done}
               color={done ? theme.onProminent : theme.text}
             />

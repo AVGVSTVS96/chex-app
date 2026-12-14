@@ -24,7 +24,6 @@ const work = Work.parse({
     { title: "Book train", status: "in_progress" },
   ],
   description: "Find a morning train.",
-  preview: null,
   createdAt: at,
   updatedAt: at,
   dismissedAt: null,
@@ -38,7 +37,6 @@ const project = Channel.parse({
   session: "hs_project",
   name: "Travel",
   archived: false,
-  bindings: [],
   updatedAt: at,
 });
 

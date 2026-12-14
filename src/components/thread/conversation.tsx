@@ -10,7 +10,7 @@ import { useField } from "@/hooks/use-field";
 import { useExecution } from "@/hooks/use-thread";
 import { freshRequest } from "@/live/chat";
 import { conversationKey } from "@/live/read";
-import { workSign } from "@/live/task-list";
+import { taskTitle } from "@/live/task-list";
 import type { TaskItem } from "@/live/task-list";
 import type { ReplyTarget } from "@/live/tasks";
 import { Text } from "@/ui/text";
@@ -43,8 +43,7 @@ export const Conversation = ({
   const [replying, setReplying] = useReply(draft);
   const chat = variant === "chat";
   const placeholder = chat ? "Message chex" : "Add a reply";
-  const prompt = "archived" in channel && channel.archived ? "Reply to reopen" : placeholder;
-  const closed = "sessionId" in channel && workSign(channel) === "done";
+  const closed = taskTitle(channel).sign === "done";
 
   const stop: Idle = { label: "Stop", testID: "thread-stop", onPress: execution.stop };
 
@@ -99,7 +98,7 @@ export const Conversation = ({
           <Composer
             input={field}
             draft={draft}
-            placeholder={closed ? "Reopen to reply" : prompt}
+            placeholder={closed ? "Reopen to reply" : placeholder}
             idle={execution.active && (execution.running || waiting) ? stop : idle}
             foot={foot}
             quote={replying ?? undefined}

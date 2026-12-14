@@ -17,7 +17,6 @@ const channel = (id: string, name: string, more: Partial<Channel> = {}) =>
     status: null,
     archived: false,
     updatedAt: "2026-12-08T08:00:00.000Z",
-    bindings: [],
     ...more,
   });
 

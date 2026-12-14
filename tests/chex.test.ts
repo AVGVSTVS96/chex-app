@@ -341,9 +341,6 @@ test("chex's channels are read where the App API keeps them, and General is the 
           status: null,
           archived: false,
           updatedAt: "2026-12-08T06:30:00.000Z",
-          bindings: [
-            { platform: "telegram", link: "https://t.me/c/1", primary: true, threadKey: "x" },
-          ],
         },
       ],
     },

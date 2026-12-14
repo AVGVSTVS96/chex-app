@@ -16,7 +16,6 @@ const general = Channel.parse({
   workspace: null,
   archived: false,
   updatedAt: "",
-  bindings: [],
 });
 
 const project = Channel.parse({

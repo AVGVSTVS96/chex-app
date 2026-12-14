@@ -88,6 +88,10 @@ export const useThread = (item: TaskItem, open: boolean) => {
         void tries.attempt(id, done ? "Not marked done" : "Not reopened", async () => {
           await chex.work.setDone(id, done);
         });
+      } else if (!done) {
+        void tries.attempt(id, "Not reopened", async () => {
+          await chex.channels.reopen(id);
+        });
       }
     },
   };

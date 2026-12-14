@@ -33,13 +33,14 @@ const Tasks = () => {
   };
 
   const list = useTaskList(open);
+  const selected = target !== undefined && target !== "";
   const listed = list.items?.find((task) => task.id === target);
 
   return (
     <AdaptivePages
       tab="tasks"
       detail={
-        target !== undefined && target !== ""
+        selected
           ? {
               id: target,
               back: {
@@ -61,13 +62,13 @@ const Tasks = () => {
           channels={list.channels ?? []}
           failed={list.offline && !list.items}
           selected={paired && listed ? listed.id : null}
-          alone={paired && target === null}
+          alone={paired && !selected}
           foot={foot}
-          onOpen={(selected) => {
-            if (selected.sessionId === null) {
-              openDrawer(selected.id);
+          onOpen={(task) => {
+            if (task.sessionId === null) {
+              openDrawer(task.id);
             } else {
-              select(selected.id);
+              select(task.id);
             }
           }}
           onStart={async (prompt, key) => {

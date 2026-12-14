@@ -28,3 +28,8 @@ shoot dragged-shut
 cover: apart chat-tab chat-page
 open-up: apart chat-tab chat-page
 open-side: apart chat-tab thread-input
+
+# Old project links need an explicit reopen before sending.
+launch chexapp:///chat?channel=ch_changelog
+frame thread-done
+absent thread-stop

@@ -14,7 +14,6 @@ const old = Channel.parse({
   status: null,
   archived: false,
   updatedAt: "",
-  bindings: [],
 });
 
 const task = Work.parse({
@@ -29,7 +28,6 @@ const task = Work.parse({
   line: null,
   doing: null,
   steps: [],
-  preview: null,
   createdAt: "",
   updatedAt: "",
   completedAt: null,
