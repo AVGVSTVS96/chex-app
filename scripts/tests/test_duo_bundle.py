@@ -37,6 +37,10 @@ class DuoBundle(unittest.TestCase):
 runtime_version() { echo runtime; }
 install_modules() { :; }
 ssh() {
+  case $* in
+    *"list devices booted"*) echo 2; echo "$BOOTED"; return ;;
+    *" mac peek "*|*" mac shoot "*|*" mac tap "*) echo "$*" >>"$home/lanes" ;;
+  esac
   case $* in *" mac peek "*|*" mac shoot "*|*" mac tap "*) cat >"$home/commands" ;; esac
 }
 rsync() {
@@ -71,6 +75,20 @@ npx() {
                                 capture_output=True, text=True, timeout=10)
         self.assertEqual(result.returncode == 0, success, result.stderr)
         return len((self.home / "exports").read_text().splitlines())
+
+    def test_full_mac_uses_only_the_booted_duo(self):
+        for name, lane in [("2 chex Duo", "-2"), ("chex Duo", "")]:
+            with self.subTest(name=name):
+                booted = '{"devices":{"ios":[{"name":"verify chex Duo"},{"name":"' + name + '"}]}}'
+                log = self.home / "lanes"
+                log.unlink(missing_ok=True)
+                self.duo("peek", LANE="", BOOTED=booted, POSES="open-up cover-up",
+                         CAPTURES="open-up-home-dark cover-up-home-dark")
+                commands = log.read_text().splitlines()
+                self.assertEqual(len(commands), 1)
+                self.assertIn("chex-app-sim" + lane + "/harness/duo mac peek", commands[0])
+        self.duo("peek", LANE="2", BOOTED=booted)
+        self.assertIn("chex-app-sim-2/harness/duo mac peek", log.read_text().splitlines()[-1])
 
     def test_focused_checks_reuse_only_complete_matching_evidence(self):
         scripts = self.repo / "scripts"

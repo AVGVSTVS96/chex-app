@@ -1140,11 +1140,7 @@ peek() {
     src_sha=$(dir_source_sha "$dir")
     app_name=dev-$runtime
   fi
-  if [ -n "$PINNED_LANE" ]; then
-    KEEP_WARM=1 take_lane "$PINNED_LANE"
-  else
-    KEEP_WARM=1 take_lane "" 2
-  fi
+  KEEP_WARM=1 take_check_lane
   local status=0 peek_env other other_lane other_folder other_port other_js half pid_a pid_b
   local poses=($POSES) poses_a poses_b collect_dirs=("$folder")
   peek_env="DEVICE=$DEVICE CHEX=$CHEX FAST_FAIL=${FAST_FAIL:-1} CLEAN=${CLEAN:-} WIPE_DATA=${WIPE_DATA:-0} FORCE_POSE=${FORCE_POSE:-} PEEK_SETTLE_MS=${PEEK_SETTLE_MS:-} PEEK_FIRST_SETTLE_MS=${PEEK_FIRST_SETTLE_MS:-} APPEARANCES='$APPEARANCES'"
@@ -1412,6 +1408,27 @@ clear_lane() {
   clear_lane_of "$folder" "$chexport"
 }
 
+# An unused lane can wait indefinitely for a boot slot while the other Duo is ready.
+# At capacity, stay on the warm one even for a matrix that normally borrows both.
+take_check_lane() {
+  if [ -n "$PINNED_LANE" ]; then
+    take_lane "$PINNED_LANE"
+    return
+  fi
+  if [ "$DEVICE" = duo ]; then
+    local warm
+    warm=$(ssh "$mac" 'echo "${SIMULATORS:-2}"; xcrun simctl list devices booted -j' |
+      jq -rs 'select(length == 2) | .[0] as $limit | [.[1].devices[][] | .name] |
+        select(length >= $limit) | map(select(. == "chex Duo" or . == "2 chex Duo")) |
+        select(length == 1) | first' 2>/dev/null) || warm=
+    case $warm in
+      "chex Duo") PINNED_LANE=1; take_lane ""; return ;;
+      "2 chex Duo") PINNED_LANE=2; take_lane 2; return ;;
+    esac
+  fi
+  take_lane "" 2
+}
+
 # Holds the lock of the first free lane of those given. Checks waiting for a lane take one in the
 # order they came, by ticket, and FIRST=1 puts a check someone is waiting on ahead of the rest (it
 # goes first for the Mac's simulator turn too). A lane whose stand-in port is taken on the Mac is
@@ -1549,11 +1566,7 @@ case ${1:-} in
       exit
     }
     prepare_ref "${2:-}"
-    if [ -n "$PINNED_LANE" ]; then
-      take_lane "$PINNED_LANE"
-    else
-      take_lane "" 2
-    fi
+    take_check_lane
     place_lane_bundle "$stage_js" "$js" "$chexport"
     sync_lane "$lane" "$folder" "$js"
     out=$shots/$commit
