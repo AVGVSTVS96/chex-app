@@ -27,7 +27,7 @@ struct ConversationView: ExpoSwiftUI.View {
   @Environment(\.pageBleed) private var bleed
   @State private var reserved: CGFloat = 0
   @State private var position = ScrollPosition(edge: .bottom)
-  @State private var distanceFromEnd: CGFloat?
+  @State private var readingAnchor: (distanceFromEnd: CGFloat, height: CGFloat)?
 
   var body: some View {
     if let children = props.children, children.count == 2 {
@@ -53,7 +53,7 @@ struct ConversationView: ExpoSwiftUI.View {
           preservePosition(old, new)
         }
         .onScrollPhaseChange { _, phase in
-          if phase == .tracking || phase == .interacting { distanceFromEnd = nil }
+          if phase == .tracking || phase == .interacting { readingAnchor = nil }
         }
         .accessibilityIdentifier("thread-messages")
         // The mask spans the whole viewport. Measuring inside the inset fades the final row twice.
@@ -85,19 +85,21 @@ struct ConversationView: ExpoSwiftUI.View {
     guard new.prepended != nil, prior.containerSize == next.containerSize,
       prior.contentInsets == next.contentInsets
     else {
-      distanceFromEnd = nil
+      readingAnchor = nil
       return
     }
     if old.prepended != new.prepended {
       let height = prior.contentSize.height
       guard height + prior.contentInsets.bottom > prior.containerSize.height else { return }
-      distanceFromEnd = height - max(0, prior.contentOffset.y)
+      readingAnchor = (height - max(0, prior.contentOffset.y), height)
     }
-    if let distanceFromEnd {
-      let target = max(0, next.contentSize.height - distanceFromEnd)
-      if abs(next.contentOffset.y - target) > 0.5 {
-        position.scrollTo(y: target)
-      }
+    // SwiftUI can combine a resize and a scroll. Only correct a change in measured height.
+    let height = next.contentSize.height
+    guard let anchor = readingAnchor, anchor.height != height else { return }
+    readingAnchor = (anchor.distanceFromEnd, height)
+    let target = max(0, height - anchor.distanceFromEnd)
+    if abs(next.contentOffset.y - target) > 0.5 {
+      position.scrollTo(y: target)
     }
   }
 }
