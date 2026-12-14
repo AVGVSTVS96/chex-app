@@ -1,5 +1,9 @@
 # ANSWERS=scripts/duo-projects.json scripts/duo tap HEAD scripts/duo-projects-taps
 launch chexapp:///chat
+# Start the sidebar transition with the keyboard dismissed on every simulator.
+swipe-down thread-messages
+no-keyboard
+settle
 tap chat-menu
 settle
 absent sidebar-channel-ch_winter
