@@ -101,7 +101,6 @@ const ChatTurn = z.object({
   cancelled: z.optional(z.boolean()),
   uncertain: z.optional(z.boolean()),
   answerTo: z.optional(z.string()),
-  readOnly: z.optional(z.boolean()),
   from: Speaker,
   text: z.string(),
   at: z.optional(z.string()),

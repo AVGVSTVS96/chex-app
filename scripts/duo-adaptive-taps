@@ -1,13 +1,13 @@
 # The same fixture thread reached from both tabs, with and without the side column.
 # ANSWERS=scripts/duo-sessions.json CHEX=kept scripts/duo tap <ref> scripts/duo-adaptive-taps
-launch chexapp:///chat?thread=ch_garden
+launch chexapp:///chat?thread=tk_garden
 selected chat-tab
 mark thread-header
 open-up: at-fold thread-messages
 shoot linked
 tap back
 absent thread-header
-open chexapp:///chat?thread=ch_garden
+open chexapp:///chat?thread=tk_garden
 still thread-header
 tap tasks-tab
 tap chat-tab

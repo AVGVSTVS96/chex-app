@@ -98,7 +98,7 @@ settle
 frame The beds were ready
 frame pointer-tk_seeds
 shoot history
-# Both sides of the previous conversation can be quoted into the current one.
+# Earlier messages from both sides of General can be quoted.
 drag The beds were ready 150
 settle
 above-keyboard thread-unquote

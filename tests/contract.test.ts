@@ -191,9 +191,9 @@ test("a task in Earlier opens from its own link and has its full history", () =>
   const { named } = selectionOf(channels, null);
   const { earlier, now, suggestions } = tasksOf(tasks, channels);
 
-  assert.equal(quoteOf(nth(turns, 0))?.id, "history:in_seedlings");
+  assert.equal(quoteOf(nth(turns, 0))?.id, "in_seedlings");
   assert.deepEqual(quoteOf(nth(turns, 1)), {
-    id: "history:hs_winter:2",
+    id: "2",
     from: "chex",
     text: "The beds were ready in November.",
   });

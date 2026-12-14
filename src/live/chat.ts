@@ -20,10 +20,7 @@ export interface Sent extends Conversation {
 }
 
 export const quoteOf = (turn: ChatTurn): ReplyTarget | undefined =>
-  turn.id === undefined ||
-  (turn.readOnly === true && !turn.id.startsWith("history:")) ||
-  turn.ask?.state === "expired" ||
-  turn.ask?.state === "closed"
+  turn.id === undefined || turn.ask?.state === "expired" || turn.ask?.state === "closed"
     ? undefined
     : {
         id: turn.id,

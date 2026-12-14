@@ -17,13 +17,12 @@ export type Entry =
   | ({ kind: "ask"; key: string } & Asked);
 
 const asksIn = (turns: ChatTurn[], sending: Sent[]) => {
-  const asks = turns.flatMap((turn) => (turn.readOnly === true ? [] : (turn.ask ?? [])));
+  const asks = turns.flatMap((turn) => turn.ask ?? []);
   const open = asks.filter((ask) => ask.state === "open");
 
   return {
     // WHY: an answer by options comes back as a "me" turn too, which the answered card already says.
     echoes: (turn: ChatTurn) =>
-      turn.readOnly !== true &&
       turn.from === "me" &&
       asks.some(
         (ask) =>
@@ -54,7 +53,6 @@ export const threadOf = (chat: Chat | undefined, sending: Sent[]): Entry[] => {
   const { echoes, asked } = asksIn(turns, sending);
   let last: number | undefined;
   const entries: Entry[] = [];
-  let history = false;
 
   for (const [i, turn] of turns.entries()) {
     if (echoes(turn)) {
@@ -62,16 +60,6 @@ export const threadOf = (chat: Chat | undefined, sending: Sent[]): Entry[] => {
     }
 
     const key = `turn ${first + i}`;
-
-    if (history !== (turn.readOnly === true)) {
-      history = !history;
-      entries.push({
-        kind: "stamp",
-        key: `session ${key}`,
-        text: history ? "Earlier messages" : "Current session",
-      });
-      last = undefined;
-    }
 
     if (turn.at !== undefined && turn.at !== "") {
       const at = Date.parse(turn.at);
@@ -84,14 +72,8 @@ export const threadOf = (chat: Chat | undefined, sending: Sent[]): Entry[] => {
     }
 
     entries.push(
-      turn.ask && !history
-        ? { kind: "ask", key, ...asked(turn, turn.ask) }
-        : { kind: "said", key, turn },
+      turn.ask ? { kind: "ask", key, ...asked(turn, turn.ask) } : { kind: "said", key, turn },
     );
-  }
-
-  if (history) {
-    entries.push({ kind: "stamp", key: "current", text: "Current session" });
   }
 
   return entries;

@@ -260,26 +260,6 @@ test("agent handoffs keep their sender and original words in Chat, threads and r
   assert.equal(quoteOf({ ...forwarded, from: "me" })?.from, "me");
 });
 
-test("only the current question can be acted on when a reset reuses an ask ID", () => {
-  const history = { ...asked("open"), readOnly: true };
-  const current = asked("open");
-  const both = chat([history, current]);
-
-  assert.equal(quoteOf(history), undefined);
-  assert.equal(quoteOf(current)?.id, "7");
-
-  for (const view of [linesOf(both, [], []), threadOf(both, [])]) {
-    const cards = view.flatMap((entry) => (entry.kind === "ask" ? [entry.count] : []));
-    assert.deepEqual(cards, [{ index: 1, total: 1 }]);
-    assert.deepEqual(
-      view.flatMap((entry) => (entry.kind === "stamp" ? [entry.text] : [])),
-      ["Earlier messages", "Current session"],
-    );
-  }
-
-  assert.equal(threadOf(chat([history]), []).at(-1)?.kind, "stamp");
-});
-
 test("what you did in a thread reads as an event, and a voice message as your words", () => {
   assert.deepEqual(said({ from: "me", text: "(answered in the app) Ship it?: Yes" }), {
     kind: "event",
