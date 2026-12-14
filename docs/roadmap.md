@@ -2,18 +2,22 @@
 
 Parked items — not the current focus yet. For the active spec and build order, see `chex/docs/design.md`.
 
-## Siri for chex
+## Notifications
 
-Build and wire a Siri `AppIntent` / `ToolIntent` directly against chex's Worker and App API (`/channels`), in place of old hex's `Ask hex` intent, now removed. Keep long-running progress reporting and stop support.
+Decide which questions, failures and finished tasks warrant a notification. A question mirrored in General should alert once and open the original answer card. Test delivery with the phone locked.
 
-## Live Activities
+Keep Live Activities scoped to calls until we decide where ongoing progress would help.
 
-Extend Live Activities beyond active calls (`src/live/call-activity.tsx`) to surface chex work on the Lock Screen and Dynamic Island — active sessions, progress, and items waiting on input — backed by chex's channel/work state.
+## Siri and App Intents
 
-## Project topics in the app
+Let Siri AI on iOS 27.3 ask chex and report progress. Match the spoken answer and Stop action to that request even when General is busy. Dismissing Siri should leave the work running.
 
-Give project topics in the app their own scoped context (like Slack channels and channels in Claude Duet) and let each topic spawn its own task sessions (like Claude Duet), while General retains full cross-project context (like Duet's Everything).
+## Connections
 
-## Multi-harness and multi-model support
+Show what chex can reach through Executor and what needs this device. Start with Executor’s iCloud Calendar tools. Explore Reminders through EventKit and chex alarms and timers through AlarmKit. Show which device accepted a request before saying it’s scheduled.
 
-Expand chex beyond Claude Code, starting with Gemini 4 Neon via Antigravity (`antigravity acp`, Step 2 in `chex/docs/design.md` for General and then calls), and follow with additional harnesses/models and model selection across sessions and workers.
+## Projects and models
+
+Make each project’s work easy to find from its channel. General should remain useful across projects.
+
+Explore Gemini 4 Neon through Antigravity alongside Codex and Claude, including model selection for conversations and workers.
