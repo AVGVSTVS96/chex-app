@@ -7,7 +7,7 @@ import { useSends } from "@/hooks/use-sends";
 import { useActive } from "@/hooks/use-watch";
 import { Channel } from "@/live/channels";
 import type { ChannelId } from "@/live/channels";
-import { prepend, withLatest } from "@/live/history";
+import { needsRefresh, prepend, refreshEarlier, withLatest } from "@/live/history";
 import { conversationKey, sessionOf, sharedRead, writeTarget } from "@/live/read";
 import type { SharedRead } from "@/live/read";
 import type { TaskItem } from "@/live/task-list";
@@ -36,13 +36,14 @@ const work = sharedRead(async (_id: string, after, signal) => await chex.work.li
   },
 });
 
-const channels = sharedRead(chex.channels.get);
-const tasks = sharedRead(chex.work.get);
+const channels = sharedRead(chex.channels.watch);
+const tasks = sharedRead(chex.work.watch);
 
-const chats = sharedRead(chex.chat.read);
+const progress = sharedRead(chex.chat.progress);
+const chats = sharedRead(chex.chat.watch);
 const SavedChat = z.object({ key: z.string(), chat: Chat });
 
-const general = sharedRead(chex.chat.read, {
+const general = sharedRead(chex.chat.watch, {
   load: async (key) => {
     const saved = await restore("kept:general-chat-v2", SavedChat);
 
@@ -76,6 +77,9 @@ const useRead = <K extends string, T extends { version: number }>(
     missing: snapshot.state === "missing",
   };
 };
+
+export const useProgress = (item: TaskItem, open: boolean) =>
+  useRead(progress, item.id, open, conversationKey(item)).value;
 
 export const useChannels = (open: boolean) => {
   const { value, current, offline } = useRead(directory, "channels", open);
@@ -139,15 +143,48 @@ const useHistory = (
   if (loaded && (loaded.key !== key || !latest)) {
     current = undefined;
     set(current);
-  } else if (loaded && latest && loaded.latest !== latest) {
-    const chat = withLatest(loaded.chat, latest);
-    current = chat === latest ? undefined : { ...loaded, latest, chat, prepended: undefined };
+  }
+
+  const stale =
+    current && latest && current.latest !== latest && needsRefresh(current.chat, latest)
+      ? current.chat
+      : undefined;
+
+  if (current && latest && current.latest !== latest && !stale) {
+    const chat = withLatest(current.chat, latest);
+    current = chat === latest ? undefined : { ...current, latest, chat, prepended: undefined };
     set(current);
   }
 
+  useEffect(() => {
+    if (!stale || !latest || id === undefined || key === null) {
+      return;
+    }
+
+    const request = new AbortController();
+
+    const replace = (chat: Chat) => {
+      if (!request.signal.aborted) {
+        set({ key, latest, chat, prepended: undefined, state: "loaded" });
+      }
+    };
+
+    void refreshEarlier(
+      stale,
+      latest,
+      async (before) => await chex.chat.earlier(id, before, request.signal),
+    ).then(replace, () => {
+      replace(latest);
+    });
+
+    return () => {
+      request.abort();
+    };
+  }, [stale, id, key, latest]);
+
   const chat = current?.chat ?? latest;
   const before = chat?.before;
-  const loading = current?.state === "loading";
+  const loading = current?.state === "loading" && !stale;
 
   useEffect(() => {
     if (!loading || id === undefined || before === undefined) {
@@ -188,7 +225,7 @@ const useHistory = (
     loading,
     failed: current?.state === "failed",
     load: () => {
-      if (chat?.before !== undefined && latest && key !== null && !loading) {
+      if (chat?.before !== undefined && latest && key !== null && !stale && !loading) {
         set({ key, latest, chat, prepended: undefined, state: "loading" });
       }
     },

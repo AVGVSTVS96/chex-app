@@ -57,6 +57,7 @@ export type Ask = z.infer<typeof Ask>;
 export type StatusStep = z.infer<typeof StatusStep>;
 
 export const ChannelDetail = z.object({
+  stamp: z.optional(z.string()),
   version: z.number(),
   channel: Channel,
   steps: z.array(TaskStep),
@@ -120,25 +121,8 @@ export const whenOf = (channel: Channel, now = new Date()) => {
 
 const firstLine = (text: string) => text.trim().split("\n")[0] ?? "";
 
-export const workingLines = (
-  summary: string | null | undefined,
-  steps: TaskStep[],
-  workers: AgentTrail[],
-) => {
-  const own = summary ?? steps.find((step) => step.state === "running")?.text ?? "";
-
-  const doing = [
-    own,
-    ...workers.flatMap((one) => (one.state === "working" ? [one.line ?? one.label] : [])),
-  ].flatMap((line) => firstLine(line) || []);
+export const currentLines = (summary: string | null | undefined, workers: string[]) => {
+  const doing = [summary ?? "", ...workers].flatMap((line) => firstLine(line) || []);
 
   return doing.length ? doing : ["Working"];
 };
-
-export const workOf = ({ channel, steps, workers }: ChannelDetail) =>
-  signOf(channel) === "working"
-    ? {
-        doing: workingLines(channel.live?.doing, steps, workers),
-        workers: channel.live?.agents.working ?? 0,
-      }
-    : null;

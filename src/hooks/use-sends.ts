@@ -7,7 +7,7 @@ import { savedOutbox, saveOutbox } from "@/hooks/composer-storage";
 import { failure } from "@/hooks/use-failures";
 import type { Answer, Conversation, Sent } from "@/live/chat";
 import type { Picked } from "@/live/media";
-import { createOutbox, startingFresh } from "@/live/outbox";
+import { createOutbox, receiptKey, startingFresh } from "@/live/outbox";
 import { conversationKey } from "@/live/read";
 import type { Chat, ReplyTarget } from "@/live/tasks";
 
@@ -34,7 +34,7 @@ const outbox = createOutbox(
     } catch (error) {
       return error instanceof RefusedError
         ? { why: failure("Not sent", error), again: false }
-        : { why: "Not sent · Tap to try again", again: true };
+        : { why: "Delivery unconfirmed" };
     }
   },
   savedOutbox,
@@ -62,9 +62,50 @@ export const useSends = (
 
   useLayoutEffect(() => {
     if (scope !== null && chat) {
-      outbox.reconcile(scope, chat, current);
+      outbox.reconcile(scope, chat, current, null);
     }
   }, [scope, chat, current, pending]);
+
+  const id = target?.id;
+  const session = target?.session;
+
+  useLayoutEffect(() => {
+    if (!current || scope === null || !chat || session === undefined || id === undefined) {
+      return;
+    }
+
+    const keys = pending.flatMap((sent) => (sent.failed ? (receiptKey(sent) ?? []) : []));
+
+    if (keys.length === 0) {
+      return;
+    }
+
+    const request = new AbortController();
+    let timer: ReturnType<typeof setTimeout> | undefined;
+
+    const resolve = async () => {
+      try {
+        const accepted = await chex.chat.receipts({ id, session }, keys, request.signal);
+
+        if (!request.signal.aborted) {
+          outbox.reconcile(scope, chat, true, accepted);
+        }
+      } catch {
+        if (!request.signal.aborted) {
+          timer = setTimeout(() => {
+            void resolve();
+          }, 3000);
+        }
+      }
+    };
+
+    void resolve();
+
+    return () => {
+      request.abort();
+      clearTimeout(timer);
+    };
+  }, [scope, id, session, current, chat, pending]);
 
   const start = (what: Pick<Sent, "text" | "media" | "settles" | "replyTo" | "fresh">) =>
     target !== null &&

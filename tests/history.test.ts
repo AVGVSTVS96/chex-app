@@ -4,7 +4,7 @@ import test from "node:test";
 import { createChex } from "../src/chex/api";
 import { createClient } from "../src/chex/client";
 import { ChannelId } from "../src/live/channels";
-import { prepend, withLatest } from "../src/live/history";
+import { needsRefresh, prepend, withLatest, refreshEarlier } from "../src/live/history";
 import { createOutbox } from "../src/live/outbox";
 import { Chat } from "../src/live/tasks";
 import type { ChatTurn } from "../src/live/tasks";
@@ -186,4 +186,35 @@ test("the app encodes the exact earlier cursor separately from a live poll", asy
 
   const result = await api.chat.earlier(ChannelId.parse("ch_1"), "task:hs_+:40");
   assert.equal(result.before, "12");
+});
+
+test("renaming a project refreshes the loaded General notice without losing the reading range", async () => {
+  const view = { ...page([turn(1), turn(2), turn(3)]), history: "0/0", total: 3 };
+  const latest = { ...page([turn(3)], "3"), history: "0/1", total: 3 };
+  const newer = { ...page([{ ...turn(1), text: "Greenhouse" }, turn(2)]), history: latest.history };
+  assert.equal(prepend(latest, { ...newer, history: view.history }), undefined);
+
+  const result = await refreshEarlier(view, latest, async (before) => {
+    assert.equal(before, "3");
+
+    return newer;
+  });
+
+  assert.equal(result.turns[0]?.text, "Greenhouse");
+  assert.deepEqual(
+    result.turns.map((t) => t.id),
+    ["1", "2", "3"],
+  );
+});
+
+test("only a settled delivery outside the latest page needs its older row refreshed", () => {
+  const view = {
+    ...page([turn(1), turn(2), turn(3)]),
+    waiting: [{ id: "1", key: "app:1", text: "same", at: "" }],
+  };
+
+  const next = page([turn(3)], "3");
+  assert.equal(needsRefresh(view, next), true);
+  assert.equal(needsRefresh(view, { ...next, waiting: view.waiting }), false);
+  assert.equal(needsRefresh(view, page([turn(1), turn(2), turn(3)])), false);
 });

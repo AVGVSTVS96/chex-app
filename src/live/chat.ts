@@ -9,6 +9,7 @@ const Conversation = z.object({
   id: z.union([ChannelId, WorkId]),
   session: SessionId,
   run: z.exactOptional(z.number()),
+  work: z.exactOptional(z.number()),
 });
 
 export type Conversation = z.infer<typeof Conversation>;

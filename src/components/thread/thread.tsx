@@ -8,8 +8,7 @@ import { Asked, Said, Sending, Stamp, Swiped, askKey } from "@/components/thread
 import { WorkLine } from "@/components/thread/work-line";
 import { Showing } from "@/hooks/use-field";
 import type { Thread as Read } from "@/hooks/use-thread";
-import { workOf } from "@/live/channels";
-import { workLineOf } from "@/live/task-list";
+import { activeWork } from "@/live/task-list";
 import type { TaskItem } from "@/live/task-list";
 import type { ReplyTarget } from "@/live/tasks";
 import { needsAnswer, openQuestion, threadOf } from "@/live/thread";
@@ -30,8 +29,7 @@ export const Thread = ({
   foot: number;
   onDrawer?: (() => void) | undefined;
 }) => {
-  const { detail } = thread;
-  const work = thread.work ? workLineOf(thread.work) : detail && workOf(detail);
+  const work = activeWork(channel, thread.workers);
 
   return (
     <Conversation

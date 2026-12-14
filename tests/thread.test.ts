@@ -4,10 +4,11 @@ import test from "node:test";
 
 import * as z from "zod/mini";
 
-import { ChannelDetail, ChannelId, signOf, whenOf, workOf } from "../src/live/channels";
+import { ChannelDetail, ChannelId, signOf, whenOf } from "../src/live/channels";
 import { factsOf, picturedAs } from "../src/live/files";
 import { linesOf } from "../src/live/general";
 import { prepend } from "../src/live/history";
+import { activeWork } from "../src/live/task-list";
 import { Chat, SessionId } from "../src/live/tasks";
 import type { AskTurn, ChatTurn } from "../src/live/tasks";
 import { askAction, openQuestion, stampOf, threadOf } from "../src/live/thread";
@@ -220,12 +221,18 @@ test("the header says how many workers a working task has, else when, and nothin
 });
 
 test("the work line says what chex and each worker are doing now, only while the task works", () => {
-  assert.deepEqual(workOf(detail("ch_garden")), {
-    doing: ["Laying out the beds", "Comparing two seed shops", "Reading the yard survey"],
-    workers: 2,
-  });
-  assert.equal(workOf(detail("ch_trip")), null);
-  assert.equal(workOf(detail("ch_lamp")), null);
+  assert.deepEqual(
+    activeWork(
+      detail("ch_garden").channel,
+      detail("ch_garden").workers.map((worker) => worker.line ?? worker.label),
+    ),
+    {
+      doing: ["Laying out the beds", "Comparing two seed shops", "Reading the yard survey"],
+      workers: 2,
+    },
+  );
+  assert.equal(activeWork(detail("ch_trip").channel, []), null);
+  assert.equal(activeWork(detail("ch_lamp").channel, []), null);
 });
 
 test("a reply's file is named by its kind and size, and pictured as what it is", () => {

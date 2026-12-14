@@ -8,7 +8,7 @@ import { quoteOf, said } from "../src/live/chat.ts";
 import { createComposerStorage } from "../src/live/composer-storage.ts";
 import { linesOf } from "../src/live/general.ts";
 import { prepend, withLatest } from "../src/live/history.ts";
-import { createOutbox } from "../src/live/outbox.ts";
+import { createOutbox, receiptKey } from "../src/live/outbox.ts";
 import { writeTarget } from "../src/live/read.ts";
 import { selectionOf } from "../src/live/sidebar.ts";
 
@@ -283,12 +283,12 @@ test(
     const before = await read(2);
     assert.equal(before.turns.filter((turn) => turn.text === "Provide three options.").length, 1);
     await api.chat.stop(target);
-    await api.chat.fresh(target, "empty");
+    await api.chat.fresh(writeTarget(task, await api.chat.read(task.id)), "empty");
     const after = await api.chat.read(task.id);
     assert.deepEqual(after.turns, before.turns);
 
-    await api.chat.fresh(target, "first", "Choose for me.");
-    await api.chat.fresh(target, "first", "Choose for me.");
+    await api.chat.fresh(writeTarget(task, after), "first", "Choose for me.");
+    await api.chat.fresh(writeTarget(task, after), "first", "Choose for me.");
     const retried = await read(4);
     assert.equal(retried.session, target.session);
     assert.equal(retried.turns.filter((turn) => turn.text === "Choose for me.").length, 1);
@@ -310,5 +310,149 @@ test(
       general.turns.some((turn) => turn.text === "Choose for me." || turn.text === "One more."),
       false,
     );
+  },
+);
+
+test(
+  "a delayed first reset and restored reset both yield to newer work in the same run",
+  { timeout: 20_000 },
+  async (t) => {
+    const worker = await startLocalChex();
+    t.after(worker.close);
+    const { url, token, general } = worker;
+    const { id } = general;
+    const api = createChex(createClient({ url, token, fetch }));
+    const initial = await api.chat.read(id);
+    const target = writeTarget(general, initial);
+    const launch = device();
+    await launch(async () => ({ why: "Offline", again: true })).send(id, {
+      ...target,
+      text: "Delayed reset",
+      media: [],
+      fresh: true,
+    });
+    const wait = Promise.withResolvers();
+    const arrived = Promise.withResolvers();
+
+    const slow = createChex(
+      createClient({
+        url,
+        token,
+        fetch: async (href, { signal: _signal, ...rest }) => {
+          arrived.resolve();
+          await wait.promise;
+
+          return await fetch(href, rest);
+        },
+      }),
+    );
+
+    const sending = launch(async (sent, signal) => {
+      await assert.rejects(slow.chat.fresh(sent, sent.key, sent.text, signal), stale);
+    });
+
+    sending.reconcile(id, initial, true, new Set());
+    const [reset] = sending.read(id);
+    assert.ok(reset.failed.again);
+    const delayed = sending.retry(id, reset);
+    const bare = assert.rejects(slow.chat.fresh(target, "initial-bare"), stale);
+    await arrived.promise;
+    await api.chat.send(target, "Ask which branch to use", "another-device");
+    let changed = await api.chat.read(id);
+
+    while (!changed.turns.some((turn) => turn.ask?.state === "open")) {
+      // oxlint-disable-next-line no-await-in-loop -- the next watch uses the last version
+      changed = await api.chat.read(id, changed.version, t.signal);
+    }
+
+    assert.equal(changed.run, initial.run);
+    assert.ok(changed.work > initial.work);
+    const control = launch();
+    control.reconcile(id, changed, true, new Set());
+    assert.equal(control.read(id)[0].failed.again, false);
+    wait.resolve();
+    await Promise.all([bare, delayed]);
+    const after = await api.chat.read(id);
+    assert.equal(after.run, initial.run);
+    assert.deepEqual(after.turns, changed.turns);
+    assert.deepEqual(
+      await api.chat.receipts(target, [`app:new:${reset.key}`, "app:new:initial-bare"]),
+      new Set(),
+    );
+    const current = writeTarget(general, after);
+    await api.chat.fresh(current, "accepted");
+    await api.chat.fresh(current, "accepted");
+    const done = await api.chat.read(id);
+    assert.equal(done.run, after.run + 1);
+    assert.deepEqual(
+      await api.chat.receipts(target, ["app:new:accepted"]),
+      new Set(["app:new:accepted"]),
+    );
+  },
+);
+
+test(
+  "recovery checks a lost acknowledgement outside loaded pages before allowing retry",
+  { timeout: 30_000 },
+  async (t) => {
+    const worker = await startLocalChex();
+    t.after(worker.close);
+    const { url, token, general, project } = worker;
+    const api = createChex(createClient({ url, token, fetch }));
+    const { id } = general;
+    const target = writeTarget(general, await api.chat.read(id));
+    const launch = device();
+
+    const box = launch(async (sent) => {
+      await api.chat.send(sent, sent.text, sent.key);
+
+      return { why: "Lost response", again: true };
+    });
+
+    await box.send(id, { ...target, text: "First report", media: [] });
+    const [sent] = box.read(id);
+
+    for (let i = 0; i < 215; i += 1) {
+      // oxlint-disable-next-line no-await-in-loop -- preserve the order of the simulated conversation
+      await api.chat.send(target, `newer ${i}`, `newer-${i}`);
+    }
+
+    let latest = await api.chat.read(id);
+
+    while (latest.waiting.length || latest.turns.at(-1)?.text !== "Got it.") {
+      // oxlint-disable-next-line no-await-in-loop -- wait for the scripted machine to finish
+      latest = await api.chat.read(id, latest.version, t.signal);
+    }
+
+    assert.equal(latest.total, 434);
+    const key = receiptKey(sent);
+    assert.equal(
+      latest.turns.some((turn) => turn.key === key),
+      false,
+    );
+    const restored = launch();
+    restored.reconcile(id, latest, true, null);
+    assert.equal(restored.read(id)[0].failed.again, undefined);
+
+    const accepted = await api.chat.receipts(target, [
+      key,
+      "app:missing",
+      `app:answer:${sent.key}`,
+    ]);
+
+    assert.deepEqual(accepted, new Set([key]));
+    assert.deepEqual(await api.chat.receipts(project, [key]), new Set());
+    restored.reconcile(id, latest, true, accepted);
+    assert.deepEqual(launch().read(id), []);
+    await api.chat.send(target, sent.text, sent.key);
+    let full = await api.chat.read(id);
+
+    while (full.before) {
+      // oxlint-disable-next-line no-await-in-loop -- every response supplies the next cursor
+      full = prepend(full, await api.chat.earlier(id, full.before));
+    }
+
+    assert.equal(full.turns.filter((turn) => turn.key === key).length, 1);
+    assert.equal(full.total, latest.total);
   },
 );

@@ -1,17 +1,12 @@
 import { useContext, useState } from "react";
 
 import { chex } from "@/chex";
-import {
-  useChannelDetail,
-  useChatSnapshot,
-  useConversation,
-  useWorkDetail,
-} from "@/hooks/use-channels";
+import { useProgress, useChatSnapshot, useConversation } from "@/hooks/use-channels";
 import { useFailures } from "@/hooks/use-failures";
 import { Showing } from "@/hooks/use-field";
 import { cancelSends, usePending } from "@/hooks/use-sends";
 import { newKey } from "@/live/chat";
-import { conversationKey, sessionOf } from "@/live/read";
+import { conversationKey } from "@/live/read";
 import { running, taskTitle } from "@/live/task-list";
 import type { TaskItem } from "@/live/task-list";
 import { isWorkId } from "@/live/work";
@@ -80,16 +75,13 @@ export const useExecution = (item: TaskItem) => {
 
 export const useThread = (item: TaskItem, open: boolean) => {
   const { id } = item;
-  const session = sessionOf(item);
-  const { detail } = useChannelDetail(isWorkId(id) ? null : id, open);
-  const { detail: work } = useWorkDetail(isWorkId(id) ? id : null, open);
+  const progress = useProgress(item, open && running(item));
   const { chat, offline, ...sends } = useConversation(item, open);
   const tries = useFailures();
 
   return {
     chat,
-    detail: detail?.channel.session === session ? detail : undefined,
-    work: work?.task.sessionId === session ? work : undefined,
+    workers: progress?.workers ?? [],
     ...sends,
     offline: offline && !chat,
     failed: tries.failed[id],

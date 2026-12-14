@@ -135,6 +135,9 @@ const ChatTurn = z.object({
 export type ChatTurn = z.infer<typeof ChatTurn>;
 
 export const Chat = z.object({
+  stamp: z.optional(z.string()),
+  work: z.optional(z.number()),
+  history: z.optional(z.string()),
   before: z.optional(z.string()),
   session: z.optional(SessionId),
   run: z.optional(z.number()),
@@ -142,7 +145,9 @@ export const Chat = z.object({
   sends: z.boolean(),
   total: z.number(),
   turns: z.array(ChatTurn),
-  waiting: z.array(z.object({ key: z.string(), text: z.string(), at: z.string() })),
+  waiting: z.array(
+    z.object({ id: z.optional(z.string()), key: z.string(), text: z.string(), at: z.string() }),
+  ),
 });
 
 export type Chat = z.infer<typeof Chat>;

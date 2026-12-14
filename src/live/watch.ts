@@ -7,7 +7,7 @@ export interface Following {
 }
 
 export const follow = async <T extends { version?: number | undefined }>(
-  ask: (after: number | undefined, signal: AbortSignal) => Promise<T>,
+  ask: (after: number | undefined, signal: AbortSignal) => Promise<T | undefined>,
   heard: (answer: T) => void,
   lost: (error: Error | undefined) => void,
   { signal, version, retry = RETRY }: Following,
@@ -19,6 +19,10 @@ export const follow = async <T extends { version?: number | undefined }>(
 
       if (signal.aborted) {
         return;
+      }
+
+      if (answer === undefined) {
+        continue;
       }
 
       heard(answer);

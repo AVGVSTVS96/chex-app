@@ -8,7 +8,7 @@ import { useChrome } from "@/components/tasks/bar";
 import { Empty, Loading, UNREACHED } from "@/components/tasks/parts";
 import { Thread } from "@/components/thread/thread";
 import { ThreadHeader } from "@/components/thread/thread-header";
-import { useWorkDetail } from "@/hooks/use-channels";
+import { useWorkList } from "@/hooks/use-channels";
 import { openDrawer } from "@/hooks/use-drawer";
 import { useThread } from "@/hooks/use-thread";
 import type { TaskItem } from "@/live/task-list";
@@ -40,8 +40,8 @@ export const ThreadDetail = ({
 
   // WHY: a link can arrive before the list has caught up with Start task.
   const started = listed !== undefined && !("sessionId" in listed && listed.sessionId === null);
-  const direct = useWorkDetail(work ?? null, open && !started);
-  const item = started ? listed : direct.detail?.task;
+  const direct = useWorkList(open && !!work && !started);
+  const item = started ? listed : direct.tasks?.find((task) => task.id === work);
   const brief = item && "sessionId" in item && item.sessionId === null ? item : undefined;
 
   useLayoutEffect(() => {
@@ -58,7 +58,7 @@ export const ThreadDetail = ({
   return item ? (
     <TaskThread key={item.id} item={item} open={open} foot={foot} reveal={selection.reveal} />
   ) : (
-    <WaitingThread offline={offline || direct.offline} missing={work ? direct.missing : loaded} />
+    <WaitingThread offline={offline || direct.offline} missing={work ? direct.current : loaded} />
   );
 };
 
@@ -74,7 +74,7 @@ const TaskThread = ({
   reveal: RevealQuestion;
 }) => {
   const thread = useThread(item, open);
-  const channel = thread.work?.task ?? thread.detail?.channel ?? item;
+  const channel = item;
 
   const onDrawer = () => {
     openDrawer(channel.id);

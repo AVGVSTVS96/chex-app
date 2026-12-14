@@ -3,7 +3,7 @@ import test from "node:test";
 
 import { Channel } from "../src/live/channels";
 import { activityOf, leadOf, progressOf, resourceOf, updatesOf } from "../src/live/drawer";
-import { running, taskTitle, tasksOf, workLineOf } from "../src/live/task-list";
+import { running, taskTitle, tasksOf, activeWork } from "../src/live/task-list";
 import { Work, WorkDetail } from "../src/live/work";
 import { nth } from "./nth";
 
@@ -164,7 +164,7 @@ test("the drawer shows task steps, open questions and updates even when their ID
 
   assert.equal(leadOf(detail)?.text, work.description);
   assert.deepEqual(progressOf(detail).bar, ["done", "running"]);
-  assert.deepEqual(workLineOf(detail), { doing: ["Checking fares"], workers: 0 });
+  assert.deepEqual(activeWork(detail.task, []), { doing: ["Checking fares"], workers: 0 });
   assert.equal(activityOf(detail, 3).rows[0]?.text, "Train times");
   const updates = updatesOf(detail, new Date(at));
   assert.deepEqual(

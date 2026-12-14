@@ -64,6 +64,7 @@ const Update = z.object({
 });
 
 export const WorkDetail = z.object({
+  stamp: z.optional(z.string()),
   version: z.number(),
   task: Work,
   updates: z.array(Update),

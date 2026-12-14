@@ -179,6 +179,26 @@ const replay = (url, response, from = answers) => {
   }
 
   const key = answerKey(url);
+
+  if (key.endsWith("/progress")) {
+    const path = key.slice(0, -"/progress".length);
+    const detail = ownAnswers[path] ?? from[path];
+
+    if (detail) {
+      const data = JSON.parse(detail);
+
+      const workers = (data.workers ?? []).flatMap((worker) =>
+        worker.state === "working" ? [worker.line ?? worker.label] : [],
+      );
+
+      response
+        .writeHead(200, { "content-type": "application/json" })
+        .end(JSON.stringify({ version: data.version ?? 0, workers }));
+
+      return;
+    }
+  }
+
   const kept = ownAnswers[key] ?? from[key];
 
   if (kept === undefined) {

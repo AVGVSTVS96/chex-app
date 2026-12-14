@@ -762,3 +762,42 @@ test("an upload that finishes after Stop cannot post its first message or leave 
   await outbox.retry(thread.id, stopped);
   assert.deepEqual(posted, [`${chexUrl}/v2/tasks/tk_demo/stop`]);
 });
+
+test("an unchanged watch immediately re-arms without publishing an empty chat", async () => {
+  const controller = new AbortController();
+  const calls: string[] = [];
+  const seen: number[] = [];
+
+  const api = chexAt(async (input) => {
+    calls.push(urlOf(input));
+
+    if (calls.length === 1) {
+      return new Response(null, { status: 204 });
+    }
+
+    return Response.json({
+      version: 3,
+      stamp: "next",
+      total: 0,
+      turns: [],
+      waiting: [],
+      sends: true,
+    });
+  });
+
+  await follow(
+    async (after, signal) =>
+      await api.chat.watch(ChannelId.parse("ch_watch"), after, signal, { stamp: "same/2" }),
+    (chat) => {
+      seen.push(chat.version);
+      controller.abort();
+    },
+    () => assert.fail("unexpected offline state"),
+    { signal: controller.signal, version: { current: 2 } },
+  );
+  assert.deepEqual(seen, [3]);
+  assert.deepEqual(
+    calls,
+    [1, 2].map(() => `${chexUrl}/channels/ch_watch/chat?watch=same%2F2&after=2`),
+  );
+});

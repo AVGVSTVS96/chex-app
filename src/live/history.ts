@@ -33,6 +33,7 @@ export const prepend = (view: Chat, page: Chat): Chat | undefined => {
     view.before === undefined ||
     view.session !== page.session ||
     view.run !== page.run ||
+    view.history !== page.history ||
     start < 0 ||
     page.turns.length === 0 ||
     page.before === view.before ||
@@ -47,6 +48,10 @@ export const prepend = (view: Chat, page: Chat): Chat | undefined => {
 // WHY: the latest page slides forward with each new message. Keep anything that crossed its boundary.
 export const withLatest = (view: Chat, latest: Chat): Chat => {
   if (latest.before === undefined || view.session !== latest.session || view.run !== latest.run) {
+    return latest;
+  }
+
+  if (view.history !== latest.history) {
     return latest;
   }
 
@@ -67,4 +72,59 @@ export const withLatest = (view: Chat, latest: Chat): Chat => {
   }
 
   return joined(latest, next, view.turns.slice(start, end), view.before) ?? latest;
+};
+
+export const needsRefresh = (view: Chat, latest: Chat) => {
+  if (view.run !== latest.run || view.session !== latest.session || latest.before === undefined) {
+    return false;
+  }
+
+  if (view.history !== latest.history) {
+    return true;
+  }
+
+  const tail = new Set(latest.turns.map((t) => t.id));
+  const waiting = new Set(latest.waiting.map((w) => w.key));
+
+  const settled = new Set(
+    view.waiting.flatMap((w) => (w.id !== undefined && !waiting.has(w.key) ? [w.id] : [])),
+  );
+
+  return view.turns.some(
+    (t) => t.id !== undefined && !tail.has(t.id) && (t.ask?.state === "open" || settled.has(t.id)),
+  );
+};
+
+// WHY: keep the reader's loaded range on screen until its replacement is ready.
+export const refreshEarlier = async (
+  view: Chat,
+  latest: Chat,
+  read: (before: string) => Promise<Chat>,
+) => {
+  let chat = latest;
+  const oldest = view.turns[startOf(view)]?.id;
+  const seen = new Set<string>();
+
+  while (
+    chat.before !== undefined &&
+    !seen.has(chat.before) &&
+    !chat.turns.some((turn) => turn.id === oldest)
+  ) {
+    seen.add(chat.before);
+    // oxlint-disable-next-line no-await-in-loop -- each response supplies the next cursor
+    const page = await read(chat.before);
+    const next = prepend(chat, page);
+
+    if (!next) {
+      return latest;
+    }
+
+    chat = next;
+
+    if (chat.turns.length >= view.turns.length + Math.max(0, latest.total - view.total)) {
+      break;
+    }
+  }
+
+  return chat;
 };

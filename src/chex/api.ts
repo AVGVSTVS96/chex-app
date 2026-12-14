@@ -31,6 +31,22 @@ interface Named {
 }
 
 export const createChex = ({ request, send, source, upload }: Client) => {
+  const watch =
+    <S extends z.ZodMiniType>(schema: S, suffix = "") =>
+    async (
+      id: ChannelId | WorkId,
+      after: number | undefined,
+      signal: AbortSignal,
+      previous?: { stamp?: string | undefined },
+    ): Promise<z.output<S> | undefined> => {
+      const stamp = after === undefined ? undefined : previous?.stamp;
+      const path = threadPath(id) + suffix;
+
+      return stamp === undefined
+        ? await request(path, schema, { after, signal })
+        : await request(`${path}?watch=${enc(stamp)}`, z.optional(schema), { after, signal });
+    };
+
   const media = {
     upload: async (picked: Picked, signal?: AbortSignal) =>
       await upload("/media", Shared, picked, signal),
@@ -119,6 +135,7 @@ export const createChex = ({ request, send, source, upload }: Client) => {
       },
     },
     channels: {
+      watch: watch(ChannelDetail),
       list: async (after?: number, signal?: AbortSignal) =>
         await request("/channels", ChannelList, { after, signal }),
       withArchived: async (after?: number, signal?: AbortSignal) =>
@@ -135,6 +152,7 @@ export const createChex = ({ request, send, source, upload }: Client) => {
         await request(`/channels/${enc(id)}`, ChannelDetail, { after, signal }),
     },
     work: {
+      watch: watch(WorkDetail),
       attachment: (path: AttachmentPath) => source(path),
       list: async (after?: number, signal?: AbortSignal) =>
         await request("/v2/tasks", WorkList, { after, signal }),
@@ -151,10 +169,35 @@ export const createChex = ({ request, send, source, upload }: Client) => {
       dismissTask: async (id: WorkId) => await changeTask(id, "dismissed"),
     },
     chat: {
+      progress: async (id: ChannelId | WorkId, after?: number, signal?: AbortSignal) =>
+        await request(
+          `${threadPath(id)}/progress`,
+          z.object({ version: z.number(), workers: z.array(z.string()) }),
+          { after, signal },
+        ),
       earlier: async (id: ChannelId | WorkId, before: string, signal?: AbortSignal) =>
         await request(`${threadPath(id)}/chat?before=${enc(before)}`, Chat, { signal }),
       read: async (id: ChannelId | WorkId, after?: number, signal?: AbortSignal) =>
         await request(`${threadPath(id)}/chat`, Chat, { after, signal }),
+      watch: watch(Chat, "/chat"),
+      receipts: async ({ id, session }: Conversation, keys: string[], signal?: AbortSignal) => {
+        const found = new Set<string>();
+
+        for (let i = 0; i < keys.length; i += 100) {
+          // oxlint-disable-next-line no-await-in-loop -- keep recovery bounded even after a long offline period
+          const accepted = await request(`${threadPath(id)}/receipts`, z.array(z.string()), {
+            method: "POST",
+            body: { session, keys: keys.slice(i, i + 100) },
+            signal,
+          });
+
+          for (const key of accepted) {
+            found.add(key);
+          }
+        }
+
+        return found;
+      },
       send: async (
         { id, session, run }: Conversation,
         text: string,
@@ -169,12 +212,12 @@ export const createChex = ({ request, send, source, upload }: Client) => {
         });
       },
       fresh: async (
-        { id, session, run }: Conversation,
+        { id, session, run, work }: Conversation,
         key: string,
         text?: string,
         signal?: AbortSignal,
       ) => {
-        await send(`${threadPath(id)}/new`, { body: { session, run, key, text }, signal });
+        await send(`${threadPath(id)}/new`, { body: { session, run, work, key, text }, signal });
       },
       stop: async ({ id, session, run }: Conversation) => {
         await send(`${threadPath(id)}/stop`, { body: { session, run } });

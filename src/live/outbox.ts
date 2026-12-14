@@ -49,13 +49,26 @@ const closed = (settles: NonNullable<Sent["settles"]>, chat: Chat) => {
     : chat.run !== undefined && settles.version !== undefined && chat.version > settles.version;
 };
 
-const received = ({ key, settles, answerTo, fresh }: Sent, chat: Chat) => {
-  const ordinary = fresh === true ? `app:new:${key}` : `app:${key}`;
-  const receipt = settles || answerTo !== undefined ? `app:answer:${key}` : ordinary;
+export const receiptKey = ({ key, settles, answerTo, fresh }: Sent) => {
+  if (settles?.answer === null) {
+    return;
+  }
+
+  if (settles || answerTo !== undefined) {
+    return `app:answer:${key}`;
+  }
+
+  return fresh === true ? `app:new:${key}` : `app:${key}`;
+};
+
+const received = (sent: Sent, chat: Chat, accepted?: ReadonlySet<string> | null) => {
+  const receipt = receiptKey(sent);
 
   return (
-    chat.waiting.some((item) => item.key === receipt) ||
-    chat.turns.some((turn) => turn.key === receipt)
+    receipt !== undefined &&
+    (accepted?.has(receipt) === true ||
+      chat.waiting.some((item) => item.key === receipt) ||
+      chat.turns.some((turn) => turn.key === receipt))
   );
 };
 
@@ -64,7 +77,12 @@ const checkRetry = (sent: Sent, chat: Chat, current: boolean): Sent => {
     return sent.fresh === true && sent.failed?.again === true ? recover(sent) : sent;
   }
 
-  if (sent.freshVersion !== undefined && chat.version > sent.freshVersion) {
+  if (
+    sent.fresh === true &&
+    (chat.work === undefined
+      ? sent.freshVersion !== undefined && chat.version > sent.freshVersion
+      : sent.work !== chat.work)
+  ) {
     return retireReset(sent);
   }
 
@@ -206,7 +224,12 @@ export const createOutbox = (post: Post, saved: SavedOutbox = {}, save?: Save) =
         }
       }
     },
-    reconcile: (scope: string, chat: Chat, current = true) => {
+    reconcile: (
+      scope: string,
+      chat: Chat,
+      current = true,
+      accepted?: ReadonlySet<string> | null,
+    ) => {
       const now = read(scope);
 
       const next = now.flatMap((sent) => {
@@ -214,7 +237,7 @@ export const createOutbox = (post: Post, saved: SavedOutbox = {}, save?: Save) =
           return [sent];
         }
 
-        if (received(sent, chat)) {
+        if (received(sent, chat, accepted)) {
           return [];
         }
 
@@ -226,6 +249,14 @@ export const createOutbox = (post: Post, saved: SavedOutbox = {}, save?: Save) =
           (stopped && sent.failed?.again !== false)
         ) {
           return retire(sent);
+        }
+
+        if (
+          accepted === null &&
+          receiptKey(sent) !== undefined &&
+          sent.failed?.again === undefined
+        ) {
+          return [sent];
         }
 
         return [checkRetry(sent, chat, current)];

@@ -1,6 +1,6 @@
-import { SIGN_WORDS, signOf, workingLines } from "./channels";
+import { SIGN_WORDS, signOf, currentLines } from "./channels";
 import type { Channel, Sign } from "./channels";
-import type { Work, WorkDetail } from "./work";
+import type { Work } from "./work";
 
 export type TaskItem = Work | Channel;
 
@@ -34,13 +34,16 @@ export const running = (item: TaskItem) => {
   );
 };
 
-export const workLineOf = ({ task, live, activity, workers }: WorkDetail) =>
-  running(task)
-    ? {
-        doing: workingLines(task.doing ?? live?.doing, activity, workers),
-        workers: live?.agents.working ?? 0,
-      }
-    : null;
+export const activeWork = (item: TaskItem, workers: string[]) => {
+  if ("subject" in item ? !running(item) : signOf(item) !== "working") {
+    return null;
+  }
+
+  return {
+    doing: currentLines("subject" in item ? item.doing : item.live?.doing, workers),
+    workers: "subject" in item ? workers.length : (item.live?.agents.working ?? workers.length),
+  };
+};
 
 const workWord = (task: Work, sign: Sign) => {
   if (task.status === "dismissed") {

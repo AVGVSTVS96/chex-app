@@ -15,7 +15,12 @@ export const writeTarget = (item: TaskItem | undefined, chat: Chat | undefined) 
   const session = item && sessionOf(item);
 
   return item && session && chat && (chat.session === undefined || chat.session === session)
-    ? { id: item.id, session, run: chat.run ?? 0 }
+    ? {
+        id: item.id,
+        session,
+        run: chat.run ?? 0,
+        ...(chat.work !== undefined && { work: chat.work }),
+      }
     : null;
 };
 
@@ -38,7 +43,12 @@ interface Cache<T> {
 
 // WHY: mounted pages share the snapshot, but only visible readers keep its one long poll running.
 export const sharedRead = <K extends string, T extends { version: number }>(
-  ask: (id: K, after: number | undefined, signal: AbortSignal) => Promise<T>,
+  ask: (
+    id: K,
+    after: number | undefined,
+    signal: AbortSignal,
+    previous?: T,
+  ) => Promise<T | undefined>,
   cache?: Cache<T>,
 ) => {
   const waiting: Snapshot<T> = { state: "waiting" };
@@ -100,7 +110,7 @@ export const sharedRead = <K extends string, T extends { version: number }>(
       const request = new AbortController();
       reading.request = request;
       void follow(
-        async (after, signal) => await ask(id, after, signal),
+        async (after, signal) => await ask(id, after, signal, reading.snapshot.value),
         (value) => {
           publish(reading, { value, state: "current" });
           cache?.save(key, value);
