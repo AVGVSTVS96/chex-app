@@ -4,6 +4,7 @@ import {
   useEffect,
   useEffectEvent,
   useLayoutEffect,
+  useMemo,
   useRef,
   useState,
   useSyncExternalStore,
@@ -15,8 +16,13 @@ import { callIdOf, callOf, isHere, withSent } from "@/call/call";
 import type { Call } from "@/call/call";
 import { chex } from "@/chex";
 import { RefusedError } from "@/chex/client";
+import { useCallActivity } from "@/hooks/use-call-activity";
 import { useCallElsewhere } from "@/hooks/use-call-elsewhere";
+import { useCallPreferences } from "@/hooks/use-call-preferences";
+import type { CallPreferences } from "@/hooks/use-call-preferences";
 import { usePastCall } from "@/hooks/use-calls";
+import { usePersonaPreference } from "@/hooks/use-persona-preference";
+import { activityOrb } from "@/live/activity-orb";
 import type { CallId } from "@/live/calls";
 import { newKey } from "@/live/chat";
 import { demoAPI, demoTransport } from "@/live/demo-call";
@@ -30,7 +36,12 @@ import type { LiveVoice } from "@/live/voices";
 
 import { CallInterruptions } from "../../modules/call-interruptions";
 
-const Session = createContext<{ session: LiveSession; demo: boolean } | null>(null);
+const Session = createContext<{
+  session: LiveSession;
+  demo: boolean;
+  preferences: CallPreferences;
+  persona: ReturnType<typeof usePersonaPreference>;
+} | null>(null);
 
 const Sending = createContext<{
   sent: Sent[];
@@ -47,6 +58,18 @@ export const CallProvider = ({ demo, children }: { demo: boolean; children: Reac
   }));
 
   const { session } = value;
+  const preferences = useCallPreferences();
+  const persona = usePersonaPreference();
+
+  const current = useMemo(
+    () => ({ ...value, preferences, persona }),
+    [value, preferences, persona],
+  );
+
+  useCallActivity(
+    session,
+    activityOrb(persona.variant, preferences.personaColor, preferences.opalPalette),
+  );
 
   useEffect(() => {
     const onAppStateChange = (state: typeof AppState.currentState) => {
@@ -106,7 +129,7 @@ export const CallProvider = ({ demo, children }: { demo: boolean; children: Reac
   const sending = { sent, send, retry };
 
   return (
-    <Session value={value}>
+    <Session value={current}>
       {/* oxlint-disable-next-line react/jsx-no-constructed-context-values -- React Compiler memoizes CallProvider, so sending keeps its identity until sent, send or retry change */}
       <Sending value={sending}>{children}</Sending>
     </Session>
@@ -114,7 +137,7 @@ export const CallProvider = ({ demo, children }: { demo: boolean; children: Reac
 };
 
 export const useCall = (held: CallId | null) => {
-  const { session, demo } = useProvided(Session);
+  const { session, demo, preferences, persona } = useProvided(Session);
 
   const snapshot = useSyncExternalStore(
     session.subscribe,
@@ -145,6 +168,8 @@ export const useCall = (held: CallId | null) => {
 
   return {
     call,
+    preferences,
+    persona,
     start: async (voice: LiveVoice) => {
       await session.start(voice);
     },

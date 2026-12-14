@@ -5,6 +5,7 @@ import type { ReactElement } from "react";
 
 import { CallsScreen } from "@/calls/calls-screen";
 import type { Opening } from "@/calls/scene";
+import { closeDrawer } from "@/hooks/use-drawer";
 import { SplitView } from "@/screens/split-view";
 import { TabPage } from "@/screens/tab-page";
 import { WindowRoom } from "@/screens/window-room";
@@ -51,6 +52,10 @@ const useLink = () => {
       const { scheme, hostname, path, queryParams } = Linking.parse(url);
 
       if (scheme === "chexapp" && hostname === null && (path ?? "") === "") {
+        if (queryParams?.open === "call") {
+          closeDrawer();
+        }
+
         setLink({ open: openingOf(queryParams ?? {}) });
       }
     });

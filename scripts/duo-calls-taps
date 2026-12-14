@@ -53,3 +53,13 @@ cover: shoot transcript-on-call
 cover: tap call-bar-back
 cover: shoot back-on-call
 open: absent transcript-button
+# The Live Activity URL returns from another tab to the active call, through any settings page.
+tap voice-settings-button
+tap tasks-tab
+selected tasks-tab
+open chexapp:///?open=call
+settle
+selected calls-tab
+tap session-mute-button
+settle
+selected session-mute-button

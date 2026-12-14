@@ -17,23 +17,20 @@ import { CallStage } from "@/calls/stage";
 import { TranscriptPage } from "@/calls/transcript-page";
 import type { Words } from "@/calls/transcript-page";
 import { timeOf } from "@/calls/words";
-import type { PersonaVariant } from "@/components/persona/variants";
 import type { Back } from "@/components/tasks/bar";
 import { VoiceSettings } from "@/components/voice-settings";
-import { useCallActivity } from "@/hooks/use-call-activity";
 import { useCallFeedback } from "@/hooks/use-call-feedback";
-import { REACTIONS, useCallPreferences } from "@/hooks/use-call-preferences";
+import { REACTIONS } from "@/hooks/use-call-preferences";
+import type { CallPreferences } from "@/hooks/use-call-preferences";
 import { useCalls, usePastCall } from "@/hooks/use-calls";
 import { useEndedCall } from "@/hooks/use-ended-call";
 import { useEscape } from "@/hooks/use-escape";
 import { useNow } from "@/hooks/use-now";
-import { usePersonaPreference } from "@/hooks/use-persona-preference";
+import type { usePersonaPreference } from "@/hooks/use-persona-preference";
 import { useTalk } from "@/hooks/use-talk";
 import { useTrouble } from "@/hooks/use-trouble";
 import { useVoicePreference } from "@/hooks/use-voice-preference";
-import { activityOrb } from "@/live/activity-orb";
-import type { CallId, CallSummary } from "@/live/calls";
-import type { LiveVoice } from "@/live/voices";
+import type { CallSummary } from "@/live/calls";
 import { motion } from "@/motion";
 import { useColumn, useColumnBack, useDockFoot } from "@/screens/shell";
 import type { Room } from "@/screens/window";
@@ -56,17 +53,11 @@ export const CallsScreen = ({
   link: { open?: Opening } | undefined;
 }) => {
   const voices = useVoicePreference();
-  const persona = usePersonaPreference();
-  const preferences = useCallPreferences();
   const history = useCalls();
-
-  const { call, start, end, toggleMute, trouble, tried } = useLiveCall({
-    preferences,
-    voice: voices.voice,
-    persona: persona.variant,
-    onEnded: history.add,
-    held: history.live ?? null,
-  });
+  const { call, start, end, toggleMute, preferences, persona } = useCall(history.live ?? null);
+  const { tried, troubleNow: trouble } = useTrouble(callIdOf(call));
+  useCallFeedback(call.kind === "here" && call.phase === "live", preferences);
+  useEndedCall(call, voices.voice, history.add);
 
   const on = call.kind !== "none";
   const focused = useIsFocused();
@@ -243,6 +234,10 @@ const useScene = ({
   useEffect(() => {
     if (link) {
       setPanel(link.open);
+
+      if (link.open === undefined) {
+        setViewing(null);
+      }
     }
   }, [link]);
 
@@ -274,38 +269,6 @@ const useScene = ({
     transcriptId: shown === "live" ? id : shown?.id,
     highlighted: scene.highlighted,
     back: scene.back,
-  };
-};
-
-const useLiveCall = ({
-  held,
-  preferences,
-  voice,
-  persona,
-  onEnded,
-}: {
-  preferences: ReturnType<typeof useCallPreferences>;
-  voice: LiveVoice;
-  persona: PersonaVariant;
-  held: CallId | null;
-  onEnded: (call: CallSummary) => void;
-}) => {
-  const { call, start, end, toggleMute } = useCall(held);
-  const { tried, troubleNow: trouble } = useTrouble(callIdOf(call));
-  useCallFeedback(call.kind === "here" && call.phase === "live", preferences);
-  useEndedCall(call, voice, onEnded);
-  useCallActivity(call, activityOrb(persona, preferences.personaColor, preferences.opalPalette), {
-    toggleMute,
-    end,
-  });
-
-  return {
-    call,
-    start,
-    end,
-    toggleMute,
-    trouble,
-    tried,
   };
 };
 
@@ -427,7 +390,7 @@ const Settings = ({
   call: Call;
   voices: ReturnType<typeof useVoicePreference>;
   persona: ReturnType<typeof usePersonaPreference>;
-  preferences: ReturnType<typeof useCallPreferences>;
+  preferences: CallPreferences;
   onVoice: () => void;
 }) => {
   const open = page !== undefined;

@@ -1,5 +1,6 @@
 import { Button, HStack, Image, Spacer, Text, VStack } from "@expo/ui/swift-ui";
 import {
+  accessibilityLabel,
   activityBackgroundTint,
   background,
   buttonStyle,
@@ -15,9 +16,11 @@ import {
 import { createLiveActivity } from "expo-widgets";
 import type { ColorValue } from "react-native";
 
+import type { activityState } from "@/call/activity";
+
 export interface CallActivityProps {
   orb: string;
-  state: "connecting" | "live" | "muted" | "ended";
+  state: ReturnType<typeof activityState>;
   since: number;
   outcome?: string;
   bad?: boolean | undefined;
@@ -34,8 +37,10 @@ const CallActivity = (props: CallActivityProps) => {
 
   const text = color("#F5F5F5", "#0A0A0A");
   const secondary = color("#A1A1A6", "#6E6E73");
-  const muted = props.state === "muted";
-  const outcome = props.outcome ?? "";
+  const { state } = props;
+  const muted = state === "muted" || state === "paused";
+  const finished = state === "ending" || state === "ended";
+  const connecting = state === "connecting" || state === "reconnecting";
   const micSymbol = muted ? "mic.slash.fill" : "mic.fill";
   const micFill = muted ? color("#363636", "#D9D9DE") : color("#202020", "#EEEEF0");
 
@@ -57,15 +62,19 @@ const CallActivity = (props: CallActivityProps) => {
     />
   );
 
-  const progress = props.since ? (
-    timer(15, 64, "leading")
-  ) : (
-    <Text modifiers={[font({ size: 15 }), foregroundStyle(secondary)]}>Connecting</Text>
-  );
+  const status = {
+    connecting: "Connecting",
+    reconnecting: "Reconnecting",
+    paused: "Paused",
+    ending: "Ending",
+    ended: props.outcome,
+    live: undefined,
+    muted: undefined,
+  }[state];
 
   const subtitle =
-    outcome === "" ? (
-      progress
+    status === undefined ? (
+      timer(15, 64, "leading")
     ) : (
       <Text
         modifiers={[
@@ -73,7 +82,7 @@ const CallActivity = (props: CallActivityProps) => {
           foregroundStyle(props.bad === true ? color("#F0A5A8", "#D93A42") : secondary),
         ]}
       >
-        {outcome}
+        {status}
       </Text>
     );
 
@@ -86,9 +95,13 @@ const CallActivity = (props: CallActivityProps) => {
 
   const control = (target: "mute" | "end", size: number) => {
     const end = target === "end";
+    const micLabel = muted ? "Unmute microphone" : "Mute microphone";
 
     return (
-      <Button target={target} modifiers={[buttonStyle("plain")]}>
+      <Button
+        target={target}
+        modifiers={[buttonStyle("plain"), accessibilityLabel(end ? "End call" : micLabel)]}
+      >
         <Image
           systemName={end ? "xmark" : micSymbol}
           size={size * 0.38}
@@ -102,15 +115,25 @@ const CallActivity = (props: CallActivityProps) => {
     );
   };
 
-  const controls = (size: number) => (
-    <HStack spacing={10}>
-      {props.state === "connecting" || props.state === "ended" ? null : control("mute", size)}
-      {props.state === "ended" ? null : control("end", size)}
-    </HStack>
-  );
+  const controls = (size: number) =>
+    finished ? null : (
+      <HStack spacing={10}>
+        {connecting ? null : control("mute", size)}
+        {control("end", size)}
+      </HStack>
+    );
 
-  const running = props.since ? timer(15, 44, "trailing") : null;
-  const trailing = muted ? <Image systemName="mic.slash.fill" color={text} size={14} /> : running;
+  const compact = () => {
+    if (connecting) {
+      return <Image systemName="arrow.triangle.2.circlepath" color={text} size={14} />;
+    }
+
+    if (muted) {
+      return <Image systemName="mic.slash.fill" color={text} size={14} />;
+    }
+
+    return timer(15, 44, "trailing");
+  };
 
   return {
     banner: (
@@ -125,7 +148,7 @@ const CallActivity = (props: CallActivityProps) => {
       </HStack>
     ),
     compactLeading: orb(24),
-    compactTrailing: outcome === "" ? trailing : null,
+    compactTrailing: finished ? null : compact(),
     minimal: orb(24),
     expandedLeading: (
       <HStack spacing={12} modifiers={[padding({ leading: 6, top: 6 })]}>
