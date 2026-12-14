@@ -25,7 +25,8 @@
   "/channels/ch_general/chat": {
     "version": 1,
     "sends": true,
-    "total": 4,
+    "total": 5,
+    "before": "in_seedlings",
     "waiting": [],
     "turns": [
       {
@@ -59,10 +60,27 @@
     ],
     "session": "hs_general"
   },
+  "/channels/ch_general/chat?before=in_seedlings": {
+    "version": 1,
+    "session": "hs_general",
+    "sends": true,
+    "total": 5,
+    "waiting": [],
+    "turns": [
+      {
+        "id": "hs_general:1",
+        "from": "chex",
+        "text": "The frost cloth is ready.",
+        "at": "2026-11-20T09:50:00Z"
+      }
+    ]
+  },
   "/channels/ch_garden/chat": {
+    "session": "hs_garden",
     "version": 1,
     "sends": true,
-    "total": 1,
+    "before": "task:seeds",
+    "total": 15,
     "waiting": [],
     "turns": [
       {
@@ -74,6 +92,109 @@
           "id": "tk_seeds",
           "kind": "ready"
         }
+      }
+    ]
+  },
+  "/channels/ch_garden/chat?before=task%3Aseeds": {
+    "session": "hs_garden",
+    "version": 1,
+    "sends": true,
+    "before": "in_shade",
+    "total": 15,
+    "waiting": [],
+    "turns": [
+      {
+        "id": "in_shade",
+        "from": "me",
+        "text": "Which bed gets shade?",
+        "at": "2026-12-10T09:00:00Z"
+      },
+      {
+        "id": "hs_garden:4",
+        "from": "chex",
+        "text": "The bed along the fence gets about four hours of direct sun. The other two beds stay sunny through the afternoon.",
+        "at": "2026-12-10T09:01:00Z"
+      },
+      {
+        "id": "in_beds",
+        "from": "me",
+        "text": "Can you sketch a planting plan for all three?",
+        "at": "2026-12-10T09:02:00Z"
+      },
+      {
+        "id": "hs_garden:5",
+        "from": "chex",
+        "text": "Here’s a first pass.\n\n**Fence bed**\n\n- Lettuce along the front\n- Spinach in two short rows\n- Parsley near the path\n\n**Middle bed**\n\n- Snap peas along the trellis\n- Dill at the far end\n- Radishes in the gaps\n\n**South bed**\n\n- Calendula along the edges\n- Tomatoes after the last frost\n- Basil between the tomatoes",
+        "at": "2026-12-10T09:03:00Z"
+      },
+      {
+        "id": "in_supplies",
+        "from": "me",
+        "text": "What do we already have?",
+        "at": "2026-12-10T16:00:00Z"
+      },
+      {
+        "id": "hs_garden:6",
+        "from": "chex",
+        "text": "From your list in the shed, I found these packets.\n\n- Butterhead lettuce\n- Bloomsdale spinach\n- French Breakfast radishes\n- Italian parsley\n- Genovese basil\n\nThe tomatoes are already started indoors.",
+        "at": "2026-12-10T16:01:00Z"
+      },
+      {
+        "id": "in_budget",
+        "from": "me",
+        "text": "Keep the order under twenty dollars including shipping.",
+        "at": "2026-12-10T16:04:00Z"
+      },
+      {
+        "id": "hs_garden:7",
+        "from": "chex",
+        "text": "The nursery has three packets left on our list.\n\n- Sugar Snap peas, $4\n- Bouquet dill, $3\n- Pacific Beauty calendula, $4\n\nWith $5 shipping, the order comes to $16.",
+        "at": "2026-12-10T16:05:00Z"
+      },
+      {
+        "id": "in_order",
+        "from": "me",
+        "text": "Put those in a list for me to review.",
+        "at": "2026-12-11T11:56:00Z"
+      },
+      {
+        "id": "hs_garden:8",
+        "from": "chex",
+        "text": "I’ll include the packet sizes.",
+        "at": "2026-12-11T11:57:00Z"
+      }
+    ]
+  },
+  "/channels/ch_garden/chat?before=in_shade": {
+    "session": "hs_garden",
+    "version": 1,
+    "sends": true,
+    "total": 15,
+    "waiting": [],
+    "turns": [
+      {
+        "id": "in_first",
+        "from": "me",
+        "text": "Plan the spring garden.",
+        "at": "2026-12-09T07:55:00Z"
+      },
+      {
+        "id": "hs_garden:1",
+        "from": "chex",
+        "text": "How many beds can we use?",
+        "at": "2026-12-09T07:56:00Z"
+      },
+      {
+        "id": "in_three",
+        "from": "me",
+        "text": "All three, including the one by the fence.",
+        "at": "2026-12-09T07:57:00Z"
+      },
+      {
+        "id": "hs_garden:2",
+        "from": "chex",
+        "text": "Got it. I found your sun map in the notes from last summer.",
+        "at": "2026-12-09T07:58:00Z"
       }
     ]
   },
@@ -168,9 +289,11 @@
     "activity": []
   },
   "/v2/tasks/tk_seeds/chat": {
+    "session": "hs_seeds",
     "version": 1,
     "sends": true,
-    "total": 1,
+    "before": "1",
+    "total": 2,
     "waiting": [],
     "turns": [
       {
@@ -178,6 +301,21 @@
         "from": "chex",
         "at": "2026-12-11T12:00:00Z",
         "text": "Peas, dill and calendula."
+      }
+    ]
+  },
+  "/v2/tasks/tk_seeds/chat?before=1": {
+    "session": "hs_seeds",
+    "version": 1,
+    "sends": true,
+    "total": 2,
+    "waiting": [],
+    "turns": [
+      {
+        "id": "in_list",
+        "from": "me",
+        "text": "Which seeds are missing?",
+        "at": "2026-12-11T11:59:00Z"
       }
     ]
   },

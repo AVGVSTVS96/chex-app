@@ -2,6 +2,7 @@ import { requireNativeView } from "expo";
 import type { ReactElement } from "react";
 
 interface Props {
+  prepended: string | undefined;
   head: number;
   clearance: number;
   headColors: readonly string[];

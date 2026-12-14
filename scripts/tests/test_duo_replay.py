@@ -9,6 +9,7 @@ import subprocess
 from tempfile import TemporaryDirectory
 import time
 import unittest
+from urllib.parse import quote
 
 SCRIPTS = Path(__file__).resolve().parents[1]
 CHAT = "/channels/ch_general/chat"
@@ -62,3 +63,18 @@ class ReplayTest(unittest.TestCase):
         response = self.request(CHAT, {"text": "Tulips", "key": "app-1"}).getresponse()
         self.assertEqual(response.status, 204)
         self.assertEqual(json.load(self.request(CHAT).getresponse()), before)
+
+    def test_older_pages_replay_by_cursor_without_replacing_the_latest_page(self):
+        reset = self.request("/__peek/reset", {"also": str(SCRIPTS / "duo-projects.json")})
+        self.assertEqual(reset.getresponse().status, 204)
+        for path, pages in [(CHAT, 2), ("/channels/ch_garden/chat", 3), ("/v2/tasks/tk_seeds/chat", 2)]:
+            latest = page = json.load(self.request(path).getresponse())
+            ids = [turn["id"] for turn in page["turns"]]
+            for _ in range(pages - 1):
+                self.assertEqual(page["before"], ids[0])
+                page = json.load(self.request(f"{path}?before={quote(page['before'])}").getresponse())
+                ids = [turn["id"] for turn in page["turns"]] + ids
+            self.assertNotIn("before", page)
+            self.assertEqual(len(ids), latest["total"])
+            self.assertEqual(len(ids), len(set(ids)))
+            self.assertEqual(json.load(self.request(path).getresponse()), latest)

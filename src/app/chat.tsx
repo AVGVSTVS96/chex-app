@@ -29,8 +29,19 @@ const Chat = () => {
   const { channel: requested, thread: linkedId, sidebar } = useLocalSearchParams<Params>();
   const navigation = useNavigation<ChatNavigation>();
 
-  const { channel, channels, thread, chat, offline, pending, send, answer, dismiss, retry } =
-    useChat(open);
+  const {
+    channel,
+    channels,
+    thread,
+    chat,
+    history,
+    offline,
+    pending,
+    send,
+    answer,
+    dismiss,
+    retry,
+  } = useChat(open);
 
   const callChex = useCallChex();
   const linked = channels?.find((one) => one.id === thread && one.kind === "channel");
@@ -86,6 +97,7 @@ const Chat = () => {
             <General
               key={channel.session}
               channel={channel}
+              history={history}
               lines={linesOf(chat, channels?.filter((one) => one.id !== channel.id) ?? [], pending)}
               foot={foot}
               beside={paired ? thread : null}

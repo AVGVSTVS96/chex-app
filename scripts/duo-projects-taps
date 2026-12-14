@@ -30,6 +30,31 @@ settle
 absent thread-header
 frame chat-menu
 shoot returned
+# The first page fits. The next fills the screen. Interrupt the third and retry at that boundary.
+frame I’ll include the packet sizes
+chex down
+swipe-down thread-messages
+swipe-down thread-messages
+swipe-down thread-messages
+settle
+frame Couldn’t load older messages
+mark Which bed gets shade
+shoot older-offline
+chex up
+tap thread-earlier
+settle
+absent thread-earlier
+still Which bed gets shade
+swipe-down thread-messages
+settle
+once Plan the spring garden.
+shoot oldest
+drag Plan the spring garden 150
+settle
+above-keyboard thread-unquote
+tap thread-unquote
+swipe-down thread-messages
+no-keyboard
 tap chat-menu
 settle
 shoot reopened
@@ -43,6 +68,7 @@ tap Order seeds, Ready
 settle
 frame thread-header
 frame Peas, dill
+frame Which seeds are missing
 open-up: at-fold thread-messages
 shoot task
 tap back
@@ -108,6 +134,7 @@ no-keyboard
 settle
 absent thread-unquote
 frame When were the beds ready
+frame The frost cloth is ready
 drag When were the beds ready 150
 settle
 above-keyboard thread-unquote

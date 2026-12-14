@@ -436,6 +436,10 @@ export class LiveSession {
         startMs,
         endMs: event.end_ms === undefined ? startMs : event.end_ms + this.shift,
       });
+
+      if ((entries.at(-2)?.startMs ?? startMs) > startMs) {
+        entries.sort((a, b) => a.startMs - b.startMs);
+      }
     } else {
       entries[index] = {
         ...previous,
@@ -444,8 +448,7 @@ export class LiveSession {
       };
     }
 
-    entries.sort((a, b) => a.startMs - b.startMs);
-    this.update({ transcript: entries.slice(-200) });
+    this.update({ transcript: entries });
   }
 
   private confirmMute(event: MuteChange) {

@@ -70,7 +70,12 @@ export type ReplyFile = z.infer<typeof ReplyFile>;
 
 const Speaker = z.catch(z.enum(["me", "chex"]), "chex");
 
-const Quote = z.object({ id: z.optional(z.string()), from: Speaker, text: z.string() });
+const Quote = z.object({
+  id: z.optional(z.string()),
+  from: Speaker,
+  text: z.string(),
+  media: z.optional(z.array(Shared)),
+});
 
 export type Quote = z.infer<typeof Quote>;
 
@@ -128,6 +133,7 @@ const ChatTurn = z.object({
 export type ChatTurn = z.infer<typeof ChatTurn>;
 
 export const Chat = z.object({
+  before: z.optional(z.string()),
   session: z.optional(SessionId),
   run: z.optional(z.number()),
   version: z.number(),
@@ -186,21 +192,10 @@ const started = (agent: AgentTrail) =>
 const ended = (agent: AgentTrail) =>
   agent.end === undefined || agent.end === "" ? started(agent) : Date.parse(agent.end);
 
-const inOrder = <A extends AgentTrail>(agents: A[]) => [
+export const agentsInOrder = (agents: AgentTrail[]) => [
   ...agents.filter((agent) => agent.state === "working").sort((a, b) => started(b) - started(a)),
   ...agents.filter((agent) => agent.state !== "working").sort((a, b) => ended(b) - ended(a)),
 ];
-
-export const agentsInOrder = <A extends AgentTrail>(agents: A[]) => {
-  const retried = (agent: A) =>
-    agent.state === "stopped" &&
-    agents.some((other) => other.label === agent.label && started(other) > started(agent));
-
-  return {
-    shown: inOrder(agents.filter((agent) => !retried(agent))),
-    tries: inOrder(agents.filter(retried)),
-  };
-};
 
 export const startOfDay = (now: Date) => {
   const day = new Date(now);

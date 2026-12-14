@@ -128,7 +128,7 @@ export const Said = ({
       {turn.replyTo ? <Quoted quote={turn.replyTo} side="trailing" /> : null}
       {children}
       {compact ? (
-        <Text numberOfLines={3} variant="note" tone="secondary">
+        <Text variant="note" tone="secondary">
           {one.text ? `${one.label} · ${one.text}` : one.label}
         </Text>
       ) : (

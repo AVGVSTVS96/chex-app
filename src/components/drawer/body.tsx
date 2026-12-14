@@ -1,5 +1,5 @@
-import { useEffect, useState } from "react";
-import type { ReactNode } from "react";
+import { useEffect, useRef, useState } from "react";
+import type { ReactElement, ReactNode } from "react";
 import { Image, Pressable, StyleSheet, Text, View } from "react-native";
 import type { TextStyle } from "react-native";
 import Animated, {
@@ -20,6 +20,7 @@ import { openURL, useFailures } from "@/hooks/use-failures";
 import { timeOfDay } from "@/live/calls";
 import {
   activityOf,
+  activityRow,
   resourceOf,
   leadOf,
   plain,
@@ -88,15 +89,30 @@ export const DrawerBody = ({
           {workers.rows.length ? (
             workers.rows.map((worker) => (
               <Line key={worker.id} mark={<LookMark look={worker.look} />}>
-                <View style={styles.named}>
-                  <Text style={[styles.line, styles.name]}>{worker.name}</Text>
-                  <Text style={styles.note}>{worker.meta}</Text>
-                </View>
-                {worker.note ? (
-                  <Text numberOfLines={3} style={styles.note}>
-                    {plain(worker.note)}
-                  </Text>
-                ) : null}
+                <Details
+                  testID={`worker-${worker.id}`}
+                  expandable={!!worker.note || worker.steps.length > 0}
+                  renderSummary={(open) => (
+                    <>
+                      <View style={styles.named}>
+                        <Text style={[styles.line, styles.name]}>{worker.name}</Text>
+                        <Text style={styles.note}>{worker.meta}</Text>
+                      </View>
+                      {worker.note && !open ? (
+                        <Text numberOfLines={3} style={styles.note}>
+                          {plain(worker.note)}
+                        </Text>
+                      ) : null}
+                    </>
+                  )}
+                >
+                  {worker.note ? (
+                    <Text selectable style={styles.line}>
+                      {worker.note}
+                    </Text>
+                  ) : null}
+                  {worker.steps.length ? <WorkerSteps worker={worker} /> : null}
+                </Details>
               </Line>
             ))
           ) : (
@@ -112,10 +128,23 @@ export const DrawerBody = ({
               mark={<Dot yours={update.yours} />}
               join={i < updates.length - 1 ? "dot" : undefined}
             >
-              <Text numberOfLines={2} style={styles.line}>
-                {plain(update.text)}
-              </Text>
-              <Text style={styles.note}>{update.note}</Text>
+              <Details
+                testID={`update-${update.id}`}
+                renderSummary={(open) => (
+                  <>
+                    {open ? null : (
+                      <Text numberOfLines={2} style={styles.line}>
+                        {plain(update.text)}
+                      </Text>
+                    )}
+                    <Text style={styles.note}>{update.note}</Text>
+                  </>
+                )}
+              >
+                <Text selectable style={styles.line}>
+                  {update.text}
+                </Text>
+              </Details>
             </Line>
           ))}
         </Section>
@@ -209,6 +238,46 @@ const Line = ({
     {join === undefined ? null : <View style={[styles.join, drawer.join[join]]} />}
   </View>
 );
+
+const Details = ({
+  testID,
+  expandable = true,
+  renderSummary,
+  children,
+}: {
+  testID: string;
+  expandable?: boolean;
+  renderSummary: (open: boolean) => ReactElement;
+  children: ReactNode;
+}) => {
+  const [open, setOpen] = useState(false);
+
+  if (!expandable) {
+    return renderSummary(true);
+  }
+
+  return (
+    <>
+      <Pressable
+        accessibilityRole="button"
+        accessibilityState={{ expanded: open }}
+        testID={testID}
+        onPress={() => {
+          setOpen(!open);
+        }}
+        style={styles.disclosure}
+      >
+        <View style={styles.words}>{renderSummary(open)}</View>
+        <Glyph
+          name={open ? "chevron.up" : "chevron.down"}
+          size={metrics.symbol.mark}
+          color={theme.tertiary}
+        />
+      </Pressable>
+      {open ? children : null}
+    </>
+  );
+};
 
 const NOTES: Record<Look, Tone> = {
   done: "secondary",
@@ -313,9 +382,54 @@ const Resource = ({ file }: { file: FileResource }) => {
   );
 };
 
+const WorkerSteps = ({ worker }: { worker: ReturnType<typeof workersOf>["rows"][number] }) => (
+  <View style={styles.block}>
+    {worker.steps.map((step, index) => {
+      const row = activityRow(step, index, worker.look === "running");
+
+      return <Step key={row.id} row={row} />;
+    })}
+  </View>
+);
+
+const Step = ({ row }: { row: ReturnType<typeof activityRow> }) => {
+  const { detail = "", result = "" } = row;
+
+  const heading = (open: boolean) => (
+    <View style={styles.step}>
+      <Text style={[styles.mono, styles.tool, row.failed && styles.failed]}>{row.tool}</Text>
+      <Text
+        numberOfLines={open ? undefined : 1}
+        style={[styles.mono, styles.command, row.failed && styles.failed]}
+      >
+        {row.text}
+      </Text>
+      {row.preview && (!open || !result) ? (
+        <Text style={[styles.mono, row.failed && styles.failed]}>{row.preview}</Text>
+      ) : null}
+    </View>
+  );
+
+  return (
+    <Details testID={`step-${row.id}`} expandable={!!detail || !!result} renderSummary={heading}>
+      {detail ? (
+        <Text selectable style={styles.mono}>
+          {detail}
+        </Text>
+      ) : null}
+      {result ? (
+        <Text selectable style={[styles.mono, row.failed && styles.failed]}>
+          {result}
+        </Text>
+      ) : null}
+    </Details>
+  );
+};
+
 const Activity = ({ detail, onOpen }: { detail: DrawerDetail; onOpen: () => void }) => {
   const [open, setOpen] = useState(false);
   const [expanded, setExpanded] = useState(false);
+  const opening = useRef(false);
   const { count, rows, earlier } = activityOf(detail, expanded ? Infinity : drawer.activity.shown);
 
   if (!rows.length) {
@@ -330,6 +444,7 @@ const Activity = ({ detail, onOpen }: { detail: DrawerDetail; onOpen: () => void
         accessibilityLabel={`Activity, ${count}`}
         testID="drawer-activity"
         onPress={() => {
+          opening.current = !open;
           setExpanded(false);
           setOpen(!open);
         }}
@@ -347,24 +462,16 @@ const Activity = ({ detail, onOpen }: { detail: DrawerDetail; onOpen: () => void
       {open ? (
         <View
           testID="drawer-activity-steps"
-          onLayout={expanded ? undefined : onOpen}
+          onLayout={() => {
+            if (opening.current) {
+              opening.current = false;
+              onOpen();
+            }
+          }}
           style={styles.block}
         >
           {rows.map((row) => (
-            <View key={row.id} style={styles.step}>
-              <Text style={[styles.mono, styles.tool, row.failed && styles.failed]}>
-                {row.tool}
-              </Text>
-              <Text
-                numberOfLines={1}
-                style={[styles.mono, styles.command, row.failed && styles.failed]}
-              >
-                {row.text}
-              </Text>
-              {row.result ? (
-                <Text style={[styles.mono, row.failed && styles.failed]}>{row.result}</Text>
-              ) : null}
-            </View>
+            <Step key={row.id} row={row} />
           ))}
           {earlier ? (
             <Pressable
@@ -416,6 +523,7 @@ const styles = StyleSheet.create({
     justifyContent: "center",
   },
   words: { flex: 1, gap: drawer.row.lines },
+  disclosure: { flexDirection: "row", alignItems: "center", gap: space[2] },
   join: {
     position: "absolute",
     left: (drawer.row.mark - hairline) / 2,

@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useSyncExternalStore } from "react";
+import { useCallback, useEffect, useState, useSyncExternalStore } from "react";
 import * as z from "zod/mini";
 
 import { chex } from "@/chex";
@@ -7,6 +7,7 @@ import { useSends } from "@/hooks/use-sends";
 import { useActive } from "@/hooks/use-watch";
 import { Channel } from "@/live/channels";
 import type { ChannelId } from "@/live/channels";
+import { prepend, withLatest } from "@/live/history";
 import { conversationKey, sessionOf, sharedRead, writeTarget } from "@/live/read";
 import type { SharedRead } from "@/live/read";
 import type { TaskItem } from "@/live/task-list";
@@ -112,9 +113,94 @@ export const useChatSnapshot = (item: TaskItem | undefined, open: boolean) => {
   return { chat, offline, key, target };
 };
 
+export interface HistoryControls {
+  prepended: string | undefined;
+  loading: boolean;
+  failed: boolean;
+  load: () => void;
+}
+
+interface History {
+  key: string;
+  prepended: string | undefined;
+  latest: Chat;
+  chat: Chat;
+  state: "loading" | "failed" | "loaded";
+}
+
+const useHistory = (
+  id: ChannelId | WorkId | undefined,
+  key: string | null,
+  latest: Chat | undefined,
+) => {
+  const [loaded, set] = useState<History>();
+  let current = loaded;
+
+  if (loaded && (loaded.key !== key || !latest)) {
+    current = undefined;
+    set(current);
+  } else if (loaded && latest && loaded.latest !== latest) {
+    const chat = withLatest(loaded.chat, latest);
+    current = chat === latest ? undefined : { ...loaded, latest, chat, prepended: undefined };
+    set(current);
+  }
+
+  const chat = current?.chat ?? latest;
+  const before = chat?.before;
+  const loading = current?.state === "loading";
+
+  useEffect(() => {
+    if (!loading || id === undefined || before === undefined) {
+      return;
+    }
+
+    const request = new AbortController();
+
+    const finish = (page?: Chat) => {
+      if (request.signal.aborted) {
+        return;
+      }
+
+      set((value) => {
+        if (!value || value.key !== key || value.chat.before !== before) {
+          return value;
+        }
+
+        const merged = page && prepend(value.chat, page);
+
+        return merged
+          ? { ...value, chat: merged, prepended: before, state: "loaded" }
+          : { ...value, state: "failed" };
+      });
+    };
+
+    void chex.chat.earlier(id, before, request.signal).then(finish, () => {
+      finish();
+    });
+
+    return () => {
+      request.abort();
+    };
+  }, [id, key, before, loading]);
+
+  const history: HistoryControls = {
+    prepended: current?.prepended,
+    loading,
+    failed: current?.state === "failed",
+    load: () => {
+      if (chat?.before !== undefined && latest && key !== null && !loading) {
+        set({ key, latest, chat, prepended: undefined, state: "loading" });
+      }
+    },
+  };
+
+  return { chat, history };
+};
+
 export const useConversation = (item: TaskItem | undefined, open: boolean) => {
   const { chat, offline, key, target } = useChatSnapshot(item, open);
-  const sends = useSends(target, chat, key);
+  const history = useHistory(item?.id, key, chat);
+  const sends = useSends(target, history.chat, key);
 
-  return { chat, offline, ...sends };
+  return { ...history, offline, ...sends };
 };

@@ -7,6 +7,7 @@ import { Lines } from "@/components/chat/lines";
 import { Orb } from "@/components/chat/orb";
 import type { Idle, Send } from "@/components/thread/composer";
 import { Conversation } from "@/components/thread/conversation";
+import type { HistoryControls } from "@/hooks/use-channels";
 import { openDrawer } from "@/hooks/use-drawer";
 import { Showing } from "@/hooks/use-field";
 import { openSidebar } from "@/hooks/use-sidebar";
@@ -23,6 +24,7 @@ const { chat } = metrics;
 export const General = ({
   channel,
   lines,
+  history,
   foot,
   beside,
   call,
@@ -35,6 +37,7 @@ export const General = ({
 }: {
   channel: Channel;
   lines: Line[];
+  history: HistoryControls;
   foot: number;
   beside: PointerTarget["id"] | null;
   call: Idle;
@@ -51,6 +54,7 @@ export const General = ({
   >
     <Conversation
       variant="chat"
+      prepended={history.prepended}
       channel={channel}
       foot={foot}
       idle={call}
@@ -60,6 +64,7 @@ export const General = ({
       {(onReply) => (
         <Lines
           lines={lines}
+          history={history}
           beside={beside}
           onOpen={onOpen}
           onAnswer={onAnswer}

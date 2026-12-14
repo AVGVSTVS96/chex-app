@@ -5,6 +5,7 @@ import { ChannelId } from "../src/live/channels";
 import { deliveryNote, freshRequest, newKey, quoteOf, said } from "../src/live/chat";
 import type { Sent } from "../src/live/chat";
 import { linesOf } from "../src/live/general";
+import { Shared } from "../src/live/media";
 import { createOutbox, startingFresh } from "../src/live/outbox";
 import { Chat, SessionId, WorkId } from "../src/live/tasks";
 import { threadOf } from "../src/live/thread";
@@ -247,6 +248,27 @@ test("a turn is quoted on one line, an ask by its question, and only when chex g
   assert.equal(quoteOf({ from: "chex", text: "Shipped." }), undefined);
 });
 
+test("quotes keep the selected photo and give captionless media a visible label", () => {
+  const first = Shared.parse({ id: "md_first", kind: "photo" });
+  const second = Shared.parse({ id: "md_second", kind: "photo" });
+  const video = Shared.parse({ id: "md_video", kind: "video" });
+  const source = { id: "in_first", from: "me" as const, text: "", media: [first] };
+  const quote = { ...source, text: "Photo" };
+
+  assert.deepEqual(quoteOf(source), quote);
+  assert.deepEqual(quoteOf({ ...source, id: "in_second", media: [second] }), {
+    ...quote,
+    id: "in_second",
+    media: [second],
+  });
+  assert.equal(quoteOf({ ...source, media: [video] })?.text, "Video");
+  assert.equal(quoteOf({ ...source, media: [first, video] })?.text, "Photo, Video");
+  assert.equal(quoteOf({ ...source, text: "Map of the bay" })?.text, "Map of the bay");
+
+  const saved = Chat.parse(chat([{ from: "me", text: "Use this one", replyTo: quote }]));
+  assert.deepEqual(saved.turns[0]?.replyTo, quote);
+});
+
 test("app keys fit what chex takes", () => {
   assert.match(newKey(), /^app-[\w-]{8,60}$/u);
 });
@@ -276,6 +298,10 @@ test("agent handoffs keep their sender and original words in Chat, threads and r
 });
 
 test("what you did in a thread reads as an event, and a voice message as your words", () => {
+  const text = "(FYI)\nFirst line\nSecond line\nThird line\nLast line";
+  assert.deepEqual(said({ from: "me", key: "app:one", text }), { kind: "me", text });
+  const media = [Shared.parse({ id: "md_1", kind: "photo" })];
+  assert.deepEqual(said({ from: "me", text, media }), { kind: "me", text });
   assert.deepEqual(said({ from: "me", text: "(answered in the app) Ship it?: Yes" }), {
     kind: "event",
     label: "Answered in the app",

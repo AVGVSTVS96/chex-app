@@ -8,10 +8,16 @@ extension EnvironmentValues {
 }
 
 final class ConversationProps: UIBaseViewProps {
+  @Field var prepended: String?
   @Field var head: CGFloat = 0
   @Field var clearance: CGFloat = 0
   @Field var headColors: [Color] = []
   @Field var footColors: [Color] = []
+}
+
+private struct HistoryPosition: Equatable {
+  let prepended: String?
+  let scroll: ScrollGeometry
 }
 
 // The inset reserves the whole dock, including any work line, quote, attachments and multiline
@@ -20,11 +26,14 @@ struct ConversationView: ExpoSwiftUI.View {
   @ObservedObject var props: ConversationProps
   @Environment(\.pageBleed) private var bleed
   @State private var reserved: CGFloat = 0
+  @State private var position = ScrollPosition(edge: .bottom)
+  @State private var distanceFromEnd: CGFloat?
 
   var body: some View {
     if let children = props.children, children.count == 2 {
       let messages: any View = children[0].childView
       let dock: any View = children[1].childView
+      let prepended = props.prepended
       GeometryReader { room in
         let foot = min(reserved, room.size.height)
         let bottom = room.size.height - foot
@@ -37,6 +46,15 @@ struct ConversationView: ExpoSwiftUI.View {
         .scrollClipDisabled()
         .scrollDismissesKeyboard(.immediately)
         .defaultScrollAnchor(.bottom)
+        .scrollPosition($position)
+        .onScrollGeometryChange(for: HistoryPosition.self) {
+          HistoryPosition(prepended: prepended, scroll: $0)
+        } action: { old, new in
+          preservePosition(old, new)
+        }
+        .onScrollPhaseChange { _, phase in
+          if phase == .tracking || phase == .interacting { distanceFromEnd = nil }
+        }
         .accessibilityIdentifier("thread-messages")
         // The mask spans the whole viewport. Measuring inside the inset fades the final row twice.
         .mask(alignment: .top) {
@@ -56,6 +74,29 @@ struct ConversationView: ExpoSwiftUI.View {
             .padding(.top, props.clearance)
             .onGeometryChange(for: CGFloat.self) { $0.size.height } action: { reserved = $0 }
         }
+      }
+    }
+  }
+
+  // A page takes several layout passes as its text and attachments acquire their heights.
+  private func preservePosition(_ old: HistoryPosition, _ new: HistoryPosition) {
+    let prior = old.scroll
+    let next = new.scroll
+    guard new.prepended != nil, prior.containerSize == next.containerSize,
+      prior.contentInsets == next.contentInsets
+    else {
+      distanceFromEnd = nil
+      return
+    }
+    if old.prepended != new.prepended {
+      let height = prior.contentSize.height
+      guard height + prior.contentInsets.bottom > prior.containerSize.height else { return }
+      distanceFromEnd = height - max(0, prior.contentOffset.y)
+    }
+    if let distanceFromEnd {
+      let target = max(0, next.contentSize.height - distanceFromEnd)
+      if abs(next.contentOffset.y - target) > 0.5 {
+        position.scrollTo(y: target)
       }
     }
   }

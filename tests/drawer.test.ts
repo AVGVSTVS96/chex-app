@@ -131,6 +131,7 @@ test("a worker shows its model and how long it has worked, or when it finished",
     look: "running",
     meta: "Sonnet 5 · 8 min",
     note: "Comparing two seed shops",
+    steps: detailOf("ch_garden").workers[0]?.steps,
   });
 
   const [lamp] = workersOf(detailOf("ch_lamp"), now).rows;
@@ -139,6 +140,30 @@ test("a worker shows its model and how long it has worked, or when it finished",
   assert.match(lamp?.note ?? "", /dims and matches the hallway/u);
 
   assert.deepEqual(workersOf(detailOf("ch_backup"), now), { rows: [], count: "" });
+});
+
+test("a retry keeps the earlier worker's report and steps available", () => {
+  const detail = detailOf("ch_trip");
+  const [worker] = detail.workers;
+  assert.ok(worker);
+  const result = "The first listing was unavailable.\nTry this one instead.";
+
+  const stopped = {
+    ...worker,
+    id: "first",
+    state: "stopped" as const,
+    result,
+    since: "2026-12-05",
+    end: "2026-12-05",
+  };
+
+  const { rows } = workersOf({ ...detail, workers: [stopped, worker] }, now);
+  assert.deepEqual(
+    rows.map((row) => row.id),
+    [worker.id, stopped.id],
+  );
+  assert.equal(rows[1]?.note, result);
+  assert.deepEqual(rows[1]?.steps, stopped.steps);
 });
 
 test("decisions and updates are the open ask and what chex said, newest first", () => {
@@ -177,7 +202,7 @@ test("activity is the tools chex ran, newest first, with how many came before", 
   const trip = activityOf(detailOf("ch_trip"), 3);
   assert.equal(trip.count, "6 steps · 1 failed", "what it said or thought is not a step");
   assert.deepEqual(
-    trip.rows.map((row) => [row.tool, row.text, row.result]),
+    trip.rows.map((row) => [row.tool, row.text, row.preview]),
     [
       ["Web", "Open pinehollow.example/book", ""],
       ["Edit", "Write notes/packing.md", ""],
@@ -188,17 +213,28 @@ test("activity is the tools chex ran, newest first, with how many came before", 
 
   const all = activityOf(detailOf("ch_trip"), 6);
   assert.deepEqual(
-    all.rows.filter((row) => row.failed).map((row) => row.result),
+    all.rows.filter((row) => row.failed).map((row) => row.preview),
     ["failed"],
   );
   assert.equal(all.earlier, 0);
-  assert.equal(activityOf(detailOf("ch_garden"), 6).rows[0]?.result, "running");
-  assert.equal(activityOf(detailOf("ch_backup"), 6).rows[0]?.result, "failed");
+  assert.equal(activityOf(detailOf("ch_garden"), 6).rows[0]?.preview, "running");
+  assert.equal(activityOf(detailOf("ch_backup"), 6).rows[0]?.preview, "failed");
   assert.deepEqual(
-    activityOf(detailOf("ch_sync"), 6).rows.map((row) => row.result),
+    activityOf(detailOf("ch_sync"), 6).rows.map((row) => row.preview),
     ["exit 65", "", ""],
     "nothing is running once the session has stopped",
   );
+});
+
+test("opening activity preserves the full command, multiline output and failure reason", () => {
+  const trip = detailOf("ch_trip");
+  const command = "Check all dates\nincluding Saturday and Sunday";
+  const steps = trip.steps.map((step) => ({ ...step, detail: command }));
+  const { rows } = activityOf({ ...trip, steps }, Infinity);
+  assert.equal(rows[0]?.result, "Confirmation PH-2291");
+  assert.equal(rows[0]?.detail, command);
+  assert.equal(rows.find((row) => row.id === "t3")?.result, "Sat free\nSun free after 2");
+  assert.equal(rows.find((row) => row.failed)?.result, "403 Forbidden");
 });
 
 test("the lead's bold and code are kept, and a link reads as its name", () => {

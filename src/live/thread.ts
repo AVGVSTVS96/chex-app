@@ -12,6 +12,7 @@ export interface Asked {
 }
 
 export type Entry =
+  | { kind: "earlier"; key: string }
   | { kind: "stamp"; key: string; text: string }
   | { kind: "said"; key: string; turn: ChatTurn }
   | ({ kind: "ask"; key: string } & Asked);
@@ -55,11 +56,17 @@ export const threadOf = (chat: Chat | undefined, sending: Sent[]): Entry[] => {
   const entries: Entry[] = [];
 
   for (const [i, turn] of turns.entries()) {
+    // WHY: chex also returns open questions from before the loaded range.
+    if (chat?.before !== undefined && turn.id === chat.before) {
+      entries.push({ kind: "earlier", key: `earlier ${turn.id}` });
+      last = undefined;
+    }
+
     if (echoes(turn)) {
       continue;
     }
 
-    const key = turn.ask ? `ask ${turn.ask.id}` : `turn ${first + i}`;
+    const key = turn.ask ? `ask ${turn.ask.id}` : `turn ${turn.id ?? first + i}`;
 
     if (turn.at !== undefined && turn.at !== "") {
       const at = Date.parse(turn.at);

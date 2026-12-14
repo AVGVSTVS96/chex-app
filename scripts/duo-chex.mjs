@@ -161,13 +161,24 @@ const dropWrite = (request, response) => {
   response.writeHead(204).end();
 };
 
-const replay = (url, response, from = answers, key = url.pathname) => {
+const answerKey = (url) => {
+  const before = url.searchParams.get("before");
+
+  if (before !== null && url.pathname.endsWith("/chat")) {
+    return `${url.pathname}?before=${encodeURIComponent(before)}`;
+  }
+
+  return url.pathname + (url.searchParams.get("include") === "archived" ? "?include=archived" : "");
+};
+
+const replay = (url, response, from = answers) => {
   const waitsForChange = url.searchParams.has("after");
 
   if (waitsForChange) {
     return;
   }
 
+  const key = answerKey(url);
   const kept = ownAnswers[key] ?? from[key];
 
   if (kept === undefined) {
@@ -190,7 +201,7 @@ const forward = async (request, url, response) => {
     response.end(body);
 
     if (upstream.ok && !url.searchParams.has("after")) {
-      answers[url.pathname] = body.toString();
+      answers[answerKey(url)] = body.toString();
       writeFileSync(DUO_CHEX_ANSWERS, JSON.stringify(answers));
     }
   } catch {
@@ -240,8 +251,7 @@ const read = async (request, response) => {
   const url = new URL(request.url, "http://chex");
 
   if (CHANNELS.test(url.pathname)) {
-    const archived = url.searchParams.get("include") === "archived" ? "?include=archived" : "";
-    replay(url, response, channels, url.pathname + archived);
+    replay(url, response, channels);
 
     return;
   }

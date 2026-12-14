@@ -35,6 +35,7 @@ export const createChex = ({ request, send, source, upload }: Client) => {
     upload: async (picked: Picked, signal?: AbortSignal) =>
       await upload("/media", Shared, picked, signal),
     image: (id: MediaId) => source(`/media/${enc(id)}`),
+    original: (id: MediaId) => source(`/media/${enc(id)}/original`),
   };
 
   const mediaOf = async (picked: Picked[], signal?: AbortSignal) => {
@@ -150,6 +151,8 @@ export const createChex = ({ request, send, source, upload }: Client) => {
       dismissTask: async (id: WorkId) => await changeTask(id, "dismissed"),
     },
     chat: {
+      earlier: async (id: ChannelId | WorkId, before: string, signal?: AbortSignal) =>
+        await request(`${threadPath(id)}/chat?before=${enc(before)}`, Chat, { signal }),
       read: async (id: ChannelId | WorkId, after?: number, signal?: AbortSignal) =>
         await request(`${threadPath(id)}/chat`, Chat, { after, signal }),
       send: async (

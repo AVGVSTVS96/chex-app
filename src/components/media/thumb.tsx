@@ -1,9 +1,9 @@
 import { useState } from "react";
-import { Image, StyleSheet, View } from "react-native";
+import { ActivityIndicator, Alert, Image, Pressable, StyleSheet, View } from "react-native";
 import type { DimensionValue } from "react-native";
 
 import { Glyph } from "@/components/glyph";
-import { mediaSource } from "@/hooks/use-media";
+import { mediaSource, previewMedia } from "@/hooks/use-media";
 import type { Shown } from "@/live/media";
 import { bevel, circle, theme } from "@/theme";
 import { film, metrics, radius, space } from "@/ui/tokens";
@@ -20,12 +20,34 @@ export const Thumb = ({
   square?: boolean;
 }) => {
   const [shape, setShape] = useState(4 / 3);
+  const [opening, setOpening] = useState(false);
   const source = mediaSource(media);
+  const label = media.kind === "video" ? "Video" : "Photo";
+
+  const open = async () => {
+    if (!("id" in media) || opening) {
+      return;
+    }
+
+    setOpening(true);
+
+    try {
+      await previewMedia(media.id);
+    } catch {
+      Alert.alert(`Couldn’t open the ${media.kind}`, "Tap it to try again.");
+    }
+
+    setOpening(false);
+  };
 
   return (
-    <View
-      accessibilityRole="image"
-      accessibilityLabel={media.kind === "video" ? "Video" : "Photo"}
+    <Pressable
+      accessibilityRole={"id" in media ? "button" : "image"}
+      accessibilityLabel={label}
+      disabled={!("id" in media) || opening}
+      onPress={() => {
+        void open();
+      }}
       style={[styles.frame, { width, aspectRatio: square ? 1 : shape, borderRadius: corner }]}
     >
       <Image
@@ -36,13 +58,17 @@ export const Thumb = ({
           setShape(Math.min(4 / 3, Math.max(3 / 4, loaded.width / loaded.height)));
         }}
       />
-      {media.kind === "video" && (
+      {(opening || media.kind === "video") && (
         <View style={styles.play}>
-          <Glyph name="play.fill" size={metrics.symbol.bar} color={film.ink} />
+          {opening ? (
+            <ActivityIndicator color={film.ink} />
+          ) : (
+            <Glyph name="play.fill" size={metrics.symbol.bar} color={film.ink} />
+          )}
         </View>
       )}
       <View pointerEvents="none" style={[styles.edge, { borderRadius: corner }]} />
-    </View>
+    </Pressable>
   );
 };
 

@@ -1,10 +1,21 @@
 import { Column } from "@expo/ui";
-import { contentShape, frame, onTapGesture, padding, shapes } from "@expo/ui/swift-ui/modifiers";
+import { Button, VStack } from "@expo/ui/swift-ui";
+import {
+  buttonStyle,
+  contentShape,
+  disabled,
+  frame,
+  onGeometryChange,
+  onTapGesture,
+  padding,
+  shapes,
+} from "@expo/ui/swift-ui/modifiers";
 import type { ReactNode } from "react";
 
 import { Failure } from "@/components/tasks/parts";
 import { Composer } from "@/components/thread/composer";
 import type { Idle, Send } from "@/components/thread/composer";
+import type { HistoryControls } from "@/hooks/use-channels";
 import { useReply } from "@/hooks/use-draft";
 import { useField } from "@/hooks/use-field";
 import { useExecution } from "@/hooks/use-thread";
@@ -18,8 +29,36 @@ import { gaps, mask, metrics, gutters } from "@/ui/tokens";
 
 import { ConversationView } from "../../../modules/pages/conversation";
 
+export const Earlier = ({ history }: { history: HistoryControls }) => {
+  const { loading, failed, load } = history;
+
+  const label = failed ? "Couldn’t load older messages · Retry" : "Load older messages";
+
+  return (
+    <Button
+      testID="thread-earlier"
+      onPress={load}
+      modifiers={[
+        buttonStyle("plain"),
+        disabled(loading),
+        frame({ maxWidth: Infinity }),
+        onGeometryChange(({ y, height }) => {
+          if (y + height > 0 && !failed && !loading) {
+            load();
+          }
+        }),
+      ]}
+    >
+      <Text variant="caption" tone="accent" modifiers={[frame({ minHeight: metrics.tool })]}>
+        {loading ? "Loading older messages…" : label}
+      </Text>
+    </Button>
+  );
+};
+
 export const Conversation = ({
   channel,
+  prepended,
   variant,
   foot,
   idle,
@@ -29,6 +68,7 @@ export const Conversation = ({
   children,
 }: {
   channel: TaskItem;
+  prepended: string | undefined;
   variant: "chat" | "thread";
   foot: number;
   idle?: Idle | undefined;
@@ -62,13 +102,14 @@ export const Conversation = ({
     ConversationView && (
       <ConversationView
         key={draft}
+        prepended={prepended}
         head={chat ? metrics.chat.head : metrics.head.under}
         clearance={metrics.chat.foot}
         headColors={mask.chat.head}
         footColors={mask.chat.foot}
       >
-        <Column
-          alignment="start"
+        <VStack
+          alignment="leading"
           spacing={gaps[variant]}
           modifiers={[
             padding({ horizontal: chat ? metrics.chat.gutter : 0 }),
@@ -78,7 +119,7 @@ export const Conversation = ({
           ]}
         >
           {children(setReplying)}
-        </Column>
+        </VStack>
         <Column
           alignment="start"
           spacing={metrics.thread.workLine.above}

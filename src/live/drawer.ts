@@ -137,7 +137,7 @@ export const workersOf = (detail: DrawerDetail, now: Date) => {
   const live = liveOf(detail);
   const { workers } = detail;
 
-  const rows = agentsInOrder(workers).shown.map((worker) => ({
+  const rows = agentsInOrder(workers).map((worker) => ({
     id: worker.id,
     name: worker.label,
     look: workerLook(worker, live),
@@ -145,6 +145,7 @@ export const workersOf = (detail: DrawerDetail, now: Date) => {
       .filter(Boolean)
       .join(" · "),
     note: (worker.state === "working" ? worker.line : (worker.result ?? worker.line)) ?? "",
+    steps: worker.steps.filter((step) => step.kind !== "think"),
   }));
 
   const working = rows.filter((row) => row.look === "running").length;
@@ -274,41 +275,43 @@ const TOOLS: Record<StepKind, string> = {
   plan: "Plan",
   tool: "Tool",
   think: "",
-  say: "",
+  say: "Report",
 };
 
-const RESULT_FITS = 12;
+const PREVIEW_FITS = 12;
 
-const resultOf = ({ state, result }: TaskStep, active: boolean) => {
+const previewOf = ({ state, result }: TaskStep, active: boolean) => {
   if (state === "running") {
     return active ? "running" : "";
   }
 
   const said = result?.trim() ?? "";
 
-  if (said && said.length <= RESULT_FITS && !said.includes("\n")) {
+  if (said && said.length <= PREVIEW_FITS && !said.includes("\n")) {
     return said;
   }
 
   return state === "failed" ? "failed" : "";
 };
 
+export const activityRow = (step: TaskStep, i: number, active: boolean) => ({
+  ...step,
+  id: step.id ?? `${step.at} ${i}`,
+  tool: TOOLS[step.kind],
+  preview: previewOf(step, active),
+  failed: step.state === "failed",
+});
+
 export const activityOf = (detail: DrawerDetail, shown: number) => {
   const live = liveOf(detail);
   const steps = "task" in detail ? detail.activity : detail.steps;
   const active = !!live && live.state !== "idle" && !exited(live);
-  const acts = steps.filter((step) => TOOLS[step.kind] !== "");
+  const acts = steps.filter((step) => step.kind !== "think" && step.kind !== "say");
   const failed = acts.filter((step) => step.state === "failed").length;
 
   return {
     count: [plural(acts.length, "step"), ...(failed ? [`${failed} failed`] : [])].join(" · "),
-    rows: acts.slice(0, shown).map((step, i) => ({
-      id: step.id ?? `${step.at} ${i}`,
-      tool: TOOLS[step.kind],
-      text: step.text,
-      result: resultOf(step, active),
-      failed: step.state === "failed",
-    })),
+    rows: acts.slice(0, shown).map((step, i) => activityRow(step, i, active)),
     earlier: Math.max(0, acts.length - shown),
   };
 };

@@ -3,7 +3,9 @@ import { padding } from "@expo/ui/swift-ui/modifiers";
 
 import { Chips, Pointer } from "@/components/chat/pointer";
 import { AskCard } from "@/components/thread/ask-card";
+import { Earlier } from "@/components/thread/conversation";
 import { Said, Sending, Stamp, Swiped, askKey } from "@/components/thread/messages";
+import type { HistoryControls } from "@/hooks/use-channels";
 import type { Answer } from "@/live/chat";
 import type { Line, Posted, PointerTarget } from "@/live/general";
 import type { ReplyTarget } from "@/live/tasks";
@@ -11,6 +13,7 @@ import { metrics } from "@/ui/tokens";
 
 export const Lines = ({
   lines,
+  history,
   beside,
   onOpen,
   onAnswer,
@@ -19,6 +22,7 @@ export const Lines = ({
   onRetry,
 }: {
   lines: Line[];
+  history: HistoryControls;
   beside: PointerTarget["id"] | null;
   onOpen: (id: PointerTarget["id"]) => void;
   onAnswer: (ask: string, answer: Answer) => void;
@@ -28,6 +32,10 @@ export const Lines = ({
 }) => (
   <>
     {lines.map((line) => {
+      if (line.kind === "earlier") {
+        return <Earlier key={line.key} history={history} />;
+      }
+
       if (line.kind === "stamp") {
         return <Stamp key={line.key} text={line.text} />;
       }

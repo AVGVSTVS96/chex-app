@@ -118,10 +118,6 @@ export const tasksOf = (items: Work[], channels: Channel[] = []) => {
   const earlier: TaskLine[] = [];
 
   for (const item of items) {
-    if (item.status === "dismissed" && item.sessionId === null) {
-      continue;
-    }
-
     const line = lineOf(item, channels);
 
     if (item.status === "suggested") {

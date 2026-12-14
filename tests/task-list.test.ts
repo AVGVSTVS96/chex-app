@@ -91,7 +91,7 @@ test("task ownership follows channel IDs across renames and archives, independen
   });
 });
 
-test("dismissed work stays in Earlier, while dismissed suggestions disappear", () => {
+test("dismissed work stays in Earlier even if it never started", () => {
   const dismissed = Work.parse({ ...work, status: "dismissed", runState: "idle" });
 
   const suggestion = Work.parse({
@@ -107,7 +107,7 @@ test("dismissed work stays in Earlier, while dismissed suggestions disappear", (
   assert.deepEqual(suggestions, []);
   assert.deepEqual(
     earlier.map(({ item }) => item),
-    [dismissed],
+    [dismissed, suggestion],
   );
   assert.equal(nth(earlier, 0).word, "Dismissed");
 });

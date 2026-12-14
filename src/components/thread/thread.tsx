@@ -2,7 +2,7 @@ import { Column } from "@expo/ui";
 import { frame, padding } from "@expo/ui/swift-ui/modifiers";
 
 import { Failure, UNREACHED } from "@/components/tasks/parts";
-import { Conversation } from "@/components/thread/conversation";
+import { Conversation, Earlier } from "@/components/thread/conversation";
 import { Asked, Said, Sending, Stamp, Swiped, askKey } from "@/components/thread/messages";
 import { WorkLine } from "@/components/thread/work-line";
 import type { Thread as Read } from "@/hooks/use-thread";
@@ -31,6 +31,7 @@ export const Thread = ({
   return (
     <Conversation
       channel={channel}
+      prepended={thread.history.prepended}
       variant="thread"
       foot={foot}
       onSend={thread.send}
@@ -70,6 +71,10 @@ const Messages = ({
       {thread.offline ? <Unread text={UNREACHED} /> : null}
       {chat?.total === 0 && !pending.length ? <Unread text="Nothing here yet" /> : null}
       {threadOf(chat, pending).map((entry) => {
+        if (entry.kind === "earlier") {
+          return <Earlier key={entry.key} history={thread.history} />;
+        }
+
         if (entry.kind === "stamp") {
           return <Stamp key={entry.key} text={entry.text} />;
         }

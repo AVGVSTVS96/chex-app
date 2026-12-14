@@ -26,7 +26,10 @@ export const quoteOf = (turn: ChatTurn): ReplyTarget | undefined =>
     : {
         id: turn.id,
         from: turn.from,
-        text: (turn.ask?.question ?? turn.text).replaceAll(/\s+/gu, " ").trim(),
+        text:
+          (turn.ask?.question ?? turn.text).replaceAll(/\s+/gu, " ").trim() ||
+          (turn.media ?? []).map(({ kind }) => (kind === "photo" ? "Photo" : "Video")).join(", "),
+        ...(turn.media && { media: turn.media }),
       };
 
 export const freshRequest = (text: string, media: Picked[], quote?: ReplyTarget) =>
@@ -62,7 +65,11 @@ export const said = (turn: ChatTurn, words = turn.text): Said => {
     };
   }
 
-  const event = from === "me" ? EVENT.exec(words)?.groups : undefined;
+  const event =
+    from === "me" && turn.key?.startsWith("app:") !== true && (turn.media?.length ?? 0) === 0
+      ? EVENT.exec(words)?.groups
+      : undefined;
+
   const { label, text = "" } = event ?? {};
 
   if (label === undefined) {

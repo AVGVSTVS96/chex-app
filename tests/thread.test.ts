@@ -6,6 +6,8 @@ import * as z from "zod/mini";
 
 import { ChannelDetail, ChannelId, signOf, whenOf, workOf } from "../src/live/channels";
 import { factsOf, picturedAs } from "../src/live/files";
+import { linesOf } from "../src/live/general";
+import { prepend } from "../src/live/history";
 import { Chat, SessionId } from "../src/live/tasks";
 import type { AskTurn, ChatTurn } from "../src/live/tasks";
 import { askAction, stampOf, threadOf } from "../src/live/thread";
@@ -50,6 +52,37 @@ test("a thread is its messages in order, stamped at its start and after each gap
     "me: Pine Hollow,",
     "chex: Booked Pine ",
   ]);
+});
+
+test("older messages fill the gap after open questions, keeping the same cards and bubbles", () => {
+  const question = { ...asking("1", "Which door?"), at: "2026-12-08T09:05:00Z" };
+  const last = { id: "in_2", from: "me" as const, text: "Wait", at: "2026-12-08T09:09:00Z" };
+  const latest = { ...talk([question, last]), before: "in_2", total: 4 };
+
+  const earlier = talk([
+    { id: "in_1", from: "me", text: "A delivery", at: "2026-12-08T09:00:00Z" },
+    question,
+    { id: "3", from: "chex", text: "They're here.", at: "2026-12-08T09:08:00Z" },
+  ]);
+
+  const merged = prepend(latest, earlier);
+  assert.ok(merged);
+
+  for (const [short, full] of [
+    [threadOf(latest, []), threadOf(merged, [])],
+    [linesOf(latest, [], []), linesOf(merged, [], [])],
+  ] as const) {
+    assert.deepEqual(
+      short.map((entry) => entry.kind),
+      ["stamp", "ask", "earlier", "stamp", "said"],
+    );
+    assert.deepEqual(
+      full.map((entry) => entry.kind),
+      ["stamp", "said", "ask", "said", "said"],
+    );
+    assert.deepEqual(full[2], short[1]);
+    assert.deepEqual(full.at(-1), short.at(-1));
+  }
 });
 
 test("an ask link expires at its deadline while the other answers remain available", () => {

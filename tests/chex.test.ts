@@ -503,6 +503,36 @@ test("a photo goes to chex as its bytes, and to a call or a thread by the ids ch
   });
 });
 
+test("sent media in chat keeps the authenticated original separate from the poster", async () => {
+  const media = [
+    { id: "md_clip", kind: "video" },
+    { id: "md_photo", kind: "photo" },
+  ];
+
+  const chex = chexAt(
+    async () =>
+      Response.json({
+        version: 12,
+        sends: true,
+        total: 1,
+        waiting: [],
+        turns: [{ from: "me", text: "", media }],
+      }),
+    "secret",
+  );
+
+  const chat = await chex.chat.read(thread.id);
+  const turn = nth(chat.turns, 0);
+  assert.deepEqual(turn.media, media);
+  const clip = nth(turn.media ?? [], 0);
+  const headers = { Authorization: "Bearer secret" };
+  assert.deepEqual(chex.media.image(clip.id), { uri: `${chexUrl}/media/md_clip`, headers });
+  assert.deepEqual(chex.media.original(clip.id), {
+    uri: `${chexUrl}/media/md_clip/original`,
+    headers,
+  });
+});
+
 test("how chex talks is read from and saved to its settings, by what changed", async () => {
   const seen: { url: string; init: RequestInit | undefined }[] = [];
 

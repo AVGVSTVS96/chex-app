@@ -15,7 +15,11 @@ import {
 } from "@expo/ui/swift-ui/modifiers";
 import { Image } from "react-native";
 
+import { Failure } from "@/components/tasks/parts";
+import { preview } from "@/hooks/use-drawer";
+import { useFailures } from "@/hooks/use-failures";
 import { uploadOf } from "@/hooks/use-media";
+import { isPicture } from "@/live/drawer";
 import { factsOf, picturedAs } from "@/live/files";
 import type { ReplyFile } from "@/live/tasks";
 import { theme } from "@/theme";
@@ -33,6 +37,13 @@ export const ResourceCard = ({
   onPress: (() => void) | undefined;
 }) => {
   const facts = factsOf(file);
+  const { attempt, failed } = useFailures();
+
+  const openFile = () => {
+    void attempt(file.id, "Not opened", async () => {
+      await preview({ upload: file.id, picture: isPicture(file) }, file.name);
+    });
+  };
 
   return (
     <Row
@@ -46,7 +57,8 @@ export const ResourceCard = ({
         contentShape(shapes.rectangle()),
         accessibilityElement("combine"),
         accessibilityLabel(`${file.name}, ${facts}`),
-        ...(onPress ? [onTapGesture(onPress), accessibilityAddTraits(["isButton"])] : []),
+        onTapGesture(onPress ?? openFile),
+        accessibilityAddTraits(["isButton"]),
       ]}
     >
       <Picture file={file} />
@@ -67,8 +79,9 @@ export const ResourceCard = ({
         >
           {facts}
         </Text>
+        <Failure text={failed[file.id]} />
       </Column>
-      {onPress ? <Icon name="chevron.right" size={card.chevron} color={theme.tertiary} /> : null}
+      <Icon name="chevron.right" size={card.chevron} color={theme.tertiary} />
     </Row>
   );
 };

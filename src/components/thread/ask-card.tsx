@@ -299,18 +299,10 @@ const Settled = ({
         spacing={closed.gap}
         modifiers={[frame({ maxWidth: Infinity, alignment: "leading" })]}
       >
-        <Text
-          numberOfLines={answer ? 1 : 2}
-          variant="detail"
-          tone={state === "answered" ? "secondary" : "tertiary"}
-        >
+        <Text variant="detail" tone={state === "answered" ? "secondary" : "tertiary"}>
           {question}
         </Text>
-        {answer ? (
-          <Text numberOfLines={2} variant="headline">
-            {answer}
-          </Text>
-        ) : null}
+        {answer ? <Text variant="headline">{answer}</Text> : null}
       </Column>
       {state === "answered" ? (
         <Icon name="checkmark" size={metrics.symbol.pick} color={theme.secondary} />
@@ -348,9 +340,7 @@ const NotSent = ({
         <Text numberOfLines={1} variant="detail" tone="danger">
           {failed.again ? "Not sent · Tap to try again" : failed.why}
         </Text>
-        <Text numberOfLines={2} variant="headline">
-          {sent.text || ask.question}
-        </Text>
+        <Text variant="headline">{sent.text || ask.question}</Text>
       </Column>
     </Card>
   );

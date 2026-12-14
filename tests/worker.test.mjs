@@ -6,11 +6,53 @@ import { createChex } from "../src/chex/api.ts";
 import { createClient, RefusedError } from "../src/chex/client.ts";
 import { quoteOf, said } from "../src/live/chat.ts";
 import { linesOf } from "../src/live/general.ts";
+import { prepend, withLatest } from "../src/live/history.ts";
 import { createOutbox } from "../src/live/outbox.ts";
 import { writeTarget } from "../src/live/read.ts";
 import { selectionOf } from "../src/live/sidebar.ts";
 
 const stale = (error) => error instanceof RefusedError && error.status === 409;
+
+test(
+  "General reaches the first turn across pages while another send arrives",
+  { timeout: 30_000 },
+  async (t) => {
+    const worker = await startLocalChex();
+    t.after(worker.close);
+    const { url, token, general } = worker;
+    const api = createChex(createClient({ url, token, fetch }));
+    const read = async () => await api.chat.read(general.id);
+    const first = await read();
+    const target = writeTarget(general, first);
+
+    const send = async (i) => {
+      await api.chat.send(target, `Item ${i}`, `item-${i}`);
+    };
+
+    for (let i = 1; i <= 210; i += 1) {
+      // oxlint-disable-next-line no-await-in-loop -- the sender's order is what we check below
+      await send(i);
+    }
+
+    let chat = await read();
+    assert.ok(chat.before);
+    const earlier = await api.chat.earlier(general.id, chat.before);
+    await send(211);
+    chat = prepend(withLatest(chat, await read()), earlier);
+
+    while (chat.before) {
+      // oxlint-disable-next-line no-await-in-loop -- each page supplies the next cursor
+      chat = prepend(chat, await api.chat.earlier(general.id, chat.before));
+    }
+
+    assert.equal(chat.turns[0].id, first.turns[0].id);
+    assert.equal(new Set(chat.turns.map((turn) => turn.id)).size, chat.total);
+    assert.deepEqual(
+      chat.turns.filter((turn) => turn.text.startsWith("Item ")).map((turn) => turn.text),
+      Array.from({ length: 211 }, (_, i) => `Item ${i + 1}`),
+    );
+  },
+);
 
 test(
   "Stop blocks a request in transit and starting fresh on another device retires offline retries",
@@ -164,6 +206,9 @@ test(
       ["said"],
     );
     assert.equal(confirmed.turns[2].replyTo.id, question.id);
+    const earlier = await api.chat.earlier(id, confirmed.turns.at(-1).id);
+    assert.deepEqual(earlier.turns, confirmed.turns.slice(0, -1));
+    assert.equal(earlier.before, undefined);
 
     await api.chat.send(general, failed.text, failed.key, [], question.id);
     const retried = await api.chat.read(id);

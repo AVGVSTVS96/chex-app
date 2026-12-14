@@ -249,6 +249,27 @@ test("uses the selected voice only when starting a new session and defaults to M
   }
 });
 
+test("the live transcript keeps the opening words of a long call", async () => {
+  const h = harness();
+
+  try {
+    await h.session.start();
+    const transport = nth(h.transports, 0);
+    const words = Array.from({ length: 205 }, (_, i) => `Turn ${i + 1}`);
+
+    for (const [i, delta] of words.entries()) {
+      transport.emit({ type: "session.input_transcript.delta", delta, start_ms: i * 3000 });
+    }
+
+    assert.deepEqual(
+      h.session.getSnapshot().transcript.map(({ text }) => text),
+      words,
+    );
+  } finally {
+    await h.cleanup();
+  }
+});
+
 test("keeps both audio directions active during assistant speech and overlapping captions", async () => {
   const h = harness();
 
