@@ -10,6 +10,7 @@ import {
   padding,
   shapes,
 } from "@expo/ui/swift-ui/modifiers";
+import { useState } from "react";
 import type { ReactNode } from "react";
 
 import { Failure } from "@/components/tasks/parts";
@@ -31,6 +32,8 @@ import { ConversationView } from "../../../modules/pages/conversation";
 
 export const Earlier = ({ history }: { history: HistoryControls }) => {
   const { loading, failed, load } = history;
+  // WHY: after a prepend the next button briefly appears before SwiftUI restores the scroll position.
+  const [armed, setArmed] = useState(history.prepended === undefined);
 
   const label = failed ? "Couldn’t load older messages · Retry" : "Load older messages";
 
@@ -43,7 +46,10 @@ export const Earlier = ({ history }: { history: HistoryControls }) => {
         disabled(loading),
         frame({ maxWidth: Infinity }),
         onGeometryChange(({ y, height }) => {
-          if (y + height > 0 && !failed && !loading) {
+          if (y + height <= 0) {
+            setArmed(true);
+          } else if (armed && !failed && !loading) {
+            setArmed(false);
             load();
           }
         }),
