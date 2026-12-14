@@ -5,6 +5,7 @@ import { startLocalChex } from "../scripts/duo-local.mjs";
 import { createChex } from "../src/chex/api.ts";
 import { createClient, RefusedError } from "../src/chex/client.ts";
 import { quoteOf, said } from "../src/live/chat.ts";
+import { createComposerStorage } from "../src/live/composer-storage.ts";
 import { linesOf } from "../src/live/general.ts";
 import { prepend, withLatest } from "../src/live/history.ts";
 import { createOutbox } from "../src/live/outbox.ts";
@@ -12,6 +13,27 @@ import { writeTarget } from "../src/live/read.ts";
 import { selectionOf } from "../src/live/sidebar.ts";
 
 const stale = (error) => error instanceof RefusedError && error.status === 409;
+
+const device = () => {
+  let saved = null;
+
+  return (post = async () => assert.fail("a relaunch must never resend")) => {
+    const { savedOutbox, saveOutbox } = createComposerStorage(
+      {
+        read: () => saved,
+        save: (json) => {
+          saved = json;
+        },
+        mediaDirectory: "file:///media/",
+        prune: () => {},
+        warn: () => assert.fail("could not save outbox"),
+      },
+      {},
+    );
+
+    return createOutbox(post, savedOutbox, saveOutbox);
+  };
+};
 
 test(
   "General reaches the first turn across pages while another send arrives",
@@ -103,15 +125,20 @@ test(
     assert.deepEqual(stopped.turns, before.turns);
 
     const next = writeTarget(general, stopped);
-    const outbox = createOutbox(async () => ({ why: "Offline", again: true }));
+    const launch = device();
+    const outbox = launch(async () => ({ why: "Offline", again: true }));
     await outbox.send(general.id, { ...next, text: "Order tulips.", media: [] });
     const [offline] = outbox.read(general.id);
     await api.chat.fresh(next, "reset");
     await api.chat.fresh(next, "reset");
     const fresh = await api.chat.read(general.id);
     assert.equal(fresh.run, stopped.run + 1);
-    outbox.reconcile(general.id, fresh);
-    assert.equal(outbox.read(general.id)[0].failed.again, false);
+    const restored = launch();
+
+    restored.reconcile(general.id, fresh);
+    const [retired] = restored.read(general.id);
+    assert.equal(retired.failed.again, false);
+    await restored.retry(general.id, retired);
     await assert.rejects(api.chat.send(offline, offline.text, offline.key), stale);
     await assert.rejects(api.chat.fresh(offline, "late-reset", "Order lilies."), stale);
     const unchanged = await api.chat.read(general.id);
@@ -126,7 +153,7 @@ test(
 );
 
 test(
-  "a project forwards its question to General and a confirmed reply survives a lost acknowledgement",
+  "a project forwards its question to General and a reply survives a lost acknowledgement and relaunch",
   { timeout: 20_000 },
   async (t) => {
     const worker = await startLocalChex();
@@ -173,7 +200,9 @@ test(
     assert.equal(said(question).label, "Forwarded from Flower order");
     assert.equal(quoteOf(question).from, "chex");
 
-    const outbox = createOutbox(async (sent) => {
+    const launch = device();
+
+    const post = async (sent) => {
       try {
         await api.chat.send(sent, sent.text, sent.key, sent.media, sent.replyTo.id);
       } catch (error) {
@@ -181,13 +210,23 @@ test(
 
         return { why: error.message, again: true };
       }
-    });
+    };
 
     const { id, session } = general;
+    const outbox = launch(post);
     await outbox.send(id, { id, session, text: "Tulips", media: [], replyTo: quoteOf(question) });
     const [failed] = outbox.read(id);
     assert.ok(failed.failed.again);
     assert.equal(loseResponse, false);
+
+    const restored = launch();
+
+    restored.reconcile(id, chat, false);
+    const [unconfirmed] = restored.read(id);
+    assert.equal(unconfirmed.key, failed.key);
+    assert.equal(unconfirmed.replyTo.id, question.id);
+    assert.equal(unconfirmed.failed.again, undefined);
+    await restored.retry(id, unconfirmed);
 
     // WHY: An app resuming after confirmation never sees the intermediate waiting receipt.
     let confirmed = await api.chat.read(id);
@@ -197,8 +236,9 @@ test(
       confirmed = await api.chat.read(id, confirmed.version, t.signal);
     }
 
-    outbox.reconcile(id, confirmed);
-    const visible = linesOf(confirmed, channels, outbox.read(id));
+    restored.reconcile(id, confirmed);
+    assert.deepEqual(launch().read(id), []);
+    const visible = linesOf(confirmed, channels, restored.read(id));
     assert.deepEqual(
       visible
         .filter((line) => line.text === "Tulips" || line.sent?.text === "Tulips")

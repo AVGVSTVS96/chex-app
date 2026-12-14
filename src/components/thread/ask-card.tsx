@@ -18,6 +18,7 @@ import type { ReactNode } from "react";
 import { Alert } from "react-native";
 
 import { Failure } from "@/components/tasks/parts";
+import { SendStatus } from "@/components/thread/send-status";
 import { openURL, useFailures } from "@/hooks/use-failures";
 import { useNow } from "@/hooks/use-now";
 import type { Sent } from "@/hooks/use-sends";
@@ -44,7 +45,7 @@ interface Props {
 
 export const AskCard = ({ ask, count, sent, onAnswer, onRetry }: Props) => {
   if (sent?.failed) {
-    return <NotSent ask={ask} sent={sent} failed={sent.failed} onRetry={onRetry} />;
+    return <NotSent ask={ask} sent={sent} onRetry={onRetry} />;
   }
 
   if (sent) {
@@ -318,47 +319,32 @@ const Settled = ({
 const NotSent = ({
   ask,
   sent,
-  failed,
   onRetry,
 }: {
   ask: AskTurn;
   sent: Sent;
-  failed: NonNullable<Sent["failed"]>;
   onRetry: (sent: Sent) => void;
-}) => {
-  const card = (
-    <Card>
-      <Column
-        alignment="start"
-        spacing={closed.gap}
-        modifiers={[
-          padding({ leading: closed.x, trailing: closed.x, top: closed.y, bottom: closed.y }),
-          frame({ maxWidth: Infinity, alignment: "leading" }),
-          contentShape(shapes.rectangle()),
-        ]}
-      >
-        <Text numberOfLines={1} variant="detail" tone="danger">
-          {failed.again ? "Not sent · Tap to try again" : failed.why}
-        </Text>
-        <Text variant="headline">{sent.text || ask.question}</Text>
-      </Column>
-    </Card>
-  );
-
-  return failed.again ? (
-    <Press
-      scale={motion.press.row.scale}
-      duration={motion.press.row.duration}
-      onPress={() => {
-        onRetry(sent);
-      }}
+}) => (
+  <Card>
+    <Column
+      alignment="start"
+      spacing={closed.gap}
+      modifiers={[
+        padding({ leading: closed.x, trailing: closed.x, top: closed.y, bottom: closed.y }),
+        frame({ maxWidth: Infinity, alignment: "leading" }),
+        contentShape(shapes.rectangle()),
+      ]}
     >
-      {card}
-    </Press>
-  ) : (
-    card
-  );
-};
+      <SendStatus
+        sent={sent}
+        onRetry={() => {
+          onRetry(sent);
+        }}
+      />
+      <Text variant="headline">{sent.text || ask.question}</Text>
+    </Column>
+  </Card>
+);
 
 const Card = ({
   dim = false,

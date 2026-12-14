@@ -106,11 +106,11 @@ export const useChatSnapshot = (item: TaskItem | undefined, open: boolean) => {
   const id = active?.id ?? null;
   const key = active ? conversationKey(active) : null;
   const source = active && "kind" in active && active.kind === "general" ? general : chats;
-  const { value, offline } = useRead(source, id, open, key);
+  const { value, offline, current } = useRead(source, id, open, key);
   const target = writeTarget(active, value);
   const chat = target ? value : undefined;
 
-  return { chat, offline, key, target };
+  return { chat, offline, current, key, target };
 };
 
 export interface HistoryControls {
@@ -198,9 +198,9 @@ const useHistory = (
 };
 
 export const useConversation = (item: TaskItem | undefined, open: boolean) => {
-  const { chat, offline, key, target } = useChatSnapshot(item, open);
+  const { chat, offline, current, key, target } = useChatSnapshot(item, open);
   const history = useHistory(item?.id, key, chat);
-  const sends = useSends(target, history.chat, key);
+  const sends = useSends(target, history.chat, key, current);
 
-  return { ...history, offline, ...sends };
+  return { ...history, offline, current, ...sends };
 };

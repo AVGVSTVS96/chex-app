@@ -1,11 +1,14 @@
 import { RefusedError } from "../chex/client";
+import type { Conversation } from "./chat";
 import type { TaskItem } from "./task-list";
 import type { Chat } from "./tasks";
 import { follow } from "./watch";
 
-export const sessionOf = (item: TaskItem) => ("session" in item ? item.session : item.sessionId);
+export const sessionOf = (item: TaskItem | Conversation) =>
+  "session" in item ? item.session : item.sessionId;
 
-export const conversationKey = (item: TaskItem) => JSON.stringify([item.id, sessionOf(item)]);
+export const conversationKey = (item: TaskItem | Conversation) =>
+  JSON.stringify([item.id, sessionOf(item)]);
 
 // WHY: refuse writes when a cached directory points to a different session than the open chat.
 export const writeTarget = (item: TaskItem | undefined, chat: Chat | undefined) => {

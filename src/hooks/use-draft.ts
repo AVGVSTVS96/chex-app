@@ -1,18 +1,9 @@
 import { useNativeState } from "@expo/ui";
 import { useLayoutEffect, useRef, useSyncExternalStore } from "react";
-import { Settings } from "react-native";
-import * as z from "zod/mini";
 
-import { createDrafts } from "@/live/drafts";
+import { drafts, keepMedia } from "@/hooks/composer-storage";
 import type { Picked } from "@/live/media";
 import type { ReplyTarget } from "@/live/tasks";
-
-const KEY = "ChexDrafts";
-const saved = z.record(z.string(), z.string()).safeParse(Settings.get(KEY));
-
-const drafts = createDrafts(saved.data ?? {}, (texts) => {
-  Settings.set({ [KEY]: texts });
-});
 
 export const keepDraft = (where: string, text: string) => {
   drafts.change(where, { text });
@@ -51,7 +42,11 @@ export const useDraft = (scope: string) => {
       keepDraft(scope, next);
     },
     setMedia: (update: (now: Picked[]) => Picked[]) => {
-      drafts.change(scope, { media: update(drafts.read(scope).media) });
+      const picked = keepMedia(update(drafts.read(scope).media));
+
+      if (picked) {
+        drafts.change(scope, { media: picked });
+      }
     },
     clear: () => {
       drafts.clear(scope);

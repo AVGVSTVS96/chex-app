@@ -5,7 +5,6 @@ import {
   containerRelativeFrame,
   contentShape,
   frame,
-  onTapGesture,
   padding,
   shapes,
   textSelection,
@@ -18,9 +17,10 @@ import { Media } from "@/components/tasks/said";
 import { AskCard } from "@/components/thread/ask-card";
 import { Quoted } from "@/components/thread/quote";
 import { ResourceCard } from "@/components/thread/resource-card";
+import { SendStatus } from "@/components/thread/send-status";
 import type { Sent } from "@/hooks/use-thread";
 import type { Answer } from "@/live/chat";
-import { deliveryNote, quoteOf, said } from "@/live/chat";
+import { deliveryNote, pendingText, quoteOf, said } from "@/live/chat";
 import type { Shown } from "@/live/media";
 import type { ChatTurn, ReplyTarget } from "@/live/tasks";
 import type { Asked as Ask } from "@/live/thread";
@@ -166,27 +166,12 @@ export const Sending = ({
 }) => (
   <InputRow gutter={gutter}>
     {sent.replyTo ? <Quoted quote={sent.replyTo} side="trailing" /> : null}
-    <Bubble text={sent.text} media={sent.media} dim={!sent.failed} />
+    <Bubble text={pendingText(sent)} media={sent.media} dim={!sent.failed} />
     <Under>
-      <Text
-        numberOfLines={1}
-        variant="note"
-        tone={sent.failed ? "danger" : "tertiary"}
-        modifiers={sent.failed?.again === true ? [onTapGesture(onRetry)] : []}
-      >
-        {noteOf(sent)}
-      </Text>
+      <SendStatus sent={sent} onRetry={onRetry} />
     </Under>
   </InputRow>
 );
-
-const noteOf = ({ failed }: Sent) => {
-  if (!failed) {
-    return "Sending";
-  }
-
-  return failed.again ? "Not sent · Tap to try again" : failed.why;
-};
 
 export const Asked = ({
   asked,

@@ -16,16 +16,18 @@ import {
   scrollDismissesKeyboard,
   shapes,
 } from "@expo/ui/swift-ui/modifiers";
-import { useRef, useState } from "react";
+import { useState } from "react";
 import type { ReactNode } from "react";
 
 import { Markdown } from "@/components/markdown";
 import { Empty, Failure, Loading, UNREACHED } from "@/components/tasks/parts";
 import { Meta } from "@/components/tasks/rows";
+import { drafts } from "@/hooks/composer-storage";
+import { useDraft } from "@/hooks/use-draft";
 import { failure } from "@/hooks/use-failures";
 import { useField } from "@/hooks/use-field";
 import type { Channel, Sign as SignState } from "@/live/channels";
-import { newKey } from "@/live/chat";
+import { NEW_TASK } from "@/live/drafts";
 import { tasksOf } from "@/live/task-list";
 import type { TaskLine } from "@/live/task-list";
 import { clock } from "@/live/tasks";
@@ -354,10 +356,9 @@ const NewTask = ({
   onStart: (prompt: string, key: string) => Promise<void>;
 }) => {
   const input = useField();
-  const [text, setText] = useState("");
+  const { text, value, keep, clear } = useDraft(NEW_TASK);
   const [failed, setFailed] = useState<string>();
   const [busy, setBusy] = useState(false);
-  const sending = useRef<{ prompt: string; key: string }>(undefined);
   const prompt = text.trim();
 
   const start = async () => {
@@ -365,16 +366,18 @@ const NewTask = ({
       return;
     }
 
-    // WHY: a retry of the same words carries the same key, so chex starts one task, not two.
-    const sent = sending.current?.prompt === prompt ? sending.current : { prompt, key: newKey() };
-    sending.current = sent;
+    const sent = drafts.startTask();
+
+    if (!sent) {
+      return;
+    }
+
     setBusy(true);
     setFailed(undefined);
 
     try {
       await onStart(sent.prompt, sent.key);
-      sending.current = undefined;
-      setText("");
+      clear();
       input.current?.clear();
       input.current?.blur();
     } catch (error) {
@@ -420,7 +423,8 @@ const NewTask = ({
           placeholder="New task"
           placeholderTextColor={theme.secondary}
           cursorColor={theme.accent}
-          onChangeText={setText}
+          value={value}
+          onChangeText={keep}
           onFocus={() => {
             onTyping(true);
           }}

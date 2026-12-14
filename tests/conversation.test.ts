@@ -4,7 +4,9 @@ import { setImmediate as settle } from "node:timers/promises";
 
 import { RefusedError } from "../src/chex/client";
 import { Channel } from "../src/live/channels";
-import { createDrafts } from "../src/live/drafts";
+import { createComposerStorage } from "../src/live/composer-storage";
+import { NEW_TASK } from "../src/live/drafts";
+import { createOutbox } from "../src/live/outbox";
 import { conversationKey, sharedRead, writeTarget } from "../src/live/read";
 import { selectionOf, step, threadId } from "../src/live/sidebar";
 
@@ -67,26 +69,231 @@ test("archived topics open their own thread even if the last selected project wa
   assert.equal(channels.find((one) => one.id === opened.thread)?.session, project.session);
 });
 
-test("both composers share a draft, only text survives restart, and a fresh session starts empty", () => {
-  let saved: Record<string, string> | undefined;
+const storage = () => {
+  let saved: string | null = null;
+  const files = new Set<string>();
+  let warnings = 0;
 
-  const drafts = createDrafts({ [conversationKey(project)]: "unfinished" }, (texts) => {
-    saved = texts;
-  });
+  return {
+    read: () => saved,
+    save: (json: string) => {
+      saved = json;
+    },
+    edit: async (json: string) => {
+      saved = json;
+    },
+    mediaDirectory: "file:///previous/Media/",
+    files,
+    prune: (used: Set<string>) => {
+      for (const uri of files) {
+        if (!used.has(uri)) {
+          files.delete(uri);
+        }
+      }
+    },
+    warn: () => {
+      warnings += 1;
+    },
+    warnings: () => warnings,
+  };
+};
 
+const photo = {
+  uri: "file:///previous/Media/rose.jpg",
+  kind: "photo" as const,
+  type: "image/jpeg",
+};
+
+const video = {
+  uri: "file:///previous/Media/film.mov",
+  kind: "video" as const,
+  type: "video/quicktime",
+};
+
+const reply = { id: "1", text: "Plant now?", from: "chex" as const };
+const blank = { text: "", media: [], reply: null };
+
+test("both composers share the old text draft and restore the whole draft after an app update", () => {
+  const disk = storage();
   const chat = conversationKey(project);
   const thread = conversationKey({ ...project });
+  const legacy = { [chat]: "unfinished" };
+  const { drafts } = createComposerStorage(disk, legacy);
   assert.equal(drafts.read(thread).text, "unfinished");
-  const reply = { id: "1", text: "Plant now?", from: "chex" as const };
-  const media = [{ uri: "file:///rose.jpg", kind: "photo" as const, type: "image/jpeg" }];
-  drafts.change(thread, { text: "Yes", media, reply });
-  assert.deepEqual(drafts.read(chat), { text: "Yes", media, reply });
-  assert.deepEqual(saved, { [chat]: "Yes" });
+
+  drafts.change(thread, { text: "Yes" });
+  drafts.change(thread, { reply });
+  drafts.change(thread, { media: [photo, video] });
+  assert.deepEqual(drafts.read(chat), { text: "Yes", media: [photo, video], reply });
+
+  disk.mediaDirectory = "file:///current/Media/";
+  const rose = { ...photo, uri: "file:///current/Media/rose.jpg" };
+  const film = { ...video, uri: "file:///current/Media/film.mov" };
+  disk.files.add(rose.uri);
+  disk.files.add(film.uri);
+  disk.files.add("file:///current/Media/orphan.mov");
+
+  const reopened = createComposerStorage(disk, legacy).drafts;
+  assert.deepEqual(reopened.read(chat), { text: "Yes", media: [rose, film], reply });
+  assert.deepEqual(disk.files, new Set([rose.uri, film.uri]));
   const next = conversationKey(Channel.parse({ ...project, session: "hs_next" }));
-  assert.deepEqual(drafts.read(next), { text: "", media: [], reply: null });
-  drafts.clear(thread);
-  assert.deepEqual(drafts.read(chat), { text: "", media: [], reply: null });
-  assert.deepEqual(saved, {});
+  assert.deepEqual(reopened.read(next), blank);
+  reopened.change(thread, { media: [film], reply: null });
+  assert.deepEqual(disk.files, new Set([film.uri]));
+  reopened.clear(thread);
+  assert.deepEqual(createComposerStorage(disk, legacy).drafts.read(chat), blank);
+  assert.equal(disk.files.size, 0);
+});
+
+test("a reply with no text or an attachment by itself survives restart", () => {
+  const disk = storage();
+  const { drafts } = createComposerStorage(disk, {});
+  drafts.change("chat", { reply });
+  drafts.change("thread", { media: [video] });
+  const restored = createComposerStorage(disk, {}).drafts;
+  assert.deepEqual(restored.read("chat"), { ...blank, reply });
+  assert.deepEqual(restored.read("thread"), { ...blank, media: [video] });
+});
+
+test("even before the composer clears, a sent draft is durably in the outbox alone", async () => {
+  const disk = storage();
+  const scope = conversationKey(project);
+  const { drafts, saveOutbox } = createComposerStorage(disk, {});
+  const send = Promise.withResolvers<undefined>();
+
+  const outbox = createOutbox(
+    async () => {
+      await send.promise;
+    },
+    {},
+    saveOutbox,
+  );
+
+  disk.files.add(photo.uri);
+  drafts.change(scope, { text: "Yes", reply, media: [photo] });
+
+  const pending = outbox.send(scope, {
+    id: project.id,
+    session: project.session,
+    text: "Yes",
+    replyTo: reply,
+    media: [photo],
+  });
+
+  const reopened = createComposerStorage(disk, {});
+  assert.deepEqual(reopened.drafts.read(scope), blank);
+  assert.deepEqual(reopened.savedOutbox[scope], outbox.read(scope));
+
+  drafts.clear(scope);
+  drafts.change(scope, { text: "next draft" });
+  assert.ok(disk.files.has(photo.uri));
+  send.resolve(undefined);
+  await pending;
+  assert.equal(disk.files.size, 0);
+  assert.equal(createComposerStorage(disk, {}).drafts.read(scope).text, "next draft");
+});
+
+test("a failed storage write preserves the draft and prevents posting", () => {
+  const disk = storage();
+  const scope = conversationKey(project);
+  const { drafts, saveOutbox } = createComposerStorage(disk, {});
+  const outbox = createOutbox(async () => assert.fail("must not post"), {}, saveOutbox);
+  disk.files.add(photo.uri);
+  drafts.change(scope, { reply, media: [photo] });
+  disk.save = () => {
+    throw new Error("disk full");
+  };
+
+  assert.equal(
+    outbox.send(scope, {
+      id: project.id,
+      session: project.session,
+      text: "",
+      replyTo: reply,
+      media: [photo],
+    }),
+    undefined,
+  );
+  assert.equal(disk.warnings(), 1);
+  assert.deepEqual(outbox.read(scope), []);
+  assert.deepEqual(createComposerStorage(disk, {}).drafts.read(scope), {
+    ...blank,
+    reply,
+    media: [photo],
+  });
+  assert.ok(disk.files.has(photo.uri));
+});
+
+test("discarding a restored failed send releases only attachments no draft still needs", async () => {
+  const disk = storage();
+  const scope = conversationKey(project);
+  const first = createComposerStorage(disk, {});
+  const outbox = createOutbox(async () => ({ why: "Offline", again: true }), {}, first.saveOutbox);
+  first.drafts.change(scope, { media: [photo, video] });
+  first.drafts.change("other", { media: [video] });
+
+  await outbox.send(scope, {
+    id: project.id,
+    session: project.session,
+    text: "",
+    media: [photo, video],
+  });
+
+  disk.mediaDirectory = "file:///current/Media/";
+  disk.files.add("file:///current/Media/rose.jpg");
+  disk.files.add("file:///current/Media/film.mov");
+  const restored = createComposerStorage(disk, {});
+
+  const next = createOutbox(
+    async () => assert.fail("must not replay automatically"),
+    restored.savedOutbox,
+    restored.saveOutbox,
+  );
+
+  const [sent] = next.read(scope);
+  assert.ok(sent);
+  assert.deepEqual(
+    sent.media.map(({ uri }) => uri),
+    [...disk.files],
+  );
+  next.discard(scope, sent.key);
+  assert.deepEqual(disk.files, new Set(["file:///current/Media/film.mov"]));
+  restored.drafts.clear("other");
+  assert.equal(disk.files.size, 0);
+});
+
+test("an unreadable pending message does not hide a sibling or delete files", () => {
+  const disk = storage();
+
+  const pending = {
+    id: project.id,
+    session: project.session,
+    text: "test",
+    key: "app-key",
+    media: [photo],
+  };
+
+  const broken = { text: "interrupted", media: [video] };
+  disk.save(JSON.stringify({ drafts: { old: blank }, outbox: { chat: [broken, pending] } }));
+  disk.files.add(video.uri);
+  disk.files.add(photo.uri);
+  const restored = createComposerStorage(disk, {});
+  assert.deepEqual(restored.savedOutbox.chat, [pending]);
+  restored.drafts.change("old", { text: "recovered" });
+  assert.equal(disk.files.size, 2);
+  assert.match(disk.read() ?? "", /interrupted/u);
+  assert.deepEqual(createComposerStorage(disk, {}).savedOutbox.chat, [pending]);
+});
+
+test("when metadata cannot be read, leave it and its attachments untouched", () => {
+  const disk = storage();
+  disk.save("{");
+  disk.files.add(photo.uri);
+  const store = createComposerStorage(disk, {});
+  store.drafts.change("scope", { text: "my message" });
+  assert.equal(store.saveOutbox({}), false);
+  assert.equal(disk.read(), "{");
+  assert.ok(disk.files.has(photo.uri));
 });
 
 test("an old directory snapshot cannot send to a different session", () => {
@@ -200,4 +407,38 @@ test("missing linked tasks stop polling and cannot come back from a stale cache"
   assert.deepEqual(feed.snapshot("tk_old"), { state: "missing" });
   hide?.();
   remove();
+});
+
+test("a new task keeps its prompt and original creation key across a lost response and restart", () => {
+  const device = storage();
+  const launch = () => createComposerStorage(device, {}).drafts;
+  launch().change(NEW_TASK, { text: " Find a hotel " });
+  const sent = launch().startTask();
+  assert.equal(sent?.prompt, "Find a hotel");
+  assert.ok(sent?.key);
+  const next = launch();
+  assert.deepEqual(next.startTask(), sent);
+  next.change(NEW_TASK, { text: "Find a hotel in Paris" });
+  assert.notEqual(next.startTask()?.key, sent.key);
+  next.clear(NEW_TASK);
+  assert.equal(launch().startTask(), undefined);
+});
+
+test("a failed local save leaves the new task editable and prevents submitting it", () => {
+  const device = storage();
+
+  const { drafts } = createComposerStorage(
+    {
+      ...device,
+      save: () => {
+        throw new Error("Full");
+      },
+    },
+    {},
+  );
+
+  drafts.change(NEW_TASK, { text: "Keep this" });
+  assert.equal(drafts.startTask(), undefined);
+  assert.equal(drafts.read(NEW_TASK).text, "Keep this");
+  assert.equal(device.warnings(), 1);
 });

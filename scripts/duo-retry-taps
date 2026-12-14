@@ -3,16 +3,39 @@ launch chexapp:///chat
 frame Which flowers
 frame Forwarded from Flower order
 absent I found a florist.
+drag Which flowers 150
+settle
+above-keyboard thread-unquote
 type thread-input Tulips
+relaunch
+selected chat-tab
+frame thread-unquote
+frame thread-send
+shoot recovered-draft
 chex down
 tap thread-send
 absent thread-send
 above Not thread-input
 shoot failed-send
+relaunch
+selected chat-tab
+once Tulips
+absent thread-unquote
+shoot recovered-send
 chex up
 tap Tap to try again
 above Ordered thread-input
 once Tulips
-absent Not sent · Tap to try again
+absent Tap to try again
 absent Sending
 shoot delivered
+# New task also survives a relaunch, without creating anything until requested.
+tap tasks-tab
+type new-task-input Find a hotel
+relaunch
+selected tasks-tab
+frame new-task-send
+tap new-task-send
+frame thread-header
+frame Find a hotel
+shoot started

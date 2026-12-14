@@ -1,24 +1,42 @@
-import type { ChannelId } from "./channels";
-import type { Picked } from "./media";
-import type { ChatTurn, ReplyTarget, SessionId, WorkId } from "./tasks";
+import * as z from "zod/mini";
 
-export interface Conversation {
-  id: ChannelId | WorkId;
-  session: SessionId;
-  run?: number;
-}
+import { ChannelId } from "./channels";
+import { Picked } from "./media";
+import { ReplyTarget, SessionId, WorkId } from "./tasks";
+import type { ChatTurn } from "./tasks";
 
-export type Answer = { choices: string[] } | { text: string };
+const Conversation = z.object({
+  id: z.union([ChannelId, WorkId]),
+  session: SessionId,
+  run: z.exactOptional(z.number()),
+});
 
-export interface Sent extends Conversation {
-  key: string;
-  text: string;
-  media: Picked[];
-  settles?: { ask: string; answer: Answer | null; version?: number | undefined };
-  fresh?: boolean;
-  replyTo?: ReplyTarget;
-  failed?: { why: string; again: boolean };
-}
+export type Conversation = z.infer<typeof Conversation>;
+
+const Answer = z.union([
+  z.object({ choices: z.array(z.string()) }),
+  z.object({ text: z.string() }),
+]);
+
+export type Answer = z.infer<typeof Answer>;
+
+export const Sent = z.object({
+  ...Conversation.shape,
+  key: z.string(),
+  text: z.string(),
+  media: z.array(Picked),
+  settles: z.exactOptional(
+    z.object({ ask: z.string(), answer: z.nullable(Answer), version: z.optional(z.number()) }),
+  ),
+  fresh: z.exactOptional(z.boolean()),
+  freshVersion: z.exactOptional(z.number()),
+  answerTo: z.exactOptional(z.string()),
+  replyTo: z.exactOptional(ReplyTarget),
+  accepted: z.exactOptional(z.literal(true)),
+  failed: z.exactOptional(z.object({ why: z.string(), again: z.exactOptional(z.boolean()) })),
+});
+
+export type Sent = z.infer<typeof Sent>;
 
 export const quoteOf = (turn: ChatTurn): ReplyTarget | undefined =>
   turn.id === undefined || turn.ask?.state === "expired" || turn.ask?.state === "closed"
@@ -35,6 +53,8 @@ export const quoteOf = (turn: ChatTurn): ReplyTarget | undefined =>
 
 export const freshRequest = (text: string, media: Picked[], quote?: ReplyTarget) =>
   !quote && !media.length && /^\/new(?:\s|$)/u.test(text) ? text.slice(4).trim() : undefined;
+
+export const pendingText = ({ fresh, text }: Sent) => (fresh === true ? `/new ${text}` : text);
 
 export const deliveryNote = (turn: ChatTurn) => {
   if (turn.uncertain === true) {

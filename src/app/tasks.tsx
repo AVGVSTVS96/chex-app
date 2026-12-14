@@ -4,7 +4,9 @@ import { useEffect, useState } from "react";
 
 import { TaskList } from "@/components/tasks/task-list";
 import { closeDrawer, openDrawer } from "@/hooks/use-drawer";
+import { useRemember } from "@/hooks/use-resume";
 import { useTaskList } from "@/hooks/use-tasks";
+import { tasksPath } from "@/live/resume";
 import { AdaptivePages } from "@/screens/tab-page";
 
 type Params = Partial<Record<"task", string | undefined>>;
@@ -15,6 +17,7 @@ const Tasks = () => {
   const { task: requested } = useLocalSearchParams<Params>();
   const navigation = useNavigation<NavigationProp<{ tasks: Params }>>();
   const [target, setTarget] = useState(requested);
+  useRemember(tasksPath(requested ?? target));
 
   useEffect(() => {
     if (open && requested !== undefined) {

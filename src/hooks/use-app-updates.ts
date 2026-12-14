@@ -1,4 +1,5 @@
 import Constants from "expo-constants";
+import { clearInitialURL } from "expo-linking";
 import * as Updates from "expo-updates";
 import { useEffect, useEffectEvent, useState } from "react";
 import { AppState, Linking } from "react-native";
@@ -6,23 +7,27 @@ import { AppState, Linking } from "react-native";
 import { installLink } from "@/chex";
 import type { LinkBuild } from "@/chex";
 import { nativeBuild } from "@/chex/native-build";
+import { useSending } from "@/hooks/use-sends";
 import { useWatch } from "@/hooks/use-watch";
 
 export const useAppUpdates = (callLive: boolean) => {
   const { isUpdatePending } = Updates.useUpdates();
+  const sending = useSending();
   const [onLink, setOnLink] = useState<LinkBuild>();
 
   useWatch(Updates.isEnabled ? "install-link" : null, installLink.watch, setOnLink);
 
   const apply = useEffectEvent(() => {
-    if (isUpdatePending && !callLive) {
+    if (isUpdatePending && !callLive && !sending) {
+      // WHY: A reload can replay the link that first opened the app, even after switching threads.
+      clearInitialURL();
       void Updates.reloadAsync();
     }
   });
 
   useEffect(() => {
     apply();
-  }, [isUpdatePending, callLive]);
+  }, [isUpdatePending, callLive, sending]);
 
   useEffect(() => {
     if (!Updates.isEnabled) {

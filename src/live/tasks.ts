@@ -79,7 +79,9 @@ const Quote = z.object({
 
 export type Quote = z.infer<typeof Quote>;
 
-export type ReplyTarget = Quote & { id: string };
+export const ReplyTarget = z.object({ ...Quote.shape, id: z.string() });
+
+export type ReplyTarget = z.infer<typeof ReplyTarget>;
 
 export const OpenAsk = z.object({
   id: z.string(),

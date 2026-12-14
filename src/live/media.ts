@@ -12,11 +12,9 @@ export const Shared = z.object({ id: MediaId, kind: MediaKind, shape: z.optional
 
 export type Shared = z.infer<typeof Shared>;
 
-export interface Picked {
-  uri: string;
-  kind: MediaKind;
-  type: string;
-}
+export const Picked = z.object({ uri: z.string(), kind: MediaKind, type: z.string() });
+
+export type Picked = z.infer<typeof Picked>;
 
 export type Shown = Picked | Shared;
 

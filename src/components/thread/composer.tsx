@@ -28,7 +28,12 @@ import { gutters, labelOf, metrics, radius, space } from "@/ui/tokens";
 
 const { field, quote: strip } = metrics.thread;
 
-export type Send = (text: string, media: Picked[], replyTo?: ReplyTarget, fresh?: boolean) => void;
+export type Send = (
+  text: string,
+  media: Picked[],
+  replyTo?: ReplyTarget,
+  fresh?: boolean,
+) => boolean;
 
 export const Composer = ({
   input,
@@ -63,8 +68,7 @@ export const Composer = ({
   }, [input, replyingTo]);
 
   const send = () => {
-    if (onSend) {
-      onSend(words, media, quote);
+    if (onSend?.(words, media, quote) === true) {
       clear();
     }
   };

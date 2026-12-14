@@ -2,11 +2,12 @@ import assert from "node:assert/strict";
 import test from "node:test";
 
 import { ChannelId } from "../src/live/channels";
-import { deliveryNote, freshRequest, newKey, quoteOf, said } from "../src/live/chat";
+import { deliveryNote, freshRequest, newKey, pendingText, quoteOf, said } from "../src/live/chat";
 import type { Sent } from "../src/live/chat";
 import { linesOf } from "../src/live/general";
 import { Shared } from "../src/live/media";
 import { createOutbox, startingFresh } from "../src/live/outbox";
+import type { SavedOutbox } from "../src/live/outbox";
 import { Chat, SessionId, WorkId } from "../src/live/tasks";
 import { threadOf } from "../src/live/thread";
 
@@ -30,6 +31,129 @@ const other = ChannelId.parse("ch_trip");
 const session = SessionId.parse("hs_lamp");
 const message = { id, session, text: "ship it", media: [] };
 const failed = { why: "No connection", again: true };
+
+test("a relaunched send waits for the right live chat before retrying its original payload once", async () => {
+  const photo = { uri: "file:///shot.jpg", kind: "photo" as const, type: "image/jpeg" };
+  const replyTo = quoteOf(asked("open"));
+  assert.ok(replyTo);
+  const sent = { ...message, key: newKey(), run: 4, replyTo, media: [photo] };
+  const saved = { [id]: [sent] };
+  const attempts: Sent[] = [];
+  const post = Promise.withResolvers<Sent["failed"]>();
+
+  const outbox = createOutbox(async (item) => {
+    attempts.push(item);
+
+    return await post.promise;
+  }, saved);
+
+  const live = { ...chat([]), session, run: 4 };
+  const [unconfirmed] = outbox.read(id);
+  assert.ok(unconfirmed?.failed);
+  assert.equal(outbox.sending(), false);
+  outbox.reconcile(id, live, false);
+  outbox.reconcile(id, { ...live, session: SessionId.parse("hs_other") });
+  outbox.reconcile(id, { ...live, run: 3 });
+  outbox.reconcile(id, { ...live, sends: false });
+  assert.equal(outbox.read(id)[0], unconfirmed);
+  await outbox.retry(id, unconfirmed);
+  outbox.reconcile(id, live);
+  const [retry] = outbox.read(id);
+  assert.ok(retry?.failed?.again === true);
+  assert.equal(attempts.length, 0);
+  outbox.reconcile(id, { ...live, sends: false });
+  await outbox.retry(id, retry);
+  assert.equal(outbox.read(id)[0]?.failed?.again, undefined);
+  assert.equal(attempts.length, 0);
+  outbox.reconcile(id, live);
+  const [reopened] = outbox.read(id);
+  assert.ok(reopened?.failed?.again === true);
+  const writing = outbox.retry(id, reopened);
+  assert.equal(outbox.sending(), true);
+  outbox.discard(id, sent.key);
+  await outbox.retry(id, reopened);
+  assert.equal(outbox.read(id).length, 1);
+  assert.deepEqual(attempts, [sent]);
+  post.resolve(undefined);
+  await writing;
+  assert.equal(outbox.sending(), false);
+  assert.deepEqual(outbox.read(id), []);
+});
+
+test("a local stop survives relaunch and a late receipt still removes only its own note", async () => {
+  let saved: SavedOutbox = {};
+
+  const save = (items: SavedOutbox) => {
+    saved = items;
+
+    return true;
+  };
+
+  const outbox = createOutbox(async () => failed, {}, save);
+  await outbox.send(id, message);
+  await outbox.send(id, message);
+  outbox.cancel(id);
+
+  const reopened = createOutbox(
+    async () => assert.fail("stopped work must stay stopped"),
+    saved,
+    save,
+  );
+
+  reopened.reconcile(id, chat([]));
+  const [one, two] = reopened.read(id);
+  assert.ok(one && two);
+  assert.equal(one.failed?.again, false);
+  await reopened.retry(id, one);
+  reopened.reconcile(id, chat([], [{ key: `app:${one.key}`, text: message.text, at: "" }]));
+  assert.deepEqual(saved, { [id]: [two] });
+  reopened.discard(id, two.key);
+  assert.deepEqual(saved, {});
+});
+
+for (const result of [undefined, failed]) {
+  const action = result ? "can be removed locally after failure" : "stays settled after success";
+
+  test(`a relaunched answer ${action}`, async () => {
+    let saved: SavedOutbox = {};
+
+    const save = (items: SavedOutbox, clearScope?: string) => {
+      assert.equal(clearScope, undefined);
+      saved = items;
+
+      return true;
+    };
+
+    const outbox = createOutbox(async () => result, {}, save);
+    const answer = { ...message, settles: { ask: "7", answer: { text: "Warm" }, version: 1 } };
+    await outbox.send(id, answer);
+    assert.equal(outbox.sending(), false);
+
+    const restored = createOutbox(
+      async () => assert.fail("must not settle an ask twice"),
+      saved,
+      save,
+    );
+
+    const open = chat([asked("open")]);
+    restored.reconcile(id, open);
+    const [item] = restored.read(id);
+    assert.ok(item);
+    assert.equal(restored.sending(), false);
+    assert.equal(restored.send(id, answer), undefined);
+    restored.discard(id, item.key);
+
+    if (result) {
+      const [card] = threadOf(open, restored.read(id));
+      assert.ok(card?.kind === "ask" && card.ask.state === "open" && !card.sent);
+    } else {
+      assert.equal(restored.read(id)[0]?.accepted, true);
+      restored.reconcile(id, chat([asked("answered")]));
+    }
+
+    assert.deepEqual(saved, {});
+  });
+}
 
 test("a write stays with its conversation through unmount and retires even when nobody is watching", async () => {
   const post = Promise.withResolvers<Sent["failed"]>();
@@ -361,6 +485,90 @@ test("only an unquoted text command starts fresh", () => {
     freshRequest("/new", [{ uri: "file:///a.jpg", type: "image/jpeg", kind: "photo" }]),
     undefined,
   );
+});
+
+test("retrying an old /new cannot interrupt a newer message or erase a typed answer", async () => {
+  const calls: Sent[] = [];
+  const upload = Promise.withResolvers<Sent["failed"]>();
+  let saved: SavedOutbox = {};
+
+  const outbox = createOutbox(
+    async (sent, signal) => {
+      calls.push(sent);
+
+      if (sent.fresh === true || sent.settles) {
+        return failed;
+      }
+
+      await upload.promise;
+      assert.equal(signal.aborted, false);
+    },
+    {},
+    (items) => {
+      saved = items;
+
+      return true;
+    },
+  );
+
+  await outbox.send(id, { ...message, fresh: true, freshVersion: 1 });
+  const [reset] = outbox.read(id);
+  assert.ok(reset?.failed?.again === true);
+  assert.equal(pendingText(reset), "/new ship it");
+  const writing = outbox.send(id, { ...message, text: "Wait" });
+  assert.equal(outbox.read(id)[0]?.failed?.again, false);
+  await outbox.send(id, {
+    ...message,
+    text: "Warm",
+    settles: { ask: "7", answer: { text: "Warm" } },
+  });
+  await outbox.retry(id, reset);
+  upload.resolve(undefined);
+  await writing;
+  assert.deepEqual(calls.map(pendingText), ["/new ship it", "Wait", "Warm"]);
+
+  const restored = createOutbox(async () => assert.fail("stale reset"), saved);
+  restored.reconcile(id, chat([asked("open")]));
+  const [stale, answer] = restored.read(id);
+  assert.ok(stale && answer);
+  assert.equal(stale.failed?.again, false);
+  await restored.retry(id, stale);
+  assert.deepEqual(answer.settles?.answer, { text: "Warm" });
+  assert.equal(answer.failed?.again, true);
+});
+
+test("a newer snapshot retires an unconfirmed /new even without a new run", async () => {
+  const reset = { ...message, key: newKey(), run: 1, fresh: true, freshVersion: 2 };
+
+  const outbox = createOutbox(async () => assert.fail("newer work must survive"), {
+    [id]: [reset],
+  });
+
+  const unchanged = { ...chat([]), version: 2, run: 1 };
+  outbox.reconcile(id, unchanged);
+  const [retry] = outbox.read(id);
+  assert.ok(retry?.failed?.again === true);
+  outbox.reconcile(id, unchanged, false);
+  await outbox.retry(id, retry);
+  assert.equal(outbox.read(id)[0]?.failed?.again, undefined);
+  outbox.reconcile(id, { ...chat([{ from: "me", text: "New work" }]), version: 3, run: 1 });
+  const [stale] = outbox.read(id);
+  assert.ok(stale && stale.failed?.again === false);
+  await outbox.retry(id, stale);
+});
+
+test("closing an ask elsewhere preserves a typed answer until its own receipt arrives", () => {
+  const sent = { ...message, key: newKey(), settles: { ask: "7", answer: { text: message.text } } };
+  const outbox = createOutbox(async () => assert.fail("closed question"), { [id]: [sent] });
+  const dismissed = chat([asked("dismissed")]);
+  outbox.reconcile(id, dismissed);
+  const [note] = outbox.read(id);
+  assert.ok(note && note.failed?.again === false);
+  assert.equal(note.text, message.text);
+  assert.equal(note.settles, undefined);
+  assert.equal(linesOf(dismissed, [], [note]).at(-1)?.kind, "sending");
+  outbox.reconcile(id, chat([{ from: "me", text: message.text, key: `app:answer:${sent.key}` }]));
+  assert.deepEqual(outbox.read(id), []);
 });
 
 test("a lost response to /new cannot put stopped work back in the outbox", async () => {

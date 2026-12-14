@@ -1,34 +1,53 @@
+import { File } from "expo-file-system";
 import { useLayoutEffect, useSyncExternalStore } from "react";
 
 import { chex } from "@/chex";
 import { RefusedError } from "@/chex/client";
+import { savedOutbox, saveOutbox } from "@/hooks/composer-storage";
 import { failure } from "@/hooks/use-failures";
 import type { Answer, Conversation, Sent } from "@/live/chat";
 import type { Picked } from "@/live/media";
 import { createOutbox, startingFresh } from "@/live/outbox";
+import { conversationKey } from "@/live/read";
 import type { Chat, ReplyTarget } from "@/live/tasks";
 
 export type { Sent } from "@/live/chat";
 
-const outbox = createOutbox(async (sent, signal) => {
-  const { key, text, media, settles, replyTo } = sent;
+const outbox = createOutbox(
+  async (sent, signal) => {
+    const { key, text, media, settles, replyTo } = sent;
 
-  try {
-    if (sent.fresh === true) {
-      await chex.chat.fresh(sent, key, text, signal);
-    } else if (!settles) {
-      await chex.chat.send(sent, text, key, media, replyTo?.id, signal);
-    } else if (settles.answer === null) {
-      await chex.chat.dismiss(sent, settles.ask, signal);
-    } else {
-      await chex.chat.answer(sent, key, settles.ask, settles.answer, signal);
+    try {
+      if (media.some(({ uri }) => !new File(uri).exists)) {
+        return { why: "Not sent · Attachment unavailable", again: false };
+      }
+
+      if (sent.fresh === true) {
+        await chex.chat.fresh(sent, key, text, signal);
+      } else if (!settles) {
+        await chex.chat.send(sent, text, key, media, replyTo?.id, signal);
+      } else if (settles.answer === null) {
+        await chex.chat.dismiss(sent, settles.ask, signal);
+      } else {
+        await chex.chat.answer(sent, key, settles.ask, settles.answer, signal);
+      }
+    } catch (error) {
+      return error instanceof RefusedError
+        ? { why: failure("Not sent", error), again: false }
+        : { why: "Not sent · Tap to try again", again: true };
     }
-  } catch (error) {
-    return { why: failure("Not sent", error), again: !(error instanceof RefusedError) };
-  }
-});
+  },
+  savedOutbox,
+  saveOutbox,
+);
 
 export const cancelSends = outbox.cancel;
+
+export const discardSend = (sent: Sent) => {
+  outbox.discard(conversationKey(sent), sent.key);
+};
+
+export const useSending = () => useSyncExternalStore(outbox.subscribe, outbox.sending);
 
 export const usePending = (scope: string | null) =>
   useSyncExternalStore(outbox.subscribe, () => outbox.read(scope));
@@ -37,28 +56,32 @@ export const useSends = (
   target: Conversation | null,
   chat: Chat | undefined,
   scope: string | null,
+  current: boolean,
 ) => {
   const pending = usePending(scope);
 
   useLayoutEffect(() => {
     if (scope !== null && chat) {
-      outbox.reconcile(scope, chat);
+      outbox.reconcile(scope, chat, current);
     }
-  }, [scope, chat]);
+  }, [scope, chat, current, pending]);
 
-  const start = (what: Pick<Sent, "text" | "media" | "settles" | "replyTo" | "fresh">) => {
-    if (target && scope !== null) {
-      void outbox.send(scope, { ...target, ...what });
-    }
-  };
+  const start = (what: Pick<Sent, "text" | "media" | "settles" | "replyTo" | "fresh">) =>
+    target !== null &&
+    scope !== null &&
+    chat?.sends === true &&
+    outbox.send(scope, {
+      ...target,
+      ...what,
+      ...(what.fresh === true && { freshVersion: chat.version }),
+    }) !== undefined;
 
-  const send = (text: string, media: Picked[] = [], replyTo?: ReplyTarget, fresh = false) => {
+  const send = (text: string, media: Picked[] = [], replyTo?: ReplyTarget, fresh = false) =>
     start({ text, media, fresh, ...(replyTo && { replyTo }) });
-  };
 
   return {
     pending,
-    send: target && !startingFresh(pending) ? send : undefined,
+    send: target && chat?.sends === true && !startingFresh(pending) ? send : undefined,
     answer: (ask: string, answer: Answer) => {
       start({
         text: "text" in answer ? answer.text : answer.choices.join(", "),
@@ -70,7 +93,14 @@ export const useSends = (
       start({ text: "", media: [], settles: { ask, answer: null, version: chat?.version } });
     },
     retry: (sent: Sent) => {
-      if (scope !== null && sent.id === target?.id && sent.session === target.session) {
+      if (
+        scope !== null &&
+        chat?.sends === true &&
+        (sent.fresh !== true || current) &&
+        sent.id === target?.id &&
+        sent.session === target.session &&
+        sent.run === target.run
+      ) {
         void outbox.retry(scope, sent);
       }
     },

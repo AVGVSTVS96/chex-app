@@ -7,6 +7,7 @@ import { General } from "@/components/chat/general";
 import { Empty, Loading, UNREACHED } from "@/components/tasks/parts";
 import { closeDrawer } from "@/hooks/use-drawer";
 import { useChat } from "@/hooks/use-general";
+import { useRemember } from "@/hooks/use-resume";
 import {
   openSidebar,
   selectArchived,
@@ -17,6 +18,7 @@ import {
 import { useVoicePreference } from "@/hooks/use-voice-preference";
 import { ChannelId, sidebarChannelsOf } from "@/live/channels";
 import { linesOf } from "@/live/general";
+import { chatPath } from "@/live/resume";
 import { threadId } from "@/live/sidebar";
 import { AdaptivePages } from "@/screens/tab-page";
 
@@ -26,7 +28,14 @@ type ChatNavigation = NavigationProp<{ chat: Params }>;
 
 const Chat = () => {
   const open = useIsFocused();
-  const { channel: requested, thread: linkedId, sidebar } = useLocalSearchParams<Params>();
+
+  const {
+    channel: requested,
+    thread: linkedId,
+
+    sidebar,
+  } = useLocalSearchParams<Params>();
+
   const navigation = useNavigation<ChatNavigation>();
 
   const {
@@ -46,29 +55,41 @@ const Chat = () => {
   const callChex = useCallChex();
   const linked = channels?.find((one) => one.id === thread && one.kind === "channel");
 
+  useRemember(
+    channel && requested === undefined && linkedId === undefined
+      ? chatPath(channel.kind === "general" ? undefined : channel.id, thread)
+      : undefined,
+  );
+
   useEffect(() => {
-    if (open && requested !== undefined && channels) {
-      closeDrawer();
-      const id = ChannelId.safeParse(requested).data;
+    if (!open || (requested === undefined && linkedId === undefined)) {
+      return;
+    }
+
+    // WHY: Selecting a channel closes its detail pane. Restore the thread after selection.
+    if (requested !== undefined && !channels) {
+      return;
+    }
+
+    closeDrawer();
+    const id = ChannelId.safeParse(requested).data;
+
+    if (id && channels) {
       const target = sidebarChannelsOf(channels).find((one) => one.id === id);
 
       if (target) {
         selectChannel(target.kind === "general" ? null : target.id);
-      } else if (id) {
+      } else {
         selectArchived(id);
       }
-
-      navigation.setParams({ channel: undefined });
     }
-  }, [open, requested, channels, navigation]);
 
-  useEffect(() => {
-    if (open && linkedId !== undefined) {
-      closeDrawer();
+    if (linkedId !== undefined) {
       showThread(threadId(linkedId));
-      navigation.setParams({ thread: undefined });
     }
-  }, [open, linkedId, navigation]);
+
+    navigation.setParams({ channel: undefined, thread: undefined });
+  }, [open, requested, linkedId, channels, navigation]);
 
   return (
     <AdaptivePages

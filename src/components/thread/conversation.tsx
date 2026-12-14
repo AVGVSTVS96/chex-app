@@ -99,9 +99,11 @@ export const Conversation = ({
 
     if (first === "") {
       execution.fresh();
-    } else {
-      onSend?.(first ?? text, media, quote, first !== undefined);
+
+      return true;
     }
+
+    return onSend?.(first ?? text, media, quote, first !== undefined) ?? false;
   };
 
   return (

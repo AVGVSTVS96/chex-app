@@ -3,6 +3,7 @@ import XCTest
 // Plays a tap script (scripts/duo-taps by default, or the file scripts/duo tap is given) on the
 // installed chex app, one command a line:
 //   launch <url>          starts the app afresh from a link, and waits until it has drawn and loaded
+//   relaunch              quits and starts the app without a link
 //   open <url>            opens a link in the running app
 //   tap <query>           taps the element whose id is the query, or whose label holds it; with the
 //                         keyboard up, in the middle of what shows of it above the keyboard
@@ -142,9 +143,14 @@ final class DuoTests: XCTestCase {
                     }
                 }
                 launchIfNeeded(nextCommand: firstCommand(after: index, in: lines))
-            case "launch":
-                print("duo-launch \(argument)")
-                waitForDuo()
+            case "launch", "relaunch":
+                if command == "launch" {
+                    print("duo-launch \(argument)")
+                    waitForDuo()
+                } else {
+                    app.terminate()
+                    app.launch()
+                }
                 XCTAssertTrue(app.wait(for: .runningForeground, timeout: 20), "\(argument) didn't open the app")
                 // Let the fresh process initialize its accessibility server before querying it, avoiding a ~3 s IPC retry stall.
                 usleep(600_000)

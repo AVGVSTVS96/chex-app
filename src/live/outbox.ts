@@ -2,33 +2,124 @@ import { newKey } from "./chat";
 import type { Sent } from "./chat";
 import type { Chat } from "./tasks";
 
-type Message = Omit<Sent, "key" | "failed">;
+type Message = Omit<Sent, "key" | "failed" | "accepted" | "answerTo">;
 
 type Post = (sent: Sent, signal: AbortSignal) => Promise<Sent["failed"]>;
+
+export type SavedOutbox = Record<string, Sent[]>;
+
+type Save = (items: SavedOutbox, clearScope?: string) => boolean;
 
 const empty: Sent[] = [];
 
 export const startingFresh = (items: Sent[]) =>
   items.some((sent) => sent.fresh === true && !sent.failed);
 
-// WHY: a send outlives the screen that started it. Only receipts and settled asks prove delivery, since different messages can have identical text.
-export const createOutbox = (post: Post) => {
-  const pending = new Map<string, Sent[]>();
+// WHY: the app may have exited on either side of a POST. Only a live chat can re-enable retry.
+const recover = (sent: Sent): Sent =>
+  sent.accepted === true || sent.failed?.again === false
+    ? sent
+    : { ...sent, failed: { why: "Delivery unconfirmed" } };
+
+const retire = ({ settles, ...sent }: Sent): Sent[] => {
+  const failed = { why: "Delivery unconfirmed", again: false };
+
+  if (!settles) {
+    return [{ ...sent, failed }];
+  }
+
+  // WHY: closing a question elsewhere doesn't confirm the answer typed here.
+  return sent.accepted !== true && settles.answer && "text" in settles.answer
+    ? [{ ...sent, failed, answerTo: settles.ask }]
+    : [];
+};
+
+// WHY: retrying an old /new would stop any later work, even work started on another device.
+const retireReset = (sent: Sent): Sent =>
+  sent.fresh === true && sent.failed && sent.failed.again !== false
+    ? { ...sent, failed: { why: "Chat changed · Retry disabled", again: false } }
+    : sent;
+
+const closed = (settles: NonNullable<Sent["settles"]>, chat: Chat) => {
+  const question = chat.turns.find(({ ask }) => ask?.id === settles.ask)?.ask;
+
+  // WHY: Workers reporting a run keep every open question, even outside recent history.
+  return question
+    ? question.state !== "open"
+    : chat.run !== undefined && settles.version !== undefined && chat.version > settles.version;
+};
+
+const received = ({ key, settles, answerTo, fresh }: Sent, chat: Chat) => {
+  const ordinary = fresh === true ? `app:new:${key}` : `app:${key}`;
+  const receipt = settles || answerTo !== undefined ? `app:answer:${key}` : ordinary;
+
+  return (
+    chat.waiting.some((item) => item.key === receipt) ||
+    chat.turns.some((turn) => turn.key === receipt)
+  );
+};
+
+const checkRetry = (sent: Sent, chat: Chat, current: boolean): Sent => {
+  if (!current) {
+    return sent.fresh === true && sent.failed?.again === true ? recover(sent) : sent;
+  }
+
+  if (sent.freshVersion !== undefined && chat.version > sent.freshVersion) {
+    return retireReset(sent);
+  }
+
+  if (!chat.sends || (sent.run ?? 0) !== (chat.run ?? 0)) {
+    return sent.failed?.again === true ? recover(sent) : sent;
+  }
+
+  return sent.failed && sent.failed.again === undefined
+    ? { ...sent, failed: { why: "Unconfirmed · Tap to try again", again: true } }
+    : sent;
+};
+
+export const createOutbox = (post: Post, saved: SavedOutbox = {}, save?: Save) => {
+  const pending = new Map<string, Sent[]>(
+    Object.entries(saved).map(([scope, items]) => [
+      scope,
+      items.map((item, index) =>
+        index === items.length - 1 ? recover(item) : retireReset(recover(item)),
+      ),
+    ]),
+  );
+
   const attempts = new WeakMap<Sent, AbortController>();
   const listeners = new Set<() => void>();
 
   const read = (scope: string | null) => (scope === null ? empty : (pending.get(scope) ?? empty));
 
-  const publish = (scope: string, next: Sent[]) => {
+  const publish = (scope: string, next: Sent[], edit?: "composer" | "outbox") => {
+    const before = read(scope);
+
     if (next.length) {
       pending.set(scope, next);
     } else {
       pending.delete(scope);
     }
 
+    const clear = edit === "composer" ? scope : undefined;
+
+    if (save?.(Object.fromEntries(pending), clear) === false && edit !== undefined) {
+      pending.set(scope, before);
+
+      return false;
+    }
+
+    for (const sent of before) {
+      if (!next.includes(sent)) {
+        attempts.get(sent)?.abort();
+      }
+    }
+
     for (const hear of listeners) {
       hear();
     }
+
+    return true;
   };
 
   const deliver = async (scope: string, sent: Sent) => {
@@ -38,26 +129,21 @@ export const createOutbox = (post: Post) => {
     attempts.delete(sent);
     const now = read(scope);
 
-    // WHY: a successful answer can beat the next poll. Keep its card settled until that poll catches up.
-    if (sent.settles && !failed) {
-      return;
-    }
-
     if (now.includes(sent)) {
+      // WHY: a successful answer can beat the next poll. Keep its card settled until that poll catches up.
+      const left: Sent[] = [];
+
+      if (failed) {
+        left.push({ ...sent, failed });
+      } else if (sent.settles) {
+        left.push({ ...sent, accepted: true });
+      }
+
       publish(
         scope,
-        failed
-          ? now.map((item) => (item === sent ? { ...sent, failed } : item))
-          : now.filter((item) => item !== sent),
+        now.flatMap((item) => (item === sent ? left : [item])),
       );
     }
-  };
-
-  const retire = (sent: Sent): Sent[] => {
-    attempts.get(sent)?.abort();
-
-    // WHY: a POST may already have landed. A receipt still replaces this note, but retry must never wake a stopped chat.
-    return sent.settles ? [] : [{ ...sent, failed: { why: "Delivery unconfirmed", again: false } }];
   };
 
   const cancel = (scope: string) => {
@@ -71,6 +157,18 @@ export const createOutbox = (post: Post) => {
   return {
     read,
     cancel,
+    discard: (scope: string, key: string) => {
+      const now = read(scope);
+      const left = now.filter((item) => item.key !== key || !item.failed);
+
+      if (left.length < now.length) {
+        publish(scope, left, "outbox");
+      }
+    },
+    sending: () =>
+      [...pending.values()].some((items) =>
+        items.some((item) => !item.failed && item.accepted !== true),
+      ),
     subscribe: (hear: () => void) => {
       listeners.add(hear);
 
@@ -78,65 +176,60 @@ export const createOutbox = (post: Post) => {
         listeners.delete(hear);
       };
     },
-    send: async (scope: string, message: Message) => {
-      if (startingFresh(read(scope))) {
-        return;
-      }
-
-      if (message.fresh === true) {
-        cancel(scope);
-      }
-
-      const { settles } = message;
+    send: (scope: string, message: Message): Promise<void> | undefined => {
       const now = read(scope);
+      const { settles } = message;
 
-      if (settles && now.some((item) => item.settles?.ask === settles.ask)) {
+      if (
+        startingFresh(now) ||
+        (settles && now.some((item) => item.settles?.ask === settles.ask))
+      ) {
         return;
       }
 
       const sent = { ...message, key: newKey() };
-      publish(scope, [...now, sent]);
-      await deliver(scope, sent);
+      const rest = message.fresh === true ? now.flatMap(retire) : now.map(retireReset);
+
+      if (publish(scope, [...rest, sent], settles ? "outbox" : "composer")) {
+        return deliver(scope, sent);
+      }
     },
     retry: async (scope: string, sent: Sent) => {
       const { failed, ...again } = sent;
       const now = read(scope);
 
-      if (failed?.again === true && now.includes(sent)) {
-        publish(
-          scope,
-          now.map((item) => (item === sent ? again : item)),
-        );
-        await deliver(scope, again);
+      if (failed?.again === true && now.includes(sent) && !startingFresh(now)) {
+        const next = now.map((item) => (item === sent ? again : item));
+
+        if (publish(scope, next, "outbox")) {
+          await deliver(scope, again);
+        }
       }
     },
-    reconcile: (scope: string, chat: Chat) => {
+    reconcile: (scope: string, chat: Chat, current = true) => {
       const now = read(scope);
 
-      const left = now.filter(({ key, settles, fresh }) => {
-        if (settles) {
-          const question = chat.turns.find(({ ask }) => ask?.id === settles.ask)?.ask;
-
-          // WHY: Workers reporting a run keep every open question, even outside recent history.
-          return question
-            ? question.state === "open"
-            : chat.run === undefined ||
-                settles.version === undefined ||
-                chat.version <= settles.version;
+      const next = now.flatMap((sent) => {
+        if (chat.session !== undefined && sent.session !== chat.session) {
+          return [sent];
         }
 
-        const receipt = fresh === true ? `app:new:${key}` : `app:${key}`;
+        if (received(sent, chat)) {
+          return [];
+        }
 
-        return (
-          !chat.waiting.some((item) => item.key === receipt) &&
-          !chat.turns.some((turn) => turn.key === receipt)
-        );
+        // WHY: another device may have stopped this conversation while we were offline.
+        const stopped = (sent.run ?? 0) < (chat.run ?? 0);
+
+        if (
+          (sent.settles && (stopped || closed(sent.settles, chat))) ||
+          (stopped && sent.failed?.again !== false)
+        ) {
+          return retire(sent);
+        }
+
+        return [checkRetry(sent, chat, current)];
       });
-
-      // WHY: another device may have stopped this conversation while we were offline.
-      const next = left.flatMap((sent) =>
-        (sent.run ?? 0) < (chat.run ?? 0) && sent.failed?.again !== false ? retire(sent) : [sent],
-      );
 
       if (next.length !== now.length || next.some((sent, i) => sent !== now[i])) {
         publish(scope, next);

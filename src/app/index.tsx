@@ -6,6 +6,7 @@ import type { ReactElement } from "react";
 import { CallsScreen } from "@/calls/calls-screen";
 import type { Opening } from "@/calls/scene";
 import { closeDrawer } from "@/hooks/use-drawer";
+import { useRemember } from "@/hooks/use-resume";
 import { SplitView } from "@/screens/split-view";
 import { TabPage } from "@/screens/tab-page";
 import { WindowRoom } from "@/screens/window-room";
@@ -14,6 +15,7 @@ import { theme } from "@/theme";
 type Params = Partial<Record<string, string | string[]>>;
 
 const Home = () => {
+  useRemember("/");
   const params = useLocalSearchParams<Params>();
   const link = useLink();
 
