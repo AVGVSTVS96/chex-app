@@ -5,35 +5,40 @@ import { RefusedError } from "@/chex/client";
 import { failure } from "@/hooks/use-failures";
 import type { Answer, Conversation, Sent } from "@/live/chat";
 import type { Picked } from "@/live/media";
-import { createOutbox } from "@/live/outbox";
+import { createOutbox, startingFresh } from "@/live/outbox";
 import type { Chat, ReplyTarget } from "@/live/tasks";
 
 export type { Sent } from "@/live/chat";
 
-const outbox = createOutbox(async (sent) => {
+const outbox = createOutbox(async (sent, signal) => {
   const { key, text, media, settles, replyTo } = sent;
 
   try {
     if (sent.fresh === true) {
-      await chex.chat.fresh(sent, key, text);
+      await chex.chat.fresh(sent, key, text, signal);
     } else if (!settles) {
-      await chex.chat.send(sent, text, key, media, replyTo?.id);
+      await chex.chat.send(sent, text, key, media, replyTo?.id, signal);
     } else if (settles.answer === null) {
-      await chex.chat.dismiss(sent, settles.ask);
+      await chex.chat.dismiss(sent, settles.ask, signal);
     } else {
-      await chex.chat.answer(sent, key, settles.ask, settles.answer);
+      await chex.chat.answer(sent, key, settles.ask, settles.answer, signal);
     }
   } catch (error) {
     return { why: failure("Not sent", error), again: !(error instanceof RefusedError) };
   }
 });
 
+export const cancelSends = outbox.cancel;
+
+export const usePending = (scope: string | null) =>
+  useSyncExternalStore(outbox.subscribe, () => outbox.read(scope));
+
 export const useSends = (
   target: Conversation | null,
   chat: Chat | undefined,
   scope: string | null,
 ) => {
-  const pending = useSyncExternalStore(outbox.subscribe, () => outbox.read(scope));
+  const pending = usePending(scope);
 
   useLayoutEffect(() => {
     if (scope !== null && chat) {
@@ -53,7 +58,7 @@ export const useSends = (
 
   return {
     pending,
-    send: target ? send : undefined,
+    send: target && !startingFresh(pending) ? send : undefined,
     answer: (ask: string, answer: Answer) => {
       start({
         text: "text" in answer ? answer.text : answer.choices.join(", "),

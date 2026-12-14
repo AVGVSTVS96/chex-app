@@ -32,12 +32,13 @@ interface Named {
 
 export const createChex = ({ request, send, source, upload }: Client) => {
   const media = {
-    upload: async (picked: Picked) => await upload("/media", Shared, picked),
+    upload: async (picked: Picked, signal?: AbortSignal) =>
+      await upload("/media", Shared, picked, signal),
     image: (id: MediaId) => source(`/media/${enc(id)}`),
   };
 
-  const mediaOf = async (picked: Picked[]) => {
-    const shared = await Promise.all(picked.map(media.upload));
+  const mediaOf = async (picked: Picked[], signal?: AbortSignal) => {
+    const shared = await Promise.all(picked.map(async (file) => await media.upload(file, signal)));
 
     return shared.length ? { media: shared.map((one) => one.id) } : {};
   };
@@ -157,22 +158,38 @@ export const createChex = ({ request, send, source, upload }: Client) => {
         key: string,
         picked: Picked[] = [],
         replyTo?: string,
+        signal?: AbortSignal,
       ) => {
         await send(`${threadPath(id)}/chat`, {
-          body: { text, key, replyTo, session, ...(await mediaOf(picked)) },
+          body: { text, key, replyTo, session, ...(await mediaOf(picked, signal)) },
+          signal,
         });
       },
-      fresh: async ({ id, session }: Conversation, key: string, text?: string) => {
-        await send(`${threadPath(id)}/new`, { body: { session, key, text } });
+      fresh: async (
+        { id, session }: Conversation,
+        key: string,
+        text?: string,
+        signal?: AbortSignal,
+      ) => {
+        await send(`${threadPath(id)}/new`, { body: { session, key, text }, signal });
       },
       stop: async ({ id, session }: Conversation) => {
         await send(`${threadPath(id)}/stop`, { body: { session } });
       },
-      answer: async ({ id, session }: Conversation, key: string, askId: string, answer: Answer) => {
-        await send(`${threadPath(id)}/answer`, { body: { key, askId, ...answer, session } });
+      answer: async (
+        { id, session }: Conversation,
+        key: string,
+        askId: string,
+        answer: Answer,
+        signal?: AbortSignal,
+      ) => {
+        await send(`${threadPath(id)}/answer`, {
+          body: { key, askId, ...answer, session },
+          signal,
+        });
       },
-      dismiss: async ({ id, session }: Conversation, askId: string) => {
-        await send(`${threadPath(id)}/dismiss`, { body: { askId, session } });
+      dismiss: async ({ id, session }: Conversation, askId: string, signal?: AbortSignal) => {
+        await send(`${threadPath(id)}/dismiss`, { body: { askId, session }, signal });
       },
     },
   };

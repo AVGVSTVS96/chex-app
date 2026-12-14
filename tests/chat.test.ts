@@ -5,7 +5,7 @@ import { ChannelId } from "../src/live/channels";
 import { deliveryNote, freshRequest, newKey, quoteOf, said } from "../src/live/chat";
 import type { Sent } from "../src/live/chat";
 import { linesOf } from "../src/live/general";
-import { createOutbox } from "../src/live/outbox";
+import { createOutbox, startingFresh } from "../src/live/outbox";
 import { Chat, SessionId, WorkId } from "../src/live/tasks";
 import { threadOf } from "../src/live/thread";
 
@@ -336,4 +336,31 @@ test("a lost response to /new cannot put stopped work back in the outbox", async
   ]);
   outbox.reconcile(id, stopped);
   assert.deepEqual(outbox.read(id), []);
+});
+
+test("starting fresh retires retries, blocks new sends until acknowledged and leaves other chats alone", async () => {
+  const restart = Promise.withResolvers<Sent["failed"]>();
+  const writes: string[] = [];
+
+  const outbox = createOutbox(async (sent) => {
+    writes.push(sent.text);
+
+    return sent.fresh === true ? await restart.promise : failed;
+  });
+
+  await outbox.send(id, message);
+  const [old] = outbox.read(id);
+  assert.ok(old?.failed?.again === true);
+  const starting = outbox.send(id, { ...message, text: "first", fresh: true });
+  assert.equal(startingFresh(outbox.read(id)), true);
+  assert.equal(outbox.read(id)[0]?.failed?.again, false);
+  await outbox.retry(id, old);
+  await outbox.send(id, { ...message, text: "too soon" });
+  await outbox.send(other, { ...message, id: other, text: "unrelated" });
+  restart.resolve(undefined);
+  await starting;
+  assert.equal(startingFresh(outbox.read(id)), false);
+  await outbox.send(id, { ...message, text: "second" });
+
+  assert.deepEqual(writes, [message.text, "first", "unrelated", "second"]);
 });

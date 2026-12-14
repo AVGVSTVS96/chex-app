@@ -3,8 +3,9 @@ import { useState } from "react";
 import { chex } from "@/chex";
 import { useChannelDetail, useConversation, useWorkDetail } from "@/hooks/use-channels";
 import { useFailures } from "@/hooks/use-failures";
+import { cancelSends, usePending } from "@/hooks/use-sends";
 import { newKey } from "@/live/chat";
-import { sessionOf } from "@/live/read";
+import { conversationKey, sessionOf } from "@/live/read";
 import { running, taskTitle } from "@/live/task-list";
 import type { TaskItem } from "@/live/task-list";
 import { isWorkId } from "@/live/work";
@@ -20,12 +21,15 @@ export const useExecution = (item: TaskItem) => {
   const { id } = item;
   const session = sessionOf(item);
   const active = session !== null && taskTitle(item).sign !== "done";
+  const scope = conversationKey(item);
+  const pending = usePending(scope);
 
   const act = async (action: "stop" | "new" | "dismiss") => {
     if (!active || busy) {
       return;
     }
 
+    cancelSends(scope);
     setBusy(true);
     show(undefined);
 
@@ -64,7 +68,7 @@ export const useExecution = (item: TaskItem) => {
     dismiss: () => {
       void act("dismiss");
     },
-    running: running(item),
+    running: running(item) || (active && pending.some((sent) => !sent.failed && !sent.settles)),
   };
 };
 
@@ -86,6 +90,10 @@ export const useThread = (item: TaskItem, open: boolean) => {
     setDone: (done: boolean) => {
       if (isWorkId(id)) {
         void tries.attempt(id, done ? "Not marked done" : "Not reopened", async () => {
+          if (done) {
+            cancelSends(conversationKey(item));
+          }
+
           await chex.work.setDone(id, done);
         });
       } else if (!done) {

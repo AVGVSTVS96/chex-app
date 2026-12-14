@@ -96,3 +96,56 @@ test(
     assert.equal(retried.turns.filter((turn) => turn.text === "Tulips").length, 1);
   },
 );
+
+test(
+  "stop, fresh starts and dismissal preserve one task's conversation",
+  { timeout: 20_000 },
+  async (t) => {
+    const worker = await startLocalChex();
+    t.after(worker.close);
+    const api = createChex(createClient({ url: worker.url, token: worker.token, fetch }));
+    const task = await api.work.create("Provide three options.", "initial", worker.project.id);
+    const target = { id: task.id, session: task.sessionId };
+
+    const read = async (n) => {
+      let chat = await api.chat.read(task.id);
+
+      while (chat.turns.length < n || chat.waiting.length) {
+        // oxlint-disable-next-line no-await-in-loop -- each long poll needs the version returned by the previous one
+        chat = await api.chat.read(task.id, chat.version, t.signal);
+      }
+
+      return chat;
+    };
+
+    const before = await read(2);
+    await api.chat.stop(target);
+    await api.chat.fresh(target, "empty");
+    const after = await api.chat.read(task.id);
+    assert.deepEqual(after.turns, before.turns);
+
+    await api.chat.fresh(target, "first", "Choose for me.");
+    await api.chat.fresh(target, "first", "Choose for me.");
+    const retried = await read(4);
+    assert.equal(retried.session, target.session);
+    assert.equal(retried.turns.filter((turn) => turn.text === "Choose for me.").length, 1);
+    assert.equal(retried.turns[2].key, "app:new:first");
+
+    await api.work.dismissTask(task.id);
+    await assert.rejects(api.chat.send(target, "Do not send.", "ignored"));
+    await api.work.setDone(task.id, false);
+    await api.chat.send(target, "One more.", "awake");
+    const reopened = await read(6);
+    assert.equal(reopened.turns[4].text, "One more.");
+
+    await api.channels.close(worker.project.id);
+    await assert.rejects(api.chat.send(worker.project, "Do not send.", "ignored"));
+    await api.channels.reopen(worker.project.id);
+    await api.chat.send(worker.project, "One more.", "awake");
+    const general = await api.chat.read(worker.general.id);
+    assert.equal(
+      general.turns.some((turn) => turn.text === "Choose for me." || turn.text === "One more."),
+      false,
+    );
+  },
+);

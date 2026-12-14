@@ -9,6 +9,7 @@ import { CallId, CallList, CallRecord, timeline } from "../src/live/calls";
 import { ChannelId, generalOf, sidebarChannelsOf } from "../src/live/channels";
 import { resourceOf } from "../src/live/drawer";
 import { MediaId } from "../src/live/media";
+import { createOutbox } from "../src/live/outbox";
 import { Talk } from "../src/live/talk";
 import { SessionId } from "../src/live/tasks";
 import { follow } from "../src/live/watch";
@@ -686,4 +687,48 @@ test("calls without the retired task board still list and open", async () => {
   const record = await answering({ ...summary, turns: [], moments: [] }).calls.get(live);
   assert.equal(listed.calls[0]?.tasks, 0);
   assert.deepEqual(record.tasks, []);
+});
+
+test("an upload that finishes after Stop cannot post its first message or leave a retry", async () => {
+  const upload = Promise.withResolvers<undefined>();
+  const signals: AbortSignal[] = [];
+  const posted: string[] = [];
+
+  const { chat } = createChex(
+    createClient({
+      url: chexUrl,
+      sendFile: async (_url, _file, { signal }) => {
+        signals.push(signal);
+        await upload.promise;
+
+        return { status: 201, text: JSON.stringify({ id: "m1", kind: "photo" }) };
+      },
+      fetch: async (input) => {
+        posted.push(urlOf(input));
+
+        return new Response(null, { status: 204 });
+      },
+    }),
+  );
+
+  const outbox = createOutbox(async (sent, signal) => {
+    try {
+      await chat.send(sent, sent.text, sent.key, sent.media, undefined, signal);
+    } catch {
+      return { why: "Not sent", again: true };
+    }
+  });
+
+  const photo = { uri: "file:///shot.jpg", kind: "photo" as const, type: "image/jpeg" };
+  const writing = outbox.send(thread.id, { ...thread, media: [photo], text: "Review this." });
+  outbox.cancel(thread.id);
+  assert.equal(nth(signals, 0).aborted, true);
+  await chat.stop(thread);
+  upload.resolve(undefined);
+  await writing;
+
+  const stopped = nth(outbox.read(thread.id), 0);
+  assert.equal(stopped.failed?.again, false);
+  await outbox.retry(thread.id, stopped);
+  assert.deepEqual(posted, [`${chexUrl}/v2/tasks/tk_demo/stop`]);
 });

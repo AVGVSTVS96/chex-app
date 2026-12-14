@@ -57,6 +57,11 @@ export const createClient = ({ url, token, fetch, sendFile, onPending }: Config)
       throw new Error("Set EXPO_PUBLIC_CHEX_URL to your chex address, then rebuild the app.");
     }
 
+    // WHY: the upload may have completed after Stop, before the message could be posted.
+    if (signal?.aborted ?? false) {
+      throw new Error("Cancelled");
+    }
+
     const controller = new AbortController();
 
     const abort = () => {
@@ -146,6 +151,7 @@ export const createClient = ({ url, token, fetch, sendFile, onPending }: Config)
       path: string,
       schema: S,
       file: { uri: string; type: string },
+      signal?: AbortSignal,
     ): Promise<z.output<S>> => {
       if (!sendFile) {
         throw new Error("This app can’t send files from here.");
@@ -158,13 +164,13 @@ export const createClient = ({ url, token, fetch, sendFile, onPending }: Config)
         schema,
         await reach(
           path,
-          { timeout: UPLOAD },
-          async (href, signal) => await sendFile(href, file, { headers, signal }),
+          { timeout: UPLOAD, signal },
+          async (href, active) => await sendFile(href, file, { headers, signal: active }),
         ),
       );
     },
     source: (path: string) => ({ uri: `${origin}${path}`, headers: auth }),
-    send: async (path: string, options: Omit<Options, "after" | "signal"> = {}) => {
+    send: async (path: string, options: Omit<Options, "after"> = {}) => {
       await call(path, { method: "POST", ...options, timeout: options.timeout ?? WRITE });
     },
   };

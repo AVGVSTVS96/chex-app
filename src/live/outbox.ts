@@ -4,13 +4,17 @@ import type { Chat } from "./tasks";
 
 type Message = Omit<Sent, "key" | "failed">;
 
-type Post = (sent: Sent) => Promise<Sent["failed"]>;
+type Post = (sent: Sent, signal: AbortSignal) => Promise<Sent["failed"]>;
 
 const empty: Sent[] = [];
+
+export const startingFresh = (items: Sent[]) =>
+  items.some((sent) => sent.fresh === true && !sent.failed);
 
 // WHY: a send outlives the screen that started it. Only receipts and settled asks prove delivery, since different messages can have identical text.
 export const createOutbox = (post: Post) => {
   const pending = new Map<string, Sent[]>();
+  const attempts = new WeakMap<Sent, AbortController>();
   const listeners = new Set<() => void>();
 
   const read = (scope: string | null) => (scope === null ? empty : (pending.get(scope) ?? empty));
@@ -28,7 +32,10 @@ export const createOutbox = (post: Post) => {
   };
 
   const deliver = async (scope: string, sent: Sent) => {
-    const failed = await post(sent);
+    const attempt = new AbortController();
+    attempts.set(sent, attempt);
+    const failed = await post(sent, attempt.signal);
+    attempts.delete(sent);
     const now = read(scope);
 
     // WHY: a successful answer can beat the next poll. Keep its card settled until that poll catches up.
@@ -46,8 +53,32 @@ export const createOutbox = (post: Post) => {
     }
   };
 
+  const cancel = (scope: string) => {
+    const now = read(scope);
+
+    if (!now.length) {
+      return;
+    }
+
+    for (const sent of now) {
+      attempts.get(sent)?.abort();
+    }
+
+    // WHY: a POST may already have landed. A receipt still replaces this note, but retry must never wake a stopped chat.
+    publish(
+      scope,
+      now
+        .filter((item) => !item.settles)
+        .map((item) => ({
+          ...item,
+          failed: { why: "Delivery unconfirmed", again: false },
+        })),
+    );
+  };
+
   return {
     read,
+    cancel,
     subscribe: (hear: () => void) => {
       listeners.add(hear);
 
@@ -56,6 +87,14 @@ export const createOutbox = (post: Post) => {
       };
     },
     send: async (scope: string, message: Message) => {
+      if (startingFresh(read(scope))) {
+        return;
+      }
+
+      if (message.fresh === true) {
+        cancel(scope);
+      }
+
       const { settles } = message;
       const now = read(scope);
 
