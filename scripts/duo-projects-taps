@@ -5,6 +5,7 @@ settle
 absent sidebar-channel-ch_winter
 tap sidebar-channel-ch_garden
 settle
+absent sidebar-scrim
 frame chat-channel
 tap chat-channel
 settle
