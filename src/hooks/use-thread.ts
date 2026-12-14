@@ -1,8 +1,14 @@
-import { useState } from "react";
+import { useContext, useState } from "react";
 
 import { chex } from "@/chex";
-import { useChannelDetail, useConversation, useWorkDetail } from "@/hooks/use-channels";
+import {
+  useChannelDetail,
+  useChatSnapshot,
+  useConversation,
+  useWorkDetail,
+} from "@/hooks/use-channels";
 import { useFailures } from "@/hooks/use-failures";
+import { Showing } from "@/hooks/use-field";
 import { cancelSends, usePending } from "@/hooks/use-sends";
 import { newKey } from "@/live/chat";
 import { conversationKey, sessionOf } from "@/live/read";
@@ -19,8 +25,8 @@ export const useExecution = (item: TaskItem) => {
   const [busy, setBusy] = useState(false);
   const { failed, attempt, clear } = useFailures();
   const { id } = item;
-  const session = sessionOf(item);
-  const active = session !== null && taskTitle(item).sign !== "done";
+  const { target } = useChatSnapshot(item, useContext(Showing));
+  const active = target !== null && taskTitle(item).sign !== "done";
   const scope = conversationKey(item);
   const pending = usePending(scope);
 
@@ -35,9 +41,9 @@ export const useExecution = (item: TaskItem) => {
 
     const ok = await attempt(id, failures[action], async () => {
       if (action === "new") {
-        await chex.chat.fresh({ id, session }, newKey());
+        await chex.chat.fresh(target, newKey());
       } else if (action === "stop") {
-        await chex.chat.stop({ id, session });
+        await chex.chat.stop(target);
       } else if (isWorkId(id)) {
         await chex.work.dismissTask(id);
       }
@@ -68,7 +74,7 @@ export const useExecution = (item: TaskItem) => {
     dismiss: () => {
       void act("dismiss");
     },
-    running: running(item) || (active && pending.some((sent) => !sent.failed && !sent.settles)),
+    running: active && (running(item) || pending.some((sent) => !sent.failed && !sent.settles)),
   };
 };
 

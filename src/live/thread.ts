@@ -59,7 +59,7 @@ export const threadOf = (chat: Chat | undefined, sending: Sent[]): Entry[] => {
       continue;
     }
 
-    const key = `turn ${first + i}`;
+    const key = turn.ask ? `ask ${turn.ask.id}` : `turn ${first + i}`;
 
     if (turn.at !== undefined && turn.at !== "") {
       const at = Date.parse(turn.at);

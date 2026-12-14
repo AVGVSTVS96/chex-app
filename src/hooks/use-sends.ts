@@ -63,11 +63,11 @@ export const useSends = (
       start({
         text: "text" in answer ? answer.text : answer.choices.join(", "),
         media: [],
-        settles: { ask, answer },
+        settles: { ask, answer, version: chat?.version },
       });
     },
     dismiss: (ask: string) => {
-      start({ text: "", media: [], settles: { ask, answer: null } });
+      start({ text: "", media: [], settles: { ask, answer: null, version: chat?.version } });
     },
     retry: (sent: Sent) => {
       if (scope !== null && sent.id === target?.id && sent.session === target.session) {

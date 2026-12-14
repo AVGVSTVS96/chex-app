@@ -165,6 +165,21 @@ for (const choices of [["Warm"], null]) {
   });
 }
 
+test("an older answered question leaves the outbox when it disappears from a newer snapshot", async () => {
+  const post = Promise.withResolvers<Sent["failed"]>();
+  const outbox = createOutbox(async () => await post.promise);
+  const settles = { ask: "7", answer: { text: "Warm" }, version: 5 };
+  post.resolve(undefined);
+  await outbox.send(id, { ...message, run: 1, settles });
+  const latest = { ...chat([{ from: "chex", text: "latest" }], [], 201), run: 1 };
+  outbox.reconcile(id, latest);
+  assert.equal(outbox.read(id).length, 1);
+  outbox.reconcile(id, { ...latest, version: 6, turns: [asked("open")] });
+  assert.equal(outbox.read(id).length, 1);
+  outbox.reconcile(id, { ...latest, version: 7 });
+  assert.deepEqual(outbox.read(id), []);
+});
+
 test("retrying a thread answer in Chat leaves one answered card in both views even if the retry times out", async () => {
   const timeout = Promise.withResolvers<typeof failed>();
   let attempts = 0;

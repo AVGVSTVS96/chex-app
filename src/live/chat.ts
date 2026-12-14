@@ -14,7 +14,7 @@ export interface Sent extends Conversation {
   key: string;
   text: string;
   media: Picked[];
-  settles?: { ask: string; answer: Answer | null };
+  settles?: { ask: string; answer: Answer | null; version?: number | undefined };
   fresh?: boolean;
   replyTo?: ReplyTarget;
   failed?: { why: string; again: boolean };

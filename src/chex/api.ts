@@ -173,8 +173,8 @@ export const createChex = ({ request, send, source, upload }: Client) => {
       ) => {
         await send(`${threadPath(id)}/new`, { body: { session, run, key, text }, signal });
       },
-      stop: async ({ id, session }: Conversation) => {
-        await send(`${threadPath(id)}/stop`, { body: { session } });
+      stop: async ({ id, session, run }: Conversation) => {
+        await send(`${threadPath(id)}/stop`, { body: { session, run } });
       },
       answer: async (
         { id, session }: Conversation,

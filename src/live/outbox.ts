@@ -115,7 +115,14 @@ export const createOutbox = (post: Post) => {
 
       const left = now.filter(({ key, settles, fresh }) => {
         if (settles) {
-          return !chat.turns.some(({ ask }) => ask?.id === settles.ask && ask.state !== "open");
+          const question = chat.turns.find(({ ask }) => ask?.id === settles.ask)?.ask;
+
+          // WHY: Workers reporting a run keep every open question, even outside recent history.
+          return question
+            ? question.state === "open"
+            : chat.run === undefined ||
+                settles.version === undefined ||
+                chat.version <= settles.version;
         }
 
         const receipt = fresh === true ? `app:new:${key}` : `app:${key}`;

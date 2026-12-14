@@ -178,16 +178,17 @@ test("a question is a card with what's on its way to it, and its picked answer i
   );
 
   assert.deepEqual(lines, [
-    { kind: "ask", key: "turn 0", turn: asked, ask: asked.ask },
+    { kind: "ask", key: "ask 1", turn: asked, ask: asked.ask },
     {
       kind: "ask",
-      key: "turn 2",
+      key: "ask 3",
       turn: open,
       ask: open.ask,
       count: { index: 1, total: 1 },
       sent: answer,
     },
   ]);
+  assert.equal(linesOf(chat([open]), channels, [answer])[0]?.key, lines[1]?.key);
 });
 
 test("a mirrored task and its link give one target, alongside ordinary channels", () => {

@@ -75,7 +75,10 @@ test(
     const unchanged = await api.chat.read(general.id);
     assert.deepEqual(unchanged.turns, before.turns);
     await api.chat.send(writeTarget(general, fresh), "Choose again.", "current");
+    await assert.rejects(api.chat.fresh(next, "late-bare-reset"), stale);
+    await assert.rejects(api.chat.stop(next), stale);
     const current = await api.chat.read(general.id);
+    assert.equal(current.run, fresh.run);
     assert.ok(current.turns.some((turn) => turn.text === "Choose again."));
   },
 );

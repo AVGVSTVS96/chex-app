@@ -100,7 +100,7 @@ export const useWorkDetail = (id: WorkId | null, open = true) => {
   return { detail, offline, missing };
 };
 
-export const useConversation = (item: TaskItem | undefined, open: boolean) => {
+export const useChatSnapshot = (item: TaskItem | undefined, open: boolean) => {
   const active = item && sessionOf(item) ? item : undefined;
   const id = active?.id ?? null;
   const key = active ? conversationKey(active) : null;
@@ -108,6 +108,12 @@ export const useConversation = (item: TaskItem | undefined, open: boolean) => {
   const { value, offline } = useRead(source, id, open, key);
   const target = writeTarget(active, value);
   const chat = target ? value : undefined;
+
+  return { chat, offline, key, target };
+};
+
+export const useConversation = (item: TaskItem | undefined, open: boolean) => {
+  const { chat, offline, key, target } = useChatSnapshot(item, open);
   const sends = useSends(target, chat, key);
 
   return { chat, offline, ...sends };
