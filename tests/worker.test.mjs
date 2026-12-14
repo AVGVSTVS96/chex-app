@@ -264,6 +264,9 @@ test(
     t.after(worker.close);
     const api = createChex(createClient({ url: worker.url, token: worker.token, fetch }));
     const task = await api.work.create("Provide three options.", "initial", worker.project.id);
+    const duplicate = await api.work.create("Provide three options.", "initial", worker.project.id);
+    assert.equal(duplicate.id, task.id);
+    assert.equal(duplicate.sessionId, task.sessionId);
     const target = { id: task.id, session: task.sessionId };
 
     const read = async (n) => {
@@ -278,6 +281,7 @@ test(
     };
 
     const before = await read(2);
+    assert.equal(before.turns.filter((turn) => turn.text === "Provide three options.").length, 1);
     await api.chat.stop(target);
     await api.chat.fresh(target, "empty");
     const after = await api.chat.read(task.id);
