@@ -1537,6 +1537,9 @@ case $CHEX in
 esac
 mkdir -p "$home"
 command=$*
+# Bash can resume at a stale offset if this script changes during a run.
+# Parse the final exit together with the command.
+{
 case ${1:-} in
   peek)
     start=$SECONDS
@@ -1608,3 +1611,5 @@ case ${1:-} in
   phone) phone "${2:-}" ;;
   *) die "usage: scripts/duo help | peek [dir] [url...] | dev-build [dir] | build [ref] | shoot [ref] [states] | tap [ref] [taps] | batch [ref] <spec...> | fold [ref] [states] | verify [ref] | phone [update]" ;;
 esac
+exit
+}

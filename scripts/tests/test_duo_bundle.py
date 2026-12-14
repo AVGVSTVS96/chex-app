@@ -54,6 +54,7 @@ rsync() {
 montage() { echo "$@" >"${!#}"; }
 npx() {
   echo export >>"$home/exports"
+  if [ -n "${EDIT_RUNNER:-}" ]; then echo ')' >>scripts/duo; fi
   while [ "$1" != --bundle-output ]; do shift; done
   echo "$EXPO_PUBLIC_CHEX_URL" >"$2"
   if [ -n "${EDIT_DURING_EXPORT:-}" ]; then echo edit >>src/chex/peek.ts; fi
@@ -75,6 +76,9 @@ npx() {
                                 capture_output=True, text=True, timeout=10)
         self.assertEqual(result.returncode == 0, success, result.stderr)
         return len((self.home / "exports").read_text().splitlines())
+
+    def test_edit_during_run_cannot_change_the_command_in_progress(self):
+        self.duo("peek", EDIT_RUNNER="1")
 
     def test_full_mac_uses_only_the_booted_duo(self):
         for name, lane in [("2 chex Duo", "-2"), ("chex Duo", "")]:
