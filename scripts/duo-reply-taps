@@ -20,6 +20,7 @@ drag ask-ask_lamp 160
 settle
 above-keyboard thread-unquote
 frame ask-ask_lamp
+frame ask-write
 shoot replying-ask
 tap thread-unquote
 absent thread-unquote

@@ -3,7 +3,7 @@ import { useLayoutEffect, useSyncExternalStore } from "react";
 import { chex } from "@/chex";
 import { RefusedError } from "@/chex/client";
 import { failure } from "@/hooks/use-failures";
-import type { Conversation, Sent } from "@/live/chat";
+import type { Answer, Conversation, Sent } from "@/live/chat";
 import type { Picked } from "@/live/media";
 import { createOutbox } from "@/live/outbox";
 import type { Chat, ReplyTarget } from "@/live/tasks";
@@ -14,12 +14,14 @@ const outbox = createOutbox(async (sent) => {
   const { key, text, media, settles, replyTo } = sent;
 
   try {
-    if (!settles) {
+    if (sent.fresh === true) {
+      await chex.chat.fresh(sent, key, text);
+    } else if (!settles) {
       await chex.chat.send(sent, text, key, media, replyTo?.id);
-    } else if (settles.choices) {
-      await chex.chat.answer(sent, key, settles.ask, settles.choices);
-    } else {
+    } else if (settles.answer === null) {
       await chex.chat.dismiss(sent, settles.ask);
+    } else {
+      await chex.chat.answer(sent, key, settles.ask, settles.answer);
     }
   } catch (error) {
     return { why: failure("Not sent", error), again: !(error instanceof RefusedError) };
@@ -39,24 +41,28 @@ export const useSends = (
     }
   }, [scope, chat]);
 
-  const start = (what: Pick<Sent, "text" | "media" | "settles" | "replyTo">) => {
+  const start = (what: Pick<Sent, "text" | "media" | "settles" | "replyTo" | "fresh">) => {
     if (target && scope !== null) {
       void outbox.send(scope, { ...target, ...what });
     }
   };
 
-  const send = (text: string, media: Picked[] = [], replyTo?: ReplyTarget) => {
-    start({ text, media, ...(replyTo && { replyTo }) });
+  const send = (text: string, media: Picked[] = [], replyTo?: ReplyTarget, fresh = false) => {
+    start({ text, media, fresh, ...(replyTo && { replyTo }) });
   };
 
   return {
     pending,
     send: target ? send : undefined,
-    answer: (ask: string, choices: string[]) => {
-      start({ text: choices.join(", "), media: [], settles: { ask, choices } });
+    answer: (ask: string, answer: Answer) => {
+      start({
+        text: "text" in answer ? answer.text : answer.choices.join(", "),
+        media: [],
+        settles: { ask, answer },
+      });
     },
     dismiss: (ask: string) => {
-      start({ text: "", media: [], settles: { ask, choices: null } });
+      start({ text: "", media: [], settles: { ask, answer: null } });
     },
     retry: (sent: Sent) => {
       if (scope !== null && sent.id === target?.id && sent.session === target.session) {

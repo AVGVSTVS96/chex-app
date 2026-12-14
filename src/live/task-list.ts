@@ -20,8 +20,22 @@ export const workSign = (task: Work): Sign => {
   return task.runState === "working" ? "working" : "idle";
 };
 
+export const running = (item: TaskItem) => {
+  if ("subject" in item) {
+    return item.runState === "working" && workSign(item) !== "done";
+  }
+
+  const { live } = item;
+
+  return (
+    !item.archived &&
+    !!live &&
+    (live.running || live.state === "working" || live.agents.working > 0)
+  );
+};
+
 export const workLineOf = ({ task, live, activity, workers }: WorkDetail) =>
-  task.runState === "working" && workSign(task) !== "done"
+  running(task)
     ? {
         doing: workingLines(task.doing ?? live?.doing, activity, workers),
         workers: live?.agents.working ?? 0,

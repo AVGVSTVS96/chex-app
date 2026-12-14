@@ -15,11 +15,13 @@ import {
 } from "@expo/ui/swift-ui/modifiers";
 import { useState } from "react";
 import type { ReactNode } from "react";
+import { Alert } from "react-native";
 
 import { Failure } from "@/components/tasks/parts";
 import { openURL, useFailures } from "@/hooks/use-failures";
 import { useNow } from "@/hooks/use-now";
 import type { Sent } from "@/hooks/use-sends";
+import type { Answer } from "@/live/chat";
 import type { AskTurn } from "@/live/tasks";
 import { askAction } from "@/live/thread";
 import { motion } from "@/motion";
@@ -36,7 +38,7 @@ interface Props {
   ask: AskTurn;
   count?: { index: number; total: number };
   sent?: Sent;
-  onAnswer: (choices: string[]) => void;
+  onAnswer: (answer: Answer) => void;
   onRetry: (sent: Sent) => void;
 }
 
@@ -50,7 +52,7 @@ export const AskCard = ({ ask, count, sent, onAnswer, onRetry }: Props) => {
       <Settled
         question={ask.question}
         answer={sent.text}
-        state={sent.settles?.choices === null ? "dismissed" : "answered"}
+        state={sent.settles?.answer === null ? "dismissed" : "answered"}
         sending
       />
     );
@@ -73,7 +75,7 @@ const Open = ({ ask, count, onAnswer }: Pick<Props, "ask" | "count" | "onAnswer"
 
   const press = (option: string) => {
     if (!ask.multiple) {
-      onAnswer([option]);
+      onAnswer({ choices: [option] });
 
       return;
     }
@@ -122,6 +124,27 @@ const Open = ({ ask, count, onAnswer }: Pick<Props, "ask" | "count" | "onAnswer"
           >
             Needs you
           </Text>
+          <Button
+            label="Write"
+            systemImage="square.and.pencil"
+            testID="ask-write"
+            modifiers={[accessibilityLabel("Answer in words")]}
+            onPress={() => {
+              Alert.prompt("Answer in words", ask.question, [
+                { text: "Cancel", style: "cancel" },
+                {
+                  text: "Answer",
+                  onPress: (value) => {
+                    const text = value?.trim();
+
+                    if (text !== undefined && text !== "") {
+                      onAnswer({ text });
+                    }
+                  },
+                },
+              ]);
+            }}
+          />
           {count && count.total > 1 ? (
             <Text numberOfLines={1} variant="note" tone="secondary">
               {`${count.index} of ${count.total}`}
@@ -147,7 +170,7 @@ const Open = ({ ask, count, onAnswer }: Pick<Props, "ask" | "count" | "onAnswer"
             solid
             centered
             onPress={() => {
-              onAnswer(ask.options.filter((option) => ticked.includes(option)));
+              onAnswer({ choices: ask.options.filter((option) => ticked.includes(option)) });
             }}
           />
         ) : null}

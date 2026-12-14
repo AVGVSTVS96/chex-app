@@ -25,7 +25,13 @@ const asksIn = (turns: ChatTurn[], sending: Sent[]) => {
     echoes: (turn: ChatTurn) =>
       turn.readOnly !== true &&
       turn.from === "me" &&
-      asks.some((ask) => ask.id === turn.replyTo?.id && ask.choices?.join(", ") === turn.text),
+      asks.some(
+        (ask) =>
+          ask.id === turn.answerTo &&
+          ask.choices !== undefined &&
+          turn.cancelled !== true &&
+          turn.uncertain !== true,
+      ),
     asked: (turn: ChatTurn, ask: AskTurn): Asked => {
       const index = open.indexOf(ask);
       const sent = sending.find(({ settles }) => settles?.ask === ask.id);

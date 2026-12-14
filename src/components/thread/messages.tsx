@@ -19,7 +19,8 @@ import { AskCard } from "@/components/thread/ask-card";
 import { Quoted } from "@/components/thread/quote";
 import { ResourceCard } from "@/components/thread/resource-card";
 import type { Sent } from "@/hooks/use-thread";
-import { quoteOf, said } from "@/live/chat";
+import type { Answer } from "@/live/chat";
+import { deliveryNote, quoteOf, said } from "@/live/chat";
 import type { Shown } from "@/live/media";
 import type { ChatTurn, ReplyTarget } from "@/live/tasks";
 import type { Asked as Ask } from "@/live/thread";
@@ -109,6 +110,7 @@ export const Said = ({
   children?: ReactNode;
 }) => {
   const one = said(turn, text);
+  const delivery = deliveryNote(turn);
   const gutter = variant === "chat" ? 0 : gutters.thread;
 
   if (one.kind === "chex") {
@@ -131,6 +133,13 @@ export const Said = ({
         </Text>
       ) : (
         <Bubble text={one.text} media={turn.media ?? []} markdown={turn.from === "chex"} />
+      )}
+      {delivery !== undefined && (
+        <Under>
+          <Text variant="note" tone={turn.uncertain === true ? "danger" : "secondary"}>
+            {delivery}
+          </Text>
+        </Under>
       )}
       {!compact && "label" in one ? (
         <Under hooked={one.kind === "routed"}>
@@ -184,7 +193,7 @@ export const Asked = ({
   onRetry,
 }: {
   asked: Ask;
-  onAnswer: (ask: string, choices: string[]) => void;
+  onAnswer: (ask: string, answer: Answer) => void;
   onReply: (quote: ReplyTarget) => void;
   onDismiss: (ask: string) => void;
   onRetry: (sent: Sent) => void;

@@ -159,13 +159,19 @@ test("a question is a card with what's on its way to it, and its picked answer i
     text: "Yes",
     media: [],
     total: 3,
-    settles: { ask: "3", choices: ["Yes"] },
+    settles: { ask: "3", answer: { choices: ["Yes"] } },
   };
 
   const lines = linesOf(
     chat([
       asked,
-      { id: "in_1", from: "me", text: "Morning", replyTo: { id: "1", from: "chex", text: "…" } },
+      {
+        id: "in_1",
+        from: "me",
+        text: "Morning",
+        answerTo: "1",
+        replyTo: { id: "1", from: "chex", text: "…" },
+      },
       open,
     ]),
     channels,

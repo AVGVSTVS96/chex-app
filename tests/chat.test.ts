@@ -2,7 +2,7 @@ import assert from "node:assert/strict";
 import test from "node:test";
 
 import { ChannelId } from "../src/live/channels";
-import { newKey, quoteOf, said } from "../src/live/chat";
+import { deliveryNote, freshRequest, newKey, quoteOf, said } from "../src/live/chat";
 import type { Sent } from "../src/live/chat";
 import { linesOf } from "../src/live/general";
 import { createOutbox } from "../src/live/outbox";
@@ -150,12 +150,12 @@ for (const choices of [["Warm"], null]) {
       session,
       text: choices?.join(", ") ?? "",
       media: [],
-      settles: { ask: "7", choices },
+      settles: { ask: "7", answer: choices ? { choices } : null },
     });
-    await outbox.send(id, { ...message, settles: { ask: "7", choices: ["Cool"] } });
+    await outbox.send(id, { ...message, settles: { ask: "7", answer: { choices: ["Cool"] } } });
     const [sent] = outbox.read(id);
     assert.ok(sent);
-    assert.deepEqual(sent.settles?.choices, choices);
+    assert.deepEqual(sent.settles?.answer, choices ? { choices } : null);
     outbox.reconcile(id, chat([{ from: "chex", text: "latest" }], [], 201));
     assert.deepEqual(outbox.read(id), [sent]);
     outbox.reconcile(id, chat([asked("open"), { from: "me", text: sent.text }]));
@@ -184,7 +184,7 @@ test("retrying a thread answer in Chat leaves one answered card in both views ev
     session,
     text: "Warm",
     media: [],
-    settles: { ask: thread.ask.id, choices: ["Warm"] },
+    settles: { ask: thread.ask.id, answer: { choices: ["Warm"] } },
   });
 
   const [card] = linesOf(open, [], outbox.read(id));
@@ -199,7 +199,7 @@ test("retrying a thread answer in Chat leaves one answered card in both views ev
 
   const confirmed = chat([
     { ...answered, ask: { ...answered.ask, choices: ["Warm"] } },
-    { from: "me", text: "Warm", replyTo: quoteOf(question) },
+    { from: "me", text: "Warm", answerTo: question.ask.id, replyTo: quoteOf(question) },
   ]);
 
   outbox.reconcile(id, confirmed);
@@ -314,12 +314,46 @@ test("an accepted answer stays settled through a delayed poll and cannot be sent
     return writes > 1 ? failed : undefined;
   });
 
-  const answer = { ...message, settles: { ask: "7", choices: ["Warm"] } };
+  const answer = { ...message, settles: { ask: "7", answer: { choices: ["Warm"] } } };
   await outbox.send(id, answer);
   outbox.reconcile(id, chat([asked("open")]));
   await outbox.send(id, answer);
   assert.equal(writes, 1);
   assert.equal(outbox.read(id).length, 1);
   outbox.reconcile(id, chat([asked("answered")]));
+  assert.deepEqual(outbox.read(id), []);
+});
+
+test("only an unquoted text command starts fresh", () => {
+  assert.equal(freshRequest("/new", []), "");
+  assert.equal(freshRequest("/new  pick the second", []), "pick the second");
+  assert.equal(freshRequest("/newsletter", []), undefined);
+  assert.equal(freshRequest("/new", [], quoteOf(asked("open"))), undefined);
+  assert.equal(
+    freshRequest("/new", [{ uri: "file:///a.jpg", type: "image/jpeg", kind: "photo" }]),
+    undefined,
+  );
+});
+
+test("a lost response to /new cannot put stopped work back in the outbox", async () => {
+  const outbox = createOutbox(async () => failed);
+  await outbox.send(id, { ...message, fresh: true });
+  const [sent] = outbox.read(id);
+  assert.ok(sent?.failed);
+  const turn = { from: "me", text: sent.text, key: `app:new:${sent.key}` };
+
+  const stopped = Chat.parse({
+    ...chat([]),
+    turns: [
+      { ...turn, cancelled: true },
+      { ...turn, uncertain: true },
+    ],
+  });
+
+  assert.deepEqual(stopped.turns.map(deliveryNote), [
+    "Cancelled before delivery",
+    "Delivery uncertain",
+  ]);
+  outbox.reconcile(id, stopped);
   assert.deepEqual(outbox.read(id), []);
 });

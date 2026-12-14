@@ -50,4 +50,11 @@ inactive back
 frame new-task-input
 tap Garden plan, Working
 still thread-header
+frame thread-stop
+tap thread-header
+settle
+frame drawer-stop
+frame drawer-more
+tap drawer-close
+settle
 open-up: at-fold thread-messages

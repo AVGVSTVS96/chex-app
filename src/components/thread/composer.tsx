@@ -28,7 +28,7 @@ import { gutters, labelOf, metrics, radius, space } from "@/ui/tokens";
 
 const { field, quote: strip } = metrics.thread;
 
-export type Send = (text: string, media: Picked[], replyTo?: ReplyTarget) => void;
+export type Send = (text: string, media: Picked[], replyTo?: ReplyTarget, fresh?: boolean) => void;
 
 export const Composer = ({
   input,
@@ -191,7 +191,6 @@ export const Composer = ({
   );
 };
 
-// WHY: what the field's button does with nothing to send: a thread stops its turn, Chat calls chex.
 export interface Idle {
   label: "Stop" | "Call chex";
   testID: string;

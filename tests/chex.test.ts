@@ -41,7 +41,7 @@ const sentJson = (init?: RequestInit) => Json.parse(JSON.parse(sentText(init)));
 const sentTextIfAny = (init?: RequestInit) => z.string().nullish().parse(init?.body) ?? "";
 
 const answerWith = async (response: Response) => {
-  await chexAt(async () => response).chat.answer(thread, "a", "1", ["Yes"]);
+  await chexAt(async () => response).chat.answer(thread, "a", "1", { choices: ["Yes"] });
 };
 
 const live = CallId.parse("live_1");
@@ -364,10 +364,12 @@ test("channel writes carry the session shown, including quoted milestones", asyn
   const channel = { id: ChannelId.parse("ch_2"), session: SessionId.parse("hs_2") };
   await chex.chat.send(channel, "Ship it", "app-1");
   await chex.chat.stop(channel);
-  await chex.chat.answer(channel, "app-2", "ask_1", ["Warm"]);
+  await chex.chat.answer(channel, "app-2", "ask_1", { choices: ["Warm"] });
   await chex.chat.send(channel, "Warm", "app-3", [], "7");
   await chex.chat.send(channel, "Review it", "app-4", [], "task:seeds");
   await chex.chat.dismiss(channel, "7");
+  await chex.chat.answer(channel, "app-5", "ask_2", { text: "The second approach" });
+  await chex.chat.fresh(channel, "app-6");
   assert.deepEqual(
     seen.map(({ url, init }) =>
       `${init?.method} ${url.slice(url.indexOf("/", 8))} ${sentTextIfAny(init)}`.trim(),
@@ -379,6 +381,8 @@ test("channel writes carry the session shown, including quoted milestones", asyn
       'POST /channels/ch_2/chat {"text":"Warm","key":"app-3","replyTo":"7","session":"hs_2"}',
       'POST /channels/ch_2/chat {"text":"Review it","key":"app-4","replyTo":"task:seeds","session":"hs_2"}',
       'POST /channels/ch_2/dismiss {"askId":"7","session":"hs_2"}',
+      'POST /channels/ch_2/answer {"key":"app-5","askId":"ask_2","text":"The second approach","session":"hs_2"}',
+      'POST /channels/ch_2/new {"session":"hs_2","key":"app-6"}',
     ],
   );
 });
@@ -651,9 +655,10 @@ test("a task keeps its identity across sessions and all its actions use task rou
   const { chat } = answering(null, seen);
   const conversation = { id, session: detail.task.sessionId };
   await chat.send(conversation, "Yes", "k", [], "1");
-  await chat.answer(conversation, "a", "2", ["Sure"]);
+  await chat.answer(conversation, "a", "2", { choices: ["Sure"] });
   await chat.dismiss(conversation, "3");
   await chat.stop(conversation);
+  await chat.fresh(conversation, "first", "Try again");
   assert.deepEqual(
     seen.map(({ url, init }) =>
       `${init?.method} ${url.slice(chexUrl.length)} ${sentTextIfAny(init)}`.trim(),
@@ -670,6 +675,7 @@ test("a task keeps its identity across sessions and all its actions use task rou
       'POST /v2/tasks/tk_trip/answer {"key":"a","askId":"2","choices":["Sure"],"session":"hs_next"}',
       'POST /v2/tasks/tk_trip/dismiss {"askId":"3","session":"hs_next"}',
       'POST /v2/tasks/tk_trip/stop {"session":"hs_next"}',
+      'POST /v2/tasks/tk_trip/new {"session":"hs_next","key":"first","text":"Try again"}',
     ],
   );
 });

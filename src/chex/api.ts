@@ -3,7 +3,7 @@ import * as z from "zod/mini";
 import { CallId, CallList, CallRecord } from "../live/calls";
 import { ChannelDetail, ChannelList, Made } from "../live/channels";
 import type { ChannelId } from "../live/channels";
-import type { Conversation } from "../live/chat";
+import type { Answer, Conversation } from "../live/chat";
 import { Shared } from "../live/media";
 import type { MediaId, Picked } from "../live/media";
 import { Talk } from "../live/talk";
@@ -162,16 +162,14 @@ export const createChex = ({ request, send, source, upload }: Client) => {
           body: { text, key, replyTo, session, ...(await mediaOf(picked)) },
         });
       },
+      fresh: async ({ id, session }: Conversation, key: string, text?: string) => {
+        await send(`${threadPath(id)}/new`, { body: { session, key, text } });
+      },
       stop: async ({ id, session }: Conversation) => {
         await send(`${threadPath(id)}/stop`, { body: { session } });
       },
-      answer: async (
-        { id, session }: Conversation,
-        key: string,
-        askId: string,
-        choices: string[],
-      ) => {
-        await send(`${threadPath(id)}/answer`, { body: { key, askId, choices, session } });
+      answer: async ({ id, session }: Conversation, key: string, askId: string, answer: Answer) => {
+        await send(`${threadPath(id)}/answer`, { body: { key, askId, ...answer, session } });
       },
       dismiss: async ({ id, session }: Conversation, askId: string) => {
         await send(`${threadPath(id)}/dismiss`, { body: { askId, session } });

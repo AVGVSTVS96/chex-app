@@ -7,11 +7,14 @@ export interface Conversation {
   session: SessionId;
 }
 
+export type Answer = { choices: string[] } | { text: string };
+
 export interface Sent extends Conversation {
   key: string;
   text: string;
   media: Picked[];
-  settles?: { ask: string; choices: string[] | null };
+  settles?: { ask: string; answer: Answer | null };
+  fresh?: boolean;
   replyTo?: ReplyTarget;
   failed?: { why: string; again: boolean };
 }
@@ -27,6 +30,17 @@ export const quoteOf = (turn: ChatTurn): ReplyTarget | undefined =>
         from: turn.from,
         text: (turn.ask?.question ?? turn.text).replaceAll(/\s+/gu, " ").trim(),
       };
+
+export const freshRequest = (text: string, media: Picked[], quote?: ReplyTarget) =>
+  !quote && !media.length && /^\/new(?:\s|$)/u.test(text) ? text.slice(4).trim() : undefined;
+
+export const deliveryNote = (turn: ChatTurn) => {
+  if (turn.uncertain === true) {
+    return "Delivery uncertain";
+  }
+
+  return turn.cancelled === true ? "Cancelled before delivery" : undefined;
+};
 
 export const newKey = () =>
   `app-${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 10)}`;

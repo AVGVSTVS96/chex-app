@@ -82,12 +82,12 @@ export const createOutbox = (post: Post) => {
     reconcile: (scope: string, chat: Chat) => {
       const now = read(scope);
 
-      const left = now.filter(({ key, settles }) => {
+      const left = now.filter(({ key, settles, fresh }) => {
         if (settles) {
           return !chat.turns.some(({ ask }) => ask?.id === settles.ask && ask.state !== "open");
         }
 
-        const receipt = `app:${key}`;
+        const receipt = fresh === true ? `app:new:${key}` : `app:${key}`;
 
         return (
           !chat.waiting.some((item) => item.key === receipt) &&

@@ -90,6 +90,7 @@ const Chat = () => {
               foot={foot}
               beside={paired ? thread : null}
               call={{ label: "Call chex", testID: "chat-call", onPress: callChex }}
+              waiting={(chat?.waiting.length ?? 0) > 0}
               onOpen={showThread}
               onSend={send}
               onAnswer={answer}

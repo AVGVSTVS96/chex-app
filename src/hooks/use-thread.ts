@@ -1,11 +1,72 @@
+import { useState } from "react";
+
 import { chex } from "@/chex";
 import { useChannelDetail, useConversation, useWorkDetail } from "@/hooks/use-channels";
 import { useFailures } from "@/hooks/use-failures";
+import { newKey } from "@/live/chat";
 import { sessionOf } from "@/live/read";
+import { running, taskTitle } from "@/live/task-list";
 import type { TaskItem } from "@/live/task-list";
 import { isWorkId } from "@/live/work";
 
 export type { Sent } from "@/hooks/use-sends";
+
+const failures = { stop: "Not stopped", new: "Couldn’t start fresh", dismiss: "Not dismissed" };
+
+export const useExecution = (item: TaskItem) => {
+  const [status, show] = useState<string>();
+  const [busy, setBusy] = useState(false);
+  const { failed, attempt, clear } = useFailures();
+  const { id } = item;
+  const session = sessionOf(item);
+  const active = session !== null && taskTitle(item).sign !== "done";
+
+  const act = async (action: "stop" | "new" | "dismiss") => {
+    if (!active || busy) {
+      return;
+    }
+
+    setBusy(true);
+    show(undefined);
+
+    const ok = await attempt(id, failures[action], async () => {
+      if (action === "new") {
+        await chex.chat.fresh({ id, session }, newKey());
+      } else if (action === "stop") {
+        await chex.chat.stop({ id, session });
+      } else if (isWorkId(id)) {
+        await chex.work.dismissTask(id);
+      }
+    });
+
+    if (ok && action === "new") {
+      show("Started fresh");
+    }
+
+    setBusy(false);
+  };
+
+  return {
+    active,
+    busy,
+    status,
+    failed: failed[id],
+    clear: () => {
+      show(undefined);
+      clear([id]);
+    },
+    stop: () => {
+      void act("stop");
+    },
+    fresh: () => {
+      void act("new");
+    },
+    dismiss: () => {
+      void act("dismiss");
+    },
+    running: running(item),
+  };
+};
 
 export const useThread = (item: TaskItem, open: boolean) => {
   const { id } = item;
@@ -15,12 +76,6 @@ export const useThread = (item: TaskItem, open: boolean) => {
   const { chat, offline, ...sends } = useConversation(item, open);
   const tries = useFailures();
 
-  const attempt = (what: string, action: (target: TaskItem["id"]) => Promise<void>) => {
-    void tries.attempt(id, what, async () => {
-      await action(id);
-    });
-  };
-
   return {
     chat,
     detail: detail?.channel.session === session ? detail : undefined,
@@ -28,19 +83,12 @@ export const useThread = (item: TaskItem, open: boolean) => {
     ...sends,
     offline: offline && !chat,
     failed: tries.failed[id],
-    stop: () => {
-      if (session !== null) {
-        attempt("Not stopped", async () => {
-          await chex.chat.stop({ id, session });
+    setDone: (done: boolean) => {
+      if (isWorkId(id)) {
+        void tries.attempt(id, done ? "Not marked done" : "Not reopened", async () => {
+          await chex.work.setDone(id, done);
         });
       }
-    },
-    setDone: (done: boolean) => {
-      attempt(done ? "Not marked done" : "Not reopened", async (target) => {
-        if (isWorkId(target)) {
-          await chex.work.setDone(target, done);
-        }
-      });
     },
   };
 };

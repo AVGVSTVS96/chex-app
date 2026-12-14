@@ -11,6 +11,7 @@ import { openDrawer } from "@/hooks/use-drawer";
 import { Showing } from "@/hooks/use-field";
 import { openSidebar } from "@/hooks/use-sidebar";
 import type { Channel } from "@/live/channels";
+import type { Answer } from "@/live/chat";
 import type { Line, Posted, PointerTarget } from "@/live/general";
 import { GlassButton, glass } from "@/ui/glass-button";
 import { Pressed } from "@/ui/pressed";
@@ -25,6 +26,7 @@ export const General = ({
   foot,
   beside,
   call,
+  waiting,
   onOpen,
   onSend,
   onAnswer,
@@ -36,9 +38,10 @@ export const General = ({
   foot: number;
   beside: PointerTarget["id"] | null;
   call: Idle;
+  waiting: boolean;
   onOpen: (id: PointerTarget["id"]) => void;
   onSend: Send | undefined;
-  onAnswer: (ask: string, choices: string[]) => void;
+  onAnswer: (ask: string, answer: Answer) => void;
   onDismiss: (ask: string) => void;
   onRetry: (sent: Posted) => void;
 }) => (
@@ -46,7 +49,14 @@ export const General = ({
     alignment="top"
     modifiers={[frame({ maxWidth: Infinity, maxHeight: Infinity, alignment: "top" })]}
   >
-    <Conversation variant="chat" channel={channel} foot={foot} idle={call} onSend={onSend}>
+    <Conversation
+      variant="chat"
+      channel={channel}
+      foot={foot}
+      idle={call}
+      waiting={waiting}
+      onSend={onSend}
+    >
       {(onReply) => (
         <Lines
           lines={lines}

@@ -1,5 +1,12 @@
-import { Rectangle } from "@expo/ui/swift-ui";
-import { foregroundStyle } from "@expo/ui/swift-ui/modifiers";
+import { Button, Image, Menu, Rectangle } from "@expo/ui/swift-ui";
+import {
+  accessibilityLabel,
+  background,
+  contentShape,
+  foregroundStyle,
+  frame,
+  shapes,
+} from "@expo/ui/swift-ui/modifiers";
 import { router, useGlobalSearchParams } from "expo-router";
 import { useEffect, useEffectEvent, useRef, useState } from "react";
 import { DynamicColorIOS, Pressable, StyleSheet, Text, View } from "react-native";
@@ -21,6 +28,7 @@ import { useChannelDetail, useWorkDetail } from "@/hooks/use-channels";
 import { closeDrawer, openDrawer, useOpenDrawer } from "@/hooks/use-drawer";
 import { useNow } from "@/hooks/use-now";
 import { useUnstartedTask } from "@/hooks/use-tasks";
+import { useExecution } from "@/hooks/use-thread";
 import { ChannelId } from "@/live/channels";
 import { standingLine } from "@/live/drawer";
 import { SIGN_TONE, taskTitle } from "@/live/task-list";
@@ -271,6 +279,7 @@ const Bare = () => (
 
 const Head = ({ item, now }: { item: TaskItem; now: Date }) => {
   const { name, word, sign } = taskTitle(item);
+  const execution = useExecution(item);
   const standing = "kind" in item ? standingLine(item, now) : [];
 
   return (
@@ -279,11 +288,56 @@ const Head = ({ item, now }: { item: TaskItem; now: Date }) => {
         <Text accessibilityRole="header" style={[styles.title, styles.name]}>
           {name}
         </Text>
+        {execution.running ? (
+          <Pressable
+            accessibilityRole="button"
+            accessibilityLabel="Stop"
+            testID="drawer-stop"
+            disabled={execution.busy}
+            onPress={execution.stop}
+            style={styles.quiet}
+          >
+            <Glyph name="stop.fill" size={metrics.symbol.small} color={theme.text} />
+          </Pressable>
+        ) : null}
+        {execution.active && !execution.busy ? (
+          <Host matchContents style={styles.more}>
+            <Menu
+              testID="drawer-more"
+              label={
+                <Image
+                  systemName="ellipsis"
+                  size={metrics.symbol.bar}
+                  color={theme.secondary}
+                  modifiers={[
+                    frame({ width: touch.drawer, height: touch.drawer }),
+                    background(theme.quiet, shapes.circle()),
+                    contentShape(shapes.circle()),
+                  ]}
+                />
+              }
+              modifiers={[accessibilityLabel("More")]}
+            >
+              <Button label="Start fresh" systemImage="arrow.clockwise" onPress={execution.fresh} />
+              {"subject" in item ? (
+                <Button
+                  label="Dismiss task"
+                  role="destructive"
+                  systemImage="archivebox"
+                  onPress={execution.dismiss}
+                />
+              ) : null}
+            </Menu>
+          </Host>
+        ) : null}
         <Close />
       </View>
+      {execution.failed !== undefined && (
+        <Text style={[styles.status, styles.failed]}>{execution.failed}</Text>
+      )}
       {"subject" in item && item.status === "suggested" ? null : (
         <Text testID="drawer-status" style={styles.status}>
-          <Text style={{ color: theme[SIGN_TONE[sign]] }}>{word}</Text>
+          <Text style={{ color: theme[SIGN_TONE[sign]] }}>{execution.status ?? word}</Text>
           {standing.map((part) => ` · ${part}`).join("")}
         </Text>
       )}
@@ -340,6 +394,7 @@ const styles = StyleSheet.create({
   titled: { flexDirection: "row", alignItems: "flex-start", gap: space[2] },
   title: { flex: 1, paddingTop: metrics.drawer.head.title },
   name: { ...textOf("heading"), color: theme.text },
+  more: circle(touch.drawer),
   quiet: {
     ...circle(touch.drawer),
     alignItems: "center",

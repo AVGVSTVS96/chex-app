@@ -4,6 +4,7 @@ import { padding } from "@expo/ui/swift-ui/modifiers";
 import { Chips, Pointer } from "@/components/chat/pointer";
 import { AskCard } from "@/components/thread/ask-card";
 import { Said, Sending, Stamp, Swiped, askKey } from "@/components/thread/messages";
+import type { Answer } from "@/live/chat";
 import type { Line, Posted, PointerTarget } from "@/live/general";
 import type { ReplyTarget } from "@/live/tasks";
 import { metrics } from "@/ui/tokens";
@@ -20,7 +21,7 @@ export const Lines = ({
   lines: Line[];
   beside: PointerTarget["id"] | null;
   onOpen: (id: PointerTarget["id"]) => void;
-  onAnswer: (ask: string, choices: string[]) => void;
+  onAnswer: (ask: string, answer: Answer) => void;
   onReply: (quote: ReplyTarget) => void;
   onDismiss: (ask: string) => void;
   onRetry: (sent: Posted) => void;

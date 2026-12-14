@@ -3,7 +3,7 @@ import test from "node:test";
 
 import { Channel } from "../src/live/channels";
 import { activityOf, leadOf, progressOf, resourceOf, updatesOf } from "../src/live/drawer";
-import { taskTitle, tasksOf, workLineOf } from "../src/live/task-list";
+import { running, taskTitle, tasksOf, workLineOf } from "../src/live/task-list";
 import { Work, WorkDetail } from "../src/live/work";
 import { nth } from "./nth";
 
@@ -247,4 +247,27 @@ test("only session attachment paths can be used for an authenticated preview", (
     assert.equal(item.target, undefined, url);
     assert.equal(item.note, "Preview unavailable");
   }
+});
+
+test("a pending decision doesn't hide ongoing execution or its Stop action", () => {
+  const task = Work.parse({ ...work, status: "needs_input" });
+  assert.equal(taskTitle(task).sign, "needs");
+  assert.equal(running(task), true);
+  assert.equal(running({ ...task, status: "completed" }), false);
+  assert.equal(
+    running(
+      Channel.parse({
+        ...project,
+        live: {
+          state: "needs",
+          running: false,
+          agents: { working: 1, total: 1 },
+          at,
+          since: at,
+          line: "",
+        },
+      }),
+    ),
+    true,
+  );
 });

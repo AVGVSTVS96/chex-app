@@ -25,11 +25,8 @@ export const Thread = ({
   foot: number;
   onDrawer?: (() => void) | undefined;
 }) => {
-  const { detail, pending } = thread;
+  const { detail } = thread;
   const work = thread.work ? workLineOf(thread.work) : detail && workOf(detail);
-
-  const running =
-    "runState" in channel ? channel.runState === "working" : channel.live?.running === true;
 
   return (
     <Conversation
@@ -37,11 +34,7 @@ export const Thread = ({
       variant="thread"
       foot={foot}
       onSend={thread.send}
-      idle={
-        running && !pending.some((sent) => !sent.failed)
-          ? { label: "Stop", testID: "thread-stop", onPress: thread.stop }
-          : undefined
-      }
+      waiting={(thread.chat?.waiting.length ?? 0) > 0}
       status={
         <>
           <Failure

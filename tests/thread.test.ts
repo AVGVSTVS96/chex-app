@@ -96,10 +96,10 @@ test("an answer by options is the card's alone, and a typed one stays a reply", 
   const entries = threadOf(
     talk([
       picked,
-      { id: "in_1", from: "me", text: "Yes, No", replyTo: quote(picked) },
+      { id: "in_1", from: "me", text: "Yes, No", answerTo: "1", replyTo: quote(picked) },
       typed,
-      { id: "in_2", from: "me", text: "next week", replyTo: quote(typed) },
-      { id: "in_3", from: "me", text: "Yes, No" },
+      { id: "in_2", from: "me", text: "next week", answerTo: "3", replyTo: quote(typed) },
+      { id: "in_3", from: "me", text: "Yes, No", replyTo: quote(picked) },
     ]),
     [],
   );
@@ -118,7 +118,7 @@ test("what's on its way to a question rides on its card", () => {
     text: "Yes",
     media: [],
     total: 1,
-    settles: { ask: "1", choices: ["Yes"] },
+    settles: { ask: "1", answer: { choices: ["Yes"] } },
   };
 
   const [first, second] = threadOf(talk([asking("1", "Ship it?"), asking("2", "Order it?")]), [

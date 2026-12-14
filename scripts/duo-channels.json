@@ -893,7 +893,8 @@
           "id": "2",
           "from": "chex",
           "text": "Is it the light by the door or the one on the post?"
-        }
+        },
+        "answerTo": "2"
       },
       {
         "id": "4",
