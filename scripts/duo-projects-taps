@@ -14,7 +14,9 @@ frame chat-channel
 tap chat-channel
 settle
 frame drawer-head
-tap drawer-activity
+tap activity-direct
+settle
+frame drawer-activity
 settle
 frame Read the planting list
 tap drawer-close
@@ -71,6 +73,22 @@ selected sidebar-channel-ch_garden
 tap sidebar-channel-ch_general
 settle
 absent chat-channel
+tap chat-activity
+settle
+frame activity-all
+tap activity-topic-ch_garden
+settle
+tap activity-task-tk_seeds
+settle
+frame drawer-conversation
+tap drawer-back
+settle
+frame activity-direct
+tap drawer-back
+settle
+frame activity-all
+tap drawer-close
+settle
 # This notice names the second of two open questions, well above the newest reply.
 tap pointer-tk_water
 settle
@@ -152,7 +170,7 @@ selected tasks-tab
 frame All beds covered
 tap thread-header
 settle
-tap drawer-activity
+frame drawer-activity
 settle
 tap drawer-earlier
 settle
@@ -167,7 +185,7 @@ selected chat-tab
 frame All beds covered
 tap thread-header
 settle
-tap drawer-activity
+frame drawer-activity
 settle
 tap drawer-earlier
 settle

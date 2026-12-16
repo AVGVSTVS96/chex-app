@@ -8,6 +8,9 @@ import { ChannelDetail, signOf } from "../src/live/channels";
 import type { ChannelLive } from "../src/live/channels";
 import {
   activityOf,
+  asksOf,
+  repliesAfter,
+  operationsOf,
   fileNote,
   leadOf,
   modelName,
@@ -112,9 +115,19 @@ test("the status line says where the task stands, how long, and who is on it", (
   assert.deepEqual(progressOf(done).bar, ["done", "done", "done"], "marked done, every segment is");
 });
 
-test("the lead is chex's status, or what it last said when it has written none", () => {
+test("a channel keeps its status but never repeats a chat reply as its lead", () => {
   assert.equal(leadOf(detailOf("ch_garden"))?.text, "Laying out the beds");
-  assert.match(leadOf(detailOf("ch_trip"))?.text ?? "", /^Booked Pine Hollow/u);
+  assert.equal(leadOf(detailOf("ch_trip")), undefined);
+
+  const { channel } = detailOf("ch_trip");
+
+  const detail = {
+    ...detailOf("ch_trip"),
+    channel: { ...channel, live: liveIn("working", { line: "Caught up. **Current directio…" }) },
+    steps: [],
+  };
+
+  assert.equal(leadOf(detail), undefined);
 });
 
 test("a worker shows its model and how long it has worked, or when it finished", () => {
@@ -166,15 +179,9 @@ test("a retry keeps the earlier worker's report and steps available", () => {
   assert.deepEqual(rows[1]?.steps, stopped.steps);
 });
 
-test("decisions and updates are the open ask and what chex said, newest first", () => {
-  assert.deepEqual(updatesOf(detailOf("ch_lamp"), now), [
-    {
-      id: "ask_lamp",
-      yours: true,
-      text: "Warm or cool bulb for the porch?",
-      note: "Needs input",
-    },
-  ]);
+test("open questions are separate from chat replies, which are newest first", () => {
+  assert.equal(asksOf(detailOf("ch_lamp"))[0]?.question, "Warm or cool bulb for the porch?");
+  assert.deepEqual(updatesOf(detailOf("ch_lamp"), now), []);
   assert.deepEqual(
     updatesOf(detailOf("ch_trip"), now).map((update) => [update.yours, update.note]),
     [
@@ -200,16 +207,16 @@ test("a resource says what it is and how big", () => {
 
 test("activity is the tools chex ran, newest first, with how many came before", () => {
   const trip = activityOf(detailOf("ch_trip"), 3);
-  assert.equal(trip.count, "6 steps · 1 failed", "what it said or thought is not a step");
+  assert.equal(trip.count, "5 steps · 1 failed", "what it said or thought is not a step");
   assert.deepEqual(
     trip.rows.map((row) => [row.tool, row.text, row.preview]),
     [
       ["Web", "Open pinehollow.example/book", ""],
       ["Edit", "Write notes/packing.md", ""],
-      ["Agent", "Find a cabin", ""],
+      ["Run", "Check the calendar for the weekend", ""],
     ],
   );
-  assert.equal(trip.earlier, 3);
+  assert.equal(trip.earlier, 2);
 
   const all = activityOf(detailOf("ch_trip"), 6);
   assert.deepEqual(
@@ -221,7 +228,7 @@ test("activity is the tools chex ran, newest first, with how many came before", 
   assert.equal(activityOf(detailOf("ch_backup"), 6).rows[0]?.preview, "failed");
   assert.deepEqual(
     activityOf(detailOf("ch_sync"), 6).rows.map((row) => row.preview),
-    ["exit 65", "", ""],
+    ["exit 65", ""],
     "nothing is running once the session has stopped",
   );
 });
@@ -291,4 +298,25 @@ test("the drawer rises a page wide, never over status, as board 07 places it in 
     { x: 84, width: 594, top: 36, leading: 24, trailing: 24 },
     "the column on the other side",
   );
+});
+
+test("worker operations omit messages and launches, and later replies are attributed to the main agent", () => {
+  const worker = detailOf("ch_trip").workers[0];
+  assert.ok(worker);
+  assert.deepEqual(
+    operationsOf(worker.steps, false, 6).rows.map((row) => row.kind),
+    ["web", "search"],
+  );
+  const at = "2026-12-06T23:04:11.000Z";
+  const reply = { from: "chex" as const, text: "That check doesn't block release.", at };
+
+  const turns = [
+    { ...reply, at: "2026-12-06T23:03:00.000Z" },
+    { ...reply, from: "me" as const },
+    { ...reply, via: { kind: "channel" as const, id: "ch_other", name: "Other", forwarded: true } },
+    reply,
+  ];
+
+  assert.deepEqual(repliesAfter(turns, worker.end), [reply]);
+  assert.deepEqual(repliesAfter(turns, undefined), []);
 });

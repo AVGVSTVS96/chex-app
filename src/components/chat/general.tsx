@@ -1,6 +1,6 @@
 import { Row } from "@expo/ui";
 import { ZStack } from "@expo/ui/swift-ui";
-import { accessibilityAddTraits, frame, padding } from "@expo/ui/swift-ui/modifiers";
+import { frame, padding } from "@expo/ui/swift-ui/modifiers";
 import { use } from "react";
 
 import { Lines } from "@/components/chat/lines";
@@ -8,16 +8,13 @@ import { Orb } from "@/components/chat/orb";
 import type { Idle, Send } from "@/components/thread/composer";
 import { Conversation } from "@/components/thread/conversation";
 import type { HistoryControls } from "@/hooks/use-channels";
-import { openDrawer } from "@/hooks/use-drawer";
 import { Showing } from "@/hooks/use-field";
 import { openSidebar } from "@/hooks/use-sidebar";
 import type { Channel } from "@/live/channels";
 import type { Answer } from "@/live/chat";
 import type { Line, Posted, PointerTarget } from "@/live/general";
 import type { RevealQuestion } from "@/live/thread";
-import { GlassButton, glass } from "@/ui/glass-button";
-import { Pressed } from "@/ui/pressed";
-import { Text } from "@/ui/text";
+import { GlassButton } from "@/ui/glass-button";
 import { metrics } from "@/ui/tokens";
 
 const { chat } = metrics;
@@ -78,35 +75,7 @@ export const General = ({
         />
       )}
     </Conversation>
-    {channel.kind === "general" ? (
-      <Orb />
-    ) : (
-      <Pressed
-        label={channel.name}
-        testID="chat-channel"
-        onPress={() => {
-          openDrawer(channel.id);
-        }}
-      >
-        <Text
-          variant="detail"
-          weight="semibold"
-          numberOfLines={1}
-          modifiers={[
-            accessibilityAddTraits(["isHeader"]),
-            padding({ horizontal: chat.gutter }),
-            frame({ height: metrics.tool }),
-            glass("capsule"),
-            padding({
-              top: chat.orb.top,
-              horizontal: chat.gutter + metrics.tool + metrics.head.gap,
-            }),
-          ]}
-        >
-          {channel.name}
-        </Text>
-      </Pressed>
-    )}
+    <Orb channel={channel} />
     {use(Showing) && (
       <Row
         alignment="center"

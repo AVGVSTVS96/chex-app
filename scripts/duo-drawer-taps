@@ -6,7 +6,7 @@ shoot drawer
 mark drawer-head
 tap worker-a_cabin
 frame Open three listings
-tap worker-a_cabin
+tap drawer-back
 absent Open three listings
 tap drawer-activity
 shoot activity

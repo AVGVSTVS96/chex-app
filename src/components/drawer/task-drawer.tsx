@@ -8,9 +8,8 @@ import {
   shapes,
 } from "@expo/ui/swift-ui/modifiers";
 import { router, useGlobalSearchParams } from "expo-router";
-import { useEffect, useEffectEvent, useRef, useState } from "react";
+import { useEffect, useEffectEvent, useState } from "react";
 import { DynamicColorIOS, Pressable, StyleSheet, Text, View } from "react-native";
-import type { ScrollViewInstance } from "react-native";
 import { Gesture, GestureDetector } from "react-native-gesture-handler";
 import Animated, {
   Easing,
@@ -21,16 +20,17 @@ import Animated, {
 } from "react-native-reanimated";
 import { scheduleOnRN } from "react-native-worklets";
 
-import { DrawerBody } from "@/components/drawer/body";
+import { DrawerBody, WorkerBody } from "@/components/drawer/body";
 import { Glyph } from "@/components/glyph";
 import { UNREACHED } from "@/components/tasks/parts";
-import { useChannelDetail, useWorkDetail } from "@/hooks/use-channels";
+import { useChannels, useChannelDetail, useWorkDetail } from "@/hooks/use-channels";
 import { closeDrawer, openDrawer, useOpenDrawer } from "@/hooks/use-drawer";
 import { useNow } from "@/hooks/use-now";
 import { useUnstartedTask } from "@/hooks/use-tasks";
 import { useExecution } from "@/hooks/use-thread";
 import { ChannelId } from "@/live/channels";
-import { standingLine } from "@/live/drawer";
+import type { DrawerDetail } from "@/live/drawer";
+import { standingLine, workersOf } from "@/live/drawer";
 import { SIGN_TONE, taskTitle } from "@/live/task-list";
 import type { TaskItem } from "@/live/task-list";
 import { WorkId, isWorkId } from "@/live/work";
@@ -42,6 +42,8 @@ import { circle, theme } from "@/theme";
 import { Host } from "@/ui/host";
 import { ScrollView } from "@/ui/scroll";
 import { material, metrics, radius, space, textOf, touch } from "@/ui/tokens";
+
+import { Overview, openConversation } from "./overview";
 
 const { duration, curve, scrim, letGo, resist } = motion.sheet;
 const THROW = 0.15;
@@ -70,8 +72,8 @@ export const TaskDrawer = ({ room }: { room: Room }) => {
 
   return shown === null ? null : (
     <Sheet
-      key={shown}
-      id={shown}
+      key={shown.id + String(shown.overview)}
+      root={shown}
       open={open !== null}
       room={room}
       onClosed={() => {
@@ -81,38 +83,65 @@ export const TaskDrawer = ({ room }: { room: Room }) => {
   );
 };
 
-const useDrawerDetail = (id: TaskItem["id"], open: boolean) => {
+const useDrawerDetail = ({ id, overview }: Page, open: boolean) => {
+  const directory = useChannels(open && overview);
+  const listed = overview ? directory.channels?.find((one) => one.id === id) : undefined;
   const channel = useChannelDetail(isWorkId(id) ? null : id, open);
   const task = isWorkId(id) ? id : null;
   const work = useWorkDetail(task, open);
   const source = task ? work : channel;
-  const item = task ? work.detail?.task : channel.detail?.channel;
+  const item = task ? work.detail?.task : (channel.detail?.channel ?? listed);
   const brief = unstarted(work.detail?.task);
-  const live = task ? work.detail?.live : channel.detail?.channel.live;
+  const live = task ? work.detail?.live : (channel.detail?.channel.live ?? listed?.live);
 
   return { ...source, item, brief, live };
 };
 
+interface Page {
+  id: TaskItem["id"];
+  overview: boolean;
+  worker?: string;
+}
+
 const Sheet = ({
-  id,
+  root,
   open,
   room,
   onClosed,
 }: {
-  id: TaskItem["id"];
+  root: Page;
   open: boolean;
   room: Room;
   onClosed: () => void;
 }) => {
+  const [path, setPath] = useState<Page[]>([]);
+  const page = path.at(-1) ?? root;
+  const { overview } = page;
+
+  const back = path.length
+    ? () => {
+        setPath(path.slice(0, -1));
+      }
+    : undefined;
+
+  const visit = (next: Page) => {
+    setPath([...path, next]);
+  };
+
   const { top, x, width, leading, trailing } = drawerPlace(room);
   const height = room.size.height - top;
   const still = useReducedMotion();
   const down = useSharedValue(height);
   const dim = useSharedValue(0);
   const closed = useEffectEvent(onClosed);
-  const scroll = useRef<ScrollViewInstance>(null);
-  const { detail, offline, missing, item, brief, live } = useDrawerDetail(id, open);
+
+  const { detail, offline, missing, item, brief, live } = useDrawerDetail(page, open);
   const now = useNow(open && live?.state === "working");
+
+  const worker =
+    page.worker !== undefined && detail
+      ? workersOf(detail, now).rows.find((row) => row.id === page.worker)
+      : undefined;
 
   useEffect(() => {
     const glide = still
@@ -159,7 +188,7 @@ const Sheet = ({
       </Animated.View>
       <Animated.View
         accessibilityViewIsModal
-        onAccessibilityEscape={closeDrawer}
+        onAccessibilityEscape={back ?? closeDrawer}
         testID="task-drawer"
         style={[styles.sheet, { left: x, width, height }, risen]}
       >
@@ -173,11 +202,15 @@ const Sheet = ({
             style={[styles.head, { paddingLeft: leading, paddingRight: trailing }]}
           >
             <View style={styles.grabber} />
-            {item ? <Head item={item} now={now} /> : <Bare />}
+            {item ? (
+              <Head item={item} now={now} back={back} worker={worker?.name} />
+            ) : (
+              <Bare back={back} />
+            )}
           </View>
         </GestureDetector>
         <ScrollView
-          ref={scroll}
+          key={path.length}
           testID="drawer-body"
           showsVerticalScrollIndicator={false}
           contentContainerStyle={{
@@ -186,23 +219,95 @@ const Sheet = ({
             paddingBottom: brief ? space[4] : metrics.drawer.foot + room.insets.bottom,
           }}
         >
-          {detail ? (
-            <DrawerBody
+          {item && (
+            <Content
+              item={item}
               detail={detail}
               now={now}
-              onActivity={() => {
-                scroll.current?.scrollToEnd();
-              }}
+              overview={overview}
+              worker={worker}
+              visit={visit}
+              fromOverview={root.overview}
             />
-          ) : null}
-          {missing && <Text style={styles.status}>This thread is unavailable.</Text>}
-          {!detail && offline ? <Text style={styles.status}>{UNREACHED}</Text> : null}
+          )}
+          {!item && missing && <Text style={styles.status}>This thread is unavailable.</Text>}
+          {!item && offline ? <Text style={styles.status}>{UNREACHED}</Text> : null}
         </ScrollView>
         {brief ? (
           <Actions task={brief} leading={leading} trailing={trailing} bottom={room.insets.bottom} />
         ) : null}
       </Animated.View>
     </View>
+  );
+};
+
+const Content = ({
+  item,
+  detail,
+  now,
+  overview,
+  worker,
+  visit,
+  fromOverview,
+}: {
+  item: TaskItem;
+  detail: DrawerDetail | undefined;
+  now: Date;
+  overview: boolean;
+  worker: ReturnType<typeof workersOf>["rows"][number] | undefined;
+  visit: (page: Page) => void;
+  fromOverview: boolean;
+}) => {
+  if (worker && detail) {
+    return (
+      <WorkerBody
+        item={item}
+        worker={worker}
+        end={detail.workers.find((one) => one.id === worker.id)?.end}
+      />
+    );
+  }
+
+  const body = detail ? (
+    <DrawerBody
+      detail={detail}
+      now={now}
+      onWorker={(key) => {
+        visit({ id: item.id, overview: false, worker: key });
+      }}
+    />
+  ) : null;
+
+  if (overview && "kind" in item) {
+    return (
+      <Overview
+        channel={item}
+        detail={detail && "channel" in detail ? detail : undefined}
+        visit={(id, summary) => {
+          visit({ id, overview: summary });
+        }}
+      >
+        {body}
+      </Overview>
+    );
+  }
+
+  return (
+    <>
+      {body}
+      {fromOverview && (
+        <Pressable
+          accessibilityRole="button"
+          testID="drawer-conversation"
+          style={{ paddingVertical: space[4] }}
+          onPress={() => {
+            openConversation(item);
+          }}
+        >
+          <Text style={styles.status}>Open conversation</Text>
+        </Pressable>
+      )}
+    </>
   );
 };
 
@@ -270,14 +375,37 @@ const Close = () => (
   </Pressable>
 );
 
-const Bare = () => (
+interface Back {
+  back: (() => void) | undefined;
+}
+
+const BackButton = ({ back }: Back) =>
+  back ? (
+    <Pressable
+      accessibilityLabel="Back"
+      accessibilityRole="button"
+      testID="drawer-back"
+      onPress={back}
+      style={styles.quiet}
+    >
+      <Glyph name="chevron.left" size={metrics.symbol.small} color={theme.text} />
+    </Pressable>
+  ) : null;
+
+const Bare = ({ back }: Back) => (
   <View style={styles.titled}>
+    <BackButton back={back} />
     <View style={styles.title} />
     <Close />
   </View>
 );
 
-const Head = ({ item, now }: { item: TaskItem; now: Date }) => {
+const Head = ({
+  item,
+  now,
+  back,
+  worker,
+}: Back & { item: TaskItem; now: Date; worker: string | undefined }) => {
   const { name, word, sign } = taskTitle(item);
   const execution = useExecution(item);
   const standing = "kind" in item ? standingLine(item, now) : [];
@@ -285,10 +413,11 @@ const Head = ({ item, now }: { item: TaskItem; now: Date }) => {
   return (
     <>
       <View style={styles.titled}>
+        <BackButton back={back} />
         <Text accessibilityRole="header" style={[styles.title, styles.name]}>
-          {name}
+          {worker ?? name}
         </Text>
-        {execution.running ? (
+        {worker === undefined && execution.running ? (
           <Pressable
             accessibilityRole="button"
             accessibilityLabel="Stop"
@@ -300,7 +429,7 @@ const Head = ({ item, now }: { item: TaskItem; now: Date }) => {
             <Glyph name="stop.fill" size={metrics.symbol.small} color={theme.text} />
           </Pressable>
         ) : null}
-        {execution.active && !execution.busy ? (
+        {worker === undefined && execution.active && !execution.busy ? (
           <Host matchContents style={styles.more}>
             <Menu
               testID="drawer-more"
@@ -335,7 +464,7 @@ const Head = ({ item, now }: { item: TaskItem; now: Date }) => {
       {execution.failed !== undefined && (
         <Text style={[styles.status, styles.failed]}>{execution.failed}</Text>
       )}
-      {"subject" in item && item.status === "suggested" ? null : (
+      {worker !== undefined || ("subject" in item && item.status === "suggested") ? null : (
         <Text testID="drawer-status" style={styles.status}>
           <Text style={{ color: theme[SIGN_TONE[sign]] }}>{execution.status ?? word}</Text>
           {standing.map((part) => ` · ${part}`).join("")}

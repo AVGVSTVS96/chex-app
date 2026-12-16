@@ -3,7 +3,7 @@ import type { Channel, ChannelDetail, ChannelLive, StatusStep } from "./channels
 import { linkLabel } from "./sidebar";
 import { workSign } from "./task-list";
 import { agentsInOrder, clock, took } from "./tasks";
-import type { AgentTrail, ReplyFile, StepKind, TaskStep } from "./tasks";
+import type { AgentTrail, ChatTurn, ReplyFile, StepKind, TaskStep } from "./tasks";
 import { AttachmentPath } from "./work";
 import type { WorkDetail } from "./work";
 
@@ -55,9 +55,16 @@ export const leadOf = (detail: DrawerDetail) => {
     channel: { live },
   } = detail;
 
-  return status
-    ? { text: status.summary, at: status.at }
-    : live && { text: live.line, at: live.at };
+  if (status) {
+    return { text: status.summary, at: status.at };
+  }
+
+  // WHY: The live line is a shortened copy of the last reply, even during a new turn.
+  if (!live || live.state !== "idle" || detail.steps.some((step) => step.kind === "say")) {
+    return;
+  }
+
+  return { text: live.line, at: live.at };
 };
 
 // WHY: a status is only what chex last wrote. Once its session is idle nothing is running, so a step it left in progress is drawn paused, beside when that status was written.
@@ -106,9 +113,28 @@ export const progressOf = (detail: DrawerDetail) => {
   };
 };
 
+export const repliesAfter = (turns: ChatTurn[], end: string | undefined) => {
+  if (end === undefined) {
+    return [];
+  }
+
+  const finished = Date.parse(end);
+
+  return turns
+    .filter(
+      (turn) =>
+        turn.at !== undefined &&
+        Date.parse(turn.at) > finished &&
+        turn.from === "chex" &&
+        !turn.via &&
+        turn.text.trim() !== "",
+    )
+    .reverse();
+};
+
 const WORKER_LOOKS = { done: "done", failed: "failed", stopped: "paused" } as const;
 
-export const workerLook = ({ state }: AgentTrail, live: Live): Look => {
+export const workerLook = ({ state }: AgentTrail, live: Live): Exclude<Look, "asking" | "next"> => {
   if (state === "working") {
     return exited(live) ? "paused" : "running";
   }
@@ -153,39 +179,34 @@ export const workersOf = (detail: DrawerDetail, now: Date) => {
   return { rows, count: working ? `${working} working` : String(rows.length || "") };
 };
 
-export const updatesOf = (detail: DrawerDetail, now: Date) => {
-  const asks = "task" in detail ? detail.asks : [detail.ask].flatMap((ask) => ask ?? []);
+export const asksOf = (detail: DrawerDetail) =>
+  "task" in detail ? detail.asks : [detail.ask].flatMap((ask) => ask ?? []);
 
+export const updatesOf = (detail: DrawerDetail, now: Date) => {
   const lead = leadOf(detail)?.text;
 
-  const updates =
-    "task" in detail
-      ? [...detail.updates]
-          .reverse()
-          .filter(
-            (entry) =>
-              entry.kind !== "created" &&
-              (entry.kind !== "note" || entry.text !== lead || entry.source !== null),
-          )
-          .map((entry) => ({
-            id: `update:${entry.id}`,
-            yours: entry.kind === "ask_answered",
-            text: entry.text,
-            note: [entry.source, clock(new Date(entry.at), now)].filter(Boolean).join(" · "),
-          }))
-      : detail.steps
-          .filter((step) => step.kind === "say")
-          .map((step) => ({
-            id: step.id ?? step.at,
-            yours: false,
-            text: step.text,
-            note: clock(new Date(step.at), now),
-          }));
-
-  return [
-    ...asks.map((ask) => ({ id: ask.id, yours: true, text: ask.question, note: "Needs input" })),
-    ...updates,
-  ];
+  return "task" in detail
+    ? [...detail.updates]
+        .reverse()
+        .filter(
+          (entry) =>
+            entry.kind !== "created" &&
+            (entry.kind !== "note" || entry.text !== lead || entry.source !== null),
+        )
+        .map((entry) => ({
+          id: `update:${entry.id}`,
+          yours: entry.kind === "ask_answered",
+          text: entry.text,
+          note: [entry.source, clock(new Date(entry.at), now)].filter(Boolean).join(" · "),
+        }))
+    : detail.steps
+        .filter((step) => step.kind === "say")
+        .map((step) => ({
+          id: step.id ?? step.at,
+          yours: false,
+          text: step.text,
+          note: clock(new Date(step.at), now),
+        }));
 };
 
 const FILE_KINDS: [RegExp, string][] = [
@@ -306,7 +327,15 @@ export const activityOf = (detail: DrawerDetail, shown: number) => {
   const live = liveOf(detail);
   const steps = "task" in detail ? detail.activity : detail.steps;
   const active = !!live && live.state !== "idle" && !exited(live);
-  const acts = steps.filter((step) => step.kind !== "think" && step.kind !== "say");
+
+  return operationsOf(steps, active, shown);
+};
+
+export const operationsOf = (steps: TaskStep[], active: boolean, shown: number) => {
+  const acts = steps.filter(
+    (step) => step.kind !== "think" && step.kind !== "say" && step.kind !== "agent",
+  );
+
   const failed = acts.filter((step) => step.state === "failed").length;
 
   return {

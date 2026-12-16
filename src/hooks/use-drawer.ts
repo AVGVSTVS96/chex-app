@@ -7,10 +7,15 @@ import type { Preview } from "@/live/drawer";
 import { MediaId } from "@/live/media";
 import type { TaskItem } from "@/live/task-list";
 
-let opened: TaskItem["id"] | null = null;
+interface Destination {
+  id: TaskItem["id"];
+  overview: boolean;
+}
+
+let opened: Destination | null = null;
 const listeners = new Set<() => void>();
 
-const set = (channel: TaskItem["id"] | null) => {
+const set = (channel: Destination | null) => {
   opened = channel;
 
   for (const heard of listeners) {
@@ -19,7 +24,11 @@ const set = (channel: TaskItem["id"] | null) => {
 };
 
 export const openDrawer = (channel: TaskItem["id"]) => {
-  set(channel);
+  set({ id: channel, overview: false });
+};
+
+export const openActivity = (id: TaskItem["id"]) => {
+  set({ id, overview: true });
 };
 
 export const closeDrawer = () => {

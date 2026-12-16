@@ -2,8 +2,15 @@ import assert from "node:assert/strict";
 import test from "node:test";
 
 import { Channel } from "../src/live/channels";
-import { activityOf, leadOf, progressOf, resourceOf, updatesOf } from "../src/live/drawer";
-import { running, selectedTask, taskTitle, tasksOf, activeWork } from "../src/live/task-list";
+import { asksOf, activityOf, leadOf, progressOf, resourceOf, updatesOf } from "../src/live/drawer";
+import {
+  activityGroups,
+  running,
+  selectedTask,
+  taskTitle,
+  tasksOf,
+  activeWork,
+} from "../src/live/task-list";
 import { Work, WorkDetail } from "../src/live/work";
 import { nth } from "./nth";
 
@@ -178,10 +185,13 @@ test("the drawer shows task steps, open questions and updates even when their ID
   assert.equal(activityOf(detail, 3).rows[0]?.text, "Train times");
   const updates = updatesOf(detail, new Date(at));
   assert.deepEqual(
-    updates.map(({ text }) => text),
-    ["Any time?", "Dates confirmed"],
+    asksOf(detail).map((ask) => ask.question),
+    ["Any time?"],
   );
-  assert.equal(new Set(updates.map(({ id }) => id)).size, updates.length);
+  assert.deepEqual(
+    updates.map((update) => update.text),
+    ["Dates confirmed"],
+  );
 });
 
 test("task resources distinguish internal links, public pages and uploads", () => {
@@ -278,4 +288,29 @@ test("a pending decision doesn't hide ongoing execution or its Stop action", () 
     ),
     true,
   );
+});
+
+test("General groups active tasks by project and project activity excludes unrelated work", () => {
+  const general = Channel.parse({ ...project, id: "ch_general", kind: "general", name: "General" });
+
+  const items = [
+    work,
+    Work.parse({ ...work, id: "tk_ready", status: "ready", runState: "idle" }),
+    Work.parse({ ...work, id: "tk_ask", channelId: null, status: "needs_input" }),
+    Work.parse({ ...work, id: "tk_done", status: "completed" }),
+    Work.parse({ ...work, id: "tk_idle", runState: "idle" }),
+    Work.parse({ ...work, id: "tk_idea", sessionId: null, status: "suggested" }),
+  ];
+
+  const groups = (owner: Channel) =>
+    activityGroups(owner, items, [general, project]).map(([id, lines]) => [
+      id,
+      lines.map((line) => line.item.id),
+    ]);
+
+  assert.deepEqual(groups(general), [
+    [null, ["tk_ask"]],
+    [project.id, ["tk_trip", "tk_ready"]],
+  ]);
+  assert.deepEqual(groups(project), [[project.id, ["tk_trip", "tk_ready"]]]);
 });

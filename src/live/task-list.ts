@@ -145,3 +145,30 @@ export const tasksOf = (items: Work[], channels: Channel[] = []) => {
 
   return { now, suggestions: suggestions.sort(newest), earlier: earlier.sort(newest) };
 };
+
+export const activityGroups = (owner: Channel, tasks: Work[], channels: Channel[]) => {
+  const groups = new Map<Work["channelId"], TaskLine[]>();
+
+  for (const line of tasksOf(tasks, channels).now) {
+    const { item, sign } = line;
+
+    if (
+      !item.sessionId ||
+      (sign === "idle" && item.status !== "ready") ||
+      (owner.kind !== "general" && item.channelId !== owner.id)
+    ) {
+      continue;
+    }
+
+    const key = item.channelId;
+    const group = groups.get(key);
+
+    if (group) {
+      group.push(line);
+    } else {
+      groups.set(key, [line]);
+    }
+  }
+
+  return [...groups];
+};

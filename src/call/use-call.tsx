@@ -194,6 +194,16 @@ const endedBeforeSent = () => {
   Alert.alert("The call has ended", "What you picked wasn’t sent.");
 };
 
+export const useVoiceAppearance = () => {
+  const { persona, preferences } = useProvided(Session);
+
+  return {
+    variant: persona.variant,
+    color: preferences.personaColor,
+    palette: preferences.opalPalette,
+  };
+};
+
 export const useMicHeld = () => {
   const { session } = useProvided(Session);
 
