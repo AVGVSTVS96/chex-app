@@ -1,17 +1,19 @@
 import { signOf } from "./channels";
-import type { Channel, ChannelDetail, ChannelLive, StatusStep } from "./channels";
+import type { Channel, ChannelDetail, ChannelLive } from "./channels";
 import { linkLabel } from "./sidebar";
 import { workSign } from "./task-list";
 import { agentsInOrder, clock, took } from "./tasks";
 import type { AgentTrail, ChatTurn, ReplyFile, StepKind, TaskStep } from "./tasks";
 import { AttachmentPath } from "./work";
-import type { WorkDetail } from "./work";
+import type { Work, WorkDetail } from "./work";
 
 export type Look = "done" | "running" | "asking" | "failed" | "paused" | "next";
 
 export type DrawerDetail = WorkDetail | ChannelDetail;
 
 type Live = ChannelLive | undefined;
+
+type PlanStep = Work["steps"][number];
 
 const liveOf = (detail: DrawerDetail) => ("task" in detail ? detail.live : detail.channel.live);
 
@@ -39,45 +41,32 @@ export const standingLine = (channel: Channel, now: Date) => {
 };
 
 export const leadOf = (detail: DrawerDetail) => {
-  if ("task" in detail) {
-    const { task } = detail;
-    const text = task.description ?? task.line;
-
-    if (task.status === "suggested") {
-      return { text: task.description ?? "", at: task.createdAt };
-    }
-
-    return text !== null && text !== "" ? { text, at: task.updatedAt } : undefined;
-  }
-
-  const {
-    status,
-    channel: { live },
-  } = detail;
-
-  if (status) {
-    return { text: status.summary, at: status.at };
-  }
-
-  // WHY: The live line is a shortened copy of the last reply, even during a new turn.
-  if (!live || live.state !== "idle" || detail.steps.some((step) => step.kind === "say")) {
+  if ("channel" in detail) {
     return;
   }
 
-  return { text: live.line, at: live.at };
+  const { task } = detail;
+
+  if (task.status === "suggested") {
+    return { text: task.description ?? "", at: task.createdAt };
+  }
+
+  const text = task.description ?? task.line;
+
+  return text !== null && text !== "" ? { text, at: task.updatedAt } : undefined;
 };
 
-// WHY: a status is only what chex last wrote. Once its session is idle nothing is running, so a step it left in progress is drawn paused, beside when that status was written.
-export const stepLook = (state: StatusStep["state"], live: Live): Look => {
-  if (state === "done") {
+// WHY: once a session is idle nothing is running, so a step it left in progress is drawn paused.
+export const stepLook = (status: PlanStep["status"], live: Live): Look => {
+  if (status === "completed") {
     return "done";
   }
 
-  if (state === "pending") {
+  if (status === "pending") {
     return "next";
   }
 
-  if (state === "waiting") {
+  if (status === "waiting") {
     return live?.state === "needs" && !exited(live) ? "asking" : "paused";
   }
 
@@ -89,27 +78,14 @@ export const stepLook = (state: StatusStep["state"], live: Live): Look => {
 };
 
 export const progressOf = (detail: DrawerDetail) => {
-  const live = liveOf(detail);
-  const done = "task" in detail ? workSign(detail.task) === "done" : detail.channel.archived;
-
-  const plan: StatusStep[] =
-    "task" in detail
-      ? detail.task.steps.map(({ status, title, note }) => ({
-          title,
-          note,
-          state: status === "completed" ? "done" : status,
-        }))
-      : (detail.status?.steps ?? []);
-
-  const steps = plan.map((step) => ({
-    ...step,
-    look: stepLook(step.state, live),
-  }));
+  const plan = "task" in detail ? detail.task.steps : [];
+  const done = "task" in detail && workSign(detail.task) === "done";
+  const steps = plan.map((step) => ({ ...step, look: stepLook(step.status, liveOf(detail)) }));
 
   return {
     steps,
     bar: steps.map(({ look }) => (done ? "done" : look)),
-    count: `${steps.filter((step) => step.state === "done").length} of ${steps.length}`,
+    count: `${steps.filter((step) => step.status === "completed").length} of ${steps.length}`,
   };
 };
 
@@ -182,31 +158,31 @@ export const workersOf = (detail: DrawerDetail, now: Date) => {
 export const asksOf = (detail: DrawerDetail) =>
   "task" in detail ? detail.asks : [detail.ask].flatMap((ask) => ask ?? []);
 
-export const updatesOf = (detail: DrawerDetail, now: Date) => {
-  const lead = leadOf(detail)?.text;
+const stepsOf = (detail: DrawerDetail) => ("task" in detail ? detail.activity : detail.steps);
 
-  return "task" in detail
-    ? [...detail.updates]
-        .reverse()
-        .filter(
-          (entry) =>
-            entry.kind !== "created" &&
-            (entry.kind !== "note" || entry.text !== lead || entry.source !== null),
-        )
-        .map((entry) => ({
-          id: `update:${entry.id}`,
-          yours: entry.kind === "ask_answered",
-          text: entry.text,
-          note: [entry.source, clock(new Date(entry.at), now)].filter(Boolean).join(" · "),
-        }))
-    : detail.steps
-        .filter((step) => step.kind === "say")
-        .map((step) => ({
-          id: step.id ?? step.at,
-          yours: false,
-          text: step.text,
-          note: clock(new Date(step.at), now),
-        }));
+const LIFECYCLE = new Set(["created", "started"]);
+
+export const updatesOf = (detail: DrawerDetail, now: Date) => {
+  const said = stepsOf(detail)
+    .filter((step) => step.kind === "think")
+    .map(({ id, at, text }) => ({ id: `step:${id ?? at}`, at, text, yours: false, source: null }));
+
+  const saved = ("task" in detail ? detail.updates : [])
+    .filter((entry) => !LIFECYCLE.has(entry.kind))
+    .map(({ id, at, text, kind, source }) => ({
+      id: `update:${id}`,
+      at,
+      text,
+      yours: kind === "ask_answered",
+      source,
+    }));
+
+  return [...said, ...saved]
+    .sort((a, b) => Date.parse(b.at) - Date.parse(a.at))
+    .map(({ at, source, ...update }) => ({
+      ...update,
+      note: [source, clock(new Date(at), now)].filter(Boolean).join(" · "),
+    }));
 };
 
 const FILE_KINDS: [RegExp, string][] = [
@@ -325,10 +301,9 @@ export const activityRow = (step: TaskStep, i: number, active: boolean) => ({
 
 export const activityOf = (detail: DrawerDetail, shown: number) => {
   const live = liveOf(detail);
-  const steps = "task" in detail ? detail.activity : detail.steps;
   const active = !!live && live.state !== "idle" && !exited(live);
 
-  return operationsOf(steps, active, shown);
+  return operationsOf(stepsOf(detail), active, shown);
 };
 
 export const operationsOf = (steps: TaskStep[], active: boolean, shown: number) => {

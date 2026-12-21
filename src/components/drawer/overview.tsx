@@ -8,7 +8,7 @@ import { Glyph } from "@/components/glyph";
 import { closeDrawer } from "@/hooks/use-drawer";
 import { useTaskList } from "@/hooks/use-tasks";
 import type { Channel, ChannelDetail } from "@/live/channels";
-import { activityOf, leadOf, plain } from "@/live/drawer";
+import { activityOf, plain } from "@/live/drawer";
 import { activeWork, activityGroups, SIGN_TONE } from "@/live/task-list";
 import type { TaskItem, TaskLine } from "@/live/task-list";
 import { hairline, theme } from "@/theme";
@@ -33,9 +33,8 @@ type Visit = (id: TaskItem["id"], overview: boolean) => void;
 const directWork = (channel: Channel, detail: ChannelDetail | undefined) => {
   const doing = activeWork(channel, [])?.doing[0];
   const latest = detail ? activityOf(detail, 1).rows[0] : undefined;
-  const summary = detail ? leadOf(detail)?.text : channel.status;
   const action = doing === "Working" ? undefined : doing;
-  const preview = action ?? latest?.text ?? summary ?? "";
+  const preview = action ?? latest?.text ?? "";
   const heading = action === undefined ? `${channel.name} activity` : "Working now";
 
   return { heading, preview };

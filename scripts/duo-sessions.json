@@ -29,7 +29,21 @@
         "runState": "working",
         "line": "Laying out the beds: `tomatoes` by the fence, **herbs** near the door, and the rest along the path",
         "doing": "Laying out the beds",
-        "steps": [],
+        "steps": [
+          {
+            "title": "Measure the beds",
+            "status": "completed"
+          },
+          {
+            "title": "Order seeds",
+            "status": "in_progress",
+            "note": "Two shops left"
+          },
+          {
+            "title": "Plan the watering",
+            "status": "pending"
+          }
+        ],
         "createdAt": "2026-12-08T08:40:00.000Z",
         "updatedAt": "2026-12-08T08:44:00.000Z",
         "completedAt": null,
@@ -80,7 +94,17 @@
         "runState": "cut",
         "line": "Grouping 212 crash logs by stack",
         "doing": null,
-        "steps": [],
+        "steps": [
+          {
+            "title": "Group the crash logs",
+            "status": "in_progress",
+            "note": "212 logs"
+          },
+          {
+            "title": "Bisect the release",
+            "status": "pending"
+          }
+        ],
         "createdAt": "2026-12-08T08:02:00.000Z",
         "updatedAt": "2026-12-08T08:20:00.000Z",
         "completedAt": null,
@@ -313,7 +337,21 @@
       "runState": "working",
       "line": "Laying out the beds: `tomatoes` by the fence, **herbs** near the door, and the rest along the path",
       "doing": "Laying out the beds",
-      "steps": [],
+      "steps": [
+        {
+          "title": "Measure the beds",
+          "status": "completed"
+        },
+        {
+          "title": "Order seeds",
+          "status": "in_progress",
+          "note": "Two shops left"
+        },
+        {
+          "title": "Plan the watering",
+          "status": "pending"
+        }
+      ],
       "createdAt": "2026-12-08T08:40:00.000Z",
       "updatedAt": "2026-12-08T08:44:00.000Z",
       "completedAt": null,
@@ -432,11 +470,7 @@
         "working": 2,
         "total": 2
       },
-      "doing": "Laying out the beds",
-      "progress": {
-        "done": 1,
-        "total": 3
-      }
+      "doing": "Laying out the beds"
     }
   },
   "/v2/tasks/tk_garden/chat": {
@@ -715,7 +749,17 @@
       "runState": "cut",
       "line": "Grouping 212 crash logs by stack",
       "doing": null,
-      "steps": [],
+      "steps": [
+        {
+          "title": "Group the crash logs",
+          "status": "in_progress",
+          "note": "212 logs"
+        },
+        {
+          "title": "Bisect the release",
+          "status": "pending"
+        }
+      ],
       "createdAt": "2026-12-08T08:02:00.000Z",
       "updatedAt": "2026-12-08T08:20:00.000Z",
       "completedAt": null,
