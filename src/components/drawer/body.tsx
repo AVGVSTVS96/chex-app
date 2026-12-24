@@ -65,7 +65,9 @@ export const DrawerBody = ({
   const progress = progressOf(detail);
   const workers = workersOf(detail, now);
 
+  const [all, setAll] = useState(false);
   const updates = updatesOf(detail, now);
+  const shown = all ? updates : updates.slice(0, drawer.updates.shown);
   const automatic = showRecent(detail, updates.length);
 
   return (
@@ -114,15 +116,12 @@ export const DrawerBody = ({
       {!progress.steps.length && <Current item={item} detail={detail} automatic={automatic} />}
       {automatic && <Activity detail={detail} initialOpen />}
       {updates.length ? (
-        <Section
-          name={"task" in detail ? "Decisions and updates" : "Chat replies"}
-          count={String(updates.length)}
-        >
-          {updates.map((update, i) => (
+        <Section name="Updates" count={String(updates.length)}>
+          {shown.map((update, i) => (
             <Line
               key={update.id}
               mark={<Dot yours={update.yours} />}
-              join={i < updates.length - 1 ? "dot" : undefined}
+              join={i < shown.length - 1 ? "dot" : undefined}
             >
               <Details
                 testID={`update-${update.id}`}
@@ -141,6 +140,20 @@ export const DrawerBody = ({
               </Details>
             </Line>
           ))}
+          {updates.length > drawer.updates.shown ? (
+            <Pressable
+              accessibilityRole="button"
+              testID="drawer-updates"
+              hitSlop={space[2]}
+              onPress={() => {
+                setAll(!all);
+              }}
+            >
+              <Text style={styles.note}>
+                {all ? "Show fewer" : `Show all ${updates.length} updates`}
+              </Text>
+            </Pressable>
+          ) : null}
         </Section>
       ) : null}
       {workers.rows.length ? (

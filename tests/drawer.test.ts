@@ -23,6 +23,7 @@ import {
   workersOf,
 } from "../src/live/drawer";
 import { clock } from "../src/live/tasks";
+import { WorkDetail } from "../src/live/work";
 import { drawerPlace } from "../src/screens/drawer-place";
 
 const answers = z
@@ -30,6 +31,12 @@ const answers = z
   .parse(JSON.parse(readFileSync("scripts/duo-channels.json", "utf-8")));
 
 const detailOf = (id: string) => ChannelDetail.parse(answers[`/channels/${id}`]);
+
+const tasks = z
+  .record(z.string(), z.unknown())
+  .parse(JSON.parse(readFileSync("scripts/duo-sessions.json", "utf-8")));
+
+const taskOf = (id: string) => WorkDetail.parse(tasks[`/v2/tasks/${id}`]);
 
 const liveIn = (state: ChannelLive["state"], more: Partial<ChannelLive> = {}): ChannelLive => ({
   state,
@@ -50,23 +57,22 @@ test("a step left in progress is drawn paused once its session is idle", () => {
   assert.equal(stepLook("in_progress", liveIn("idle")), "paused");
   assert.equal(stepLook("in_progress", undefined), "paused");
 
-  const crash = detailOf("ch_crash");
-  assert.equal(crash.channel.live?.state, "idle");
+  const crash = taskOf("tk_crash");
+  assert.equal(crash.live?.state, "idle");
   assert.deepEqual(
-    progressOf(crash).steps.map((step) => [step.state, step.look]),
+    progressOf(crash).steps.map((step) => [step.status, step.look]),
     [
       ["in_progress", "paused"],
       ["pending", "next"],
     ],
   );
-  assert.equal(leadOf(crash)?.at, crash.status?.at, "beside when that status was written");
 });
 
 test("a failed session reads as stopped even while the server still calls it working", () => {
   const left = liveIn("working", { failed: true, agents: { working: 1, total: 1 } });
   assert.equal(stepLook("in_progress", left), "failed");
   assert.equal(stepLook("waiting", left), "paused");
-  assert.equal(stepLook("done", left), "done");
+  assert.equal(stepLook("completed", left), "done");
   assert.equal(stepLook("pending", left), "next");
 
   const sync = detailOf("ch_sync");
@@ -78,7 +84,7 @@ test("a failed session reads as stopped even while the server still calls it wor
     "when it stopped, not how long it has worked or who is on it",
   );
   assert.deepEqual(
-    progressOf(sync).bar,
+    progressOf({ ...taskOf("tk_garden"), live: sync.channel.live }).bar,
     ["done", "failed", "next"],
     "the step it was on when it stopped",
   );
@@ -102,8 +108,11 @@ test("the status line says where the task stands, how long, and who is on it", (
   const garden = detailOf("ch_garden");
   assert.equal(signOf(garden.channel), "working");
   assert.deepEqual(standingLine(garden.channel, now), ["11 min", "2 workers"]);
-  assert.deepEqual(progressOf(garden).bar, ["done", "running", "next"]);
-  assert.equal(progressOf(garden).count, "1 of 3");
+  assert.deepEqual(progressOf(garden).steps, [], "only tasks have steps");
+
+  const task = taskOf("tk_garden");
+  assert.deepEqual(progressOf(task).bar, ["done", "running", "next"]);
+  assert.equal(progressOf(task).count, "1 of 3");
 
   const lamp = detailOf("ch_lamp");
   assert.equal(signOf(lamp.channel), "needs");
@@ -112,22 +121,18 @@ test("the status line says where the task stands, how long, and who is on it", (
   const done = { ...garden, channel: { ...garden.channel, archived: true } };
   assert.equal(signOf(done.channel), "done");
   assert.deepEqual(standingLine(done.channel, now), []);
-  assert.deepEqual(progressOf(done).bar, ["done", "done", "done"], "marked done, every segment is");
+  assert.deepEqual(
+    progressOf({ ...task, task: { ...task.task, status: "completed" } }).bar,
+    ["done", "done", "done"],
+    "marked done, every segment is",
+  );
 });
 
-test("a channel keeps its status but never repeats a chat reply as its lead", () => {
-  assert.equal(leadOf(detailOf("ch_garden"))?.text, "Laying out the beds");
-  assert.equal(leadOf(detailOf("ch_trip")), undefined);
-
-  const { channel } = detailOf("ch_trip");
-
-  const detail = {
-    ...detailOf("ch_trip"),
-    channel: { ...channel, live: liveIn("working", { line: "Caught up. **Current directio…" }) },
-    steps: [],
-  };
-
-  assert.equal(leadOf(detail), undefined);
+test("a task leads with its description, else its last reply, and a channel's reply stays in its chat", () => {
+  const { task, ...detail } = taskOf("tk_garden");
+  assert.equal(leadOf({ ...detail, task: { ...task, description: "Plan it" } })?.text, "Plan it");
+  assert.equal(leadOf({ ...detail, task })?.text, task.line);
+  assert.equal(leadOf(detailOf("ch_garden")), undefined);
 });
 
 test("a worker shows its model and how long it has worked, or when it finished", () => {
@@ -179,16 +184,36 @@ test("a retry keeps the earlier worker's report and steps available", () => {
   assert.deepEqual(rows[1]?.steps, stopped.steps);
 });
 
-test("open questions are separate from chat replies, which are newest first", () => {
+test("updates are what the agent said as it worked, beside answers and results, newest first", () => {
   assert.equal(asksOf(detailOf("ch_lamp"))[0]?.question, "Warm or cool bulb for the porch?");
-  assert.deepEqual(updatesOf(detailOf("ch_lamp"), now), []);
   assert.deepEqual(
-    updatesOf(detailOf("ch_trip"), now).map((update) => [update.yours, update.note]),
+    updatesOf(detailOf("ch_trip"), now).map(({ text }) => text),
+    ["Replied with the booking."],
+    "replies stay in the chat",
+  );
+
+  const entry = { source: null, at: "2026-12-08T08:45:00.000Z" };
+
+  const detail = {
+    ...taskOf("tk_garden"),
+    updates: [
+      { ...entry, id: "1", kind: "started", text: "Started" },
+      { ...entry, id: "2", kind: "ask_answered", text: "Which shop? — The nearer one" },
+      { ...entry, id: "3", kind: "ready", text: "The plan fits.", at: "2026-12-08T08:50:00.000Z" },
+    ],
+  };
+
+  const updates = updatesOf(detail, now);
+  assert.deepEqual(
+    updates.map(({ yours, note }) => [yours, note]),
     [
-      [false, shownAt("2026-12-08T07:09:00.000Z")],
-      [false, shownAt("2026-12-06T23:05:00.000Z")],
+      [false, shownAt("2026-12-08T08:50:00.000Z")],
+      [true, shownAt("2026-12-08T08:45:00.000Z")],
+      [false, shownAt("2026-12-08T08:40:40.000Z")],
     ],
   );
+  assert.equal(updates[0]?.text, "The plan fits.");
+  assert.match(updates[2]?.text ?? "", /^Two things can run side by side/u);
 });
 
 test("a resource says what it is and how big", () => {

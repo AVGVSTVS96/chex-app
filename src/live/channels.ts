@@ -17,7 +17,6 @@ export const ChannelLive = z.object({
   since: z.string(),
   agents: z.object({ working: z.number(), total: z.number() }),
   doing: z.optional(z.string()),
-  progress: z.optional(z.object({ done: z.number(), total: z.number() })),
   failed: z.optional(z.boolean()),
   cut: z.optional(z.boolean()),
 });
@@ -29,7 +28,6 @@ export const Channel = z.object({
   name: z.string(),
   kind: z.catch(z.enum(["general", "channel"]), "channel"),
   session: SessionId,
-  status: z.optional(z.nullable(z.string())),
   workspace: z.optional(z.nullable(z.string())),
   archived: z.boolean(),
   updatedAt: z.string(),
@@ -44,17 +42,9 @@ export type ChannelList = z.infer<typeof ChannelList>;
 
 export const Made = z.object({ channel: Channel });
 
-const StatusStep = z.object({
-  title: z.string(),
-  state: z.catch(z.enum(["pending", "in_progress", "waiting", "done"]), "pending"),
-  note: z.optional(z.string()),
-});
-
 export const Ask = OpenAsk;
 
 export type Ask = z.infer<typeof Ask>;
-
-export type StatusStep = z.infer<typeof StatusStep>;
 
 export const ChannelDetail = z.object({
   stamp: z.optional(z.string()),
@@ -62,9 +52,6 @@ export const ChannelDetail = z.object({
   channel: Channel,
   steps: z.array(TaskStep),
   workers: z.array(AgentTrail),
-  status: z.optional(
-    z.object({ summary: z.string(), steps: z.optional(z.array(StatusStep)), at: z.string() }),
-  ),
   ask: z.optional(Ask),
   files: z.array(ReplyFile),
 });

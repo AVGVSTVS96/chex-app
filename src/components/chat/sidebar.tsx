@@ -160,7 +160,7 @@ const Branched = ({
       </RNHostView>
       <Row alignment="center" spacing={row.gap} modifiers={[WIDE]}>
         <Icon name="number" size={row.icon} color={theme.secondary} />
-        <Words name={channel.name} about={channel.workspace ?? channel.status ?? undefined} />
+        <Words name={channel.name} about={channel.workspace ?? undefined} />
         {sign ? <Signed sign={sign} /> : null}
       </Row>
     </ChannelRow>
