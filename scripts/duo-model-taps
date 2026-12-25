@@ -1,0 +1,28 @@
+# The composer's model menu: a choice shows at once, and stays on one row until the text wraps.
+# ANSWERS=scripts/duo-sessions.json CHEX=kept scripts/duo tap <ref> scripts/duo-model-taps
+launch chexapp:///chat
+wait 2
+shoot rest
+tap thread-model
+wait 1
+shoot menu
+tap Opus 5.6
+wait 1
+shoot chosen
+tap thread-model
+wait 1
+tap Effort
+wait 1
+shoot effort
+tap High
+wait 1
+type thread-input Short
+shoot short
+above-keyboard thread-model
+type thread-input  but this one keeps going until it has to wrap onto a second line of the composer
+wait 1
+shoot tall
+above-keyboard thread-model
+swipe-down thread-messages
+no-keyboard
+shoot tall-rest

@@ -1,5 +1,6 @@
 import * as z from "zod/mini";
 
+import { Agent } from "./agent";
 import { timeOfDay } from "./calls";
 import { Shared } from "./media";
 
@@ -143,6 +144,7 @@ export const Chat = z.object({
   run: z.optional(z.number()),
   version: z.number(),
   sends: z.boolean(),
+  agent: z.optional(Agent),
   total: z.number(),
   turns: z.array(ChatTurn),
   waiting: z.array(

@@ -51,7 +51,7 @@ const CHEX_MEDIA_TYPES = [
 
 const KEPT_AS_SENT = new Set(["image/jpeg", "image/png"]);
 const SENDS_MEDIA = /^\/(?:calls|v2\/tasks|channels)\/[^/?]+\/(?:media|chat)(?:\?|$)/u;
-const CHANNELS = /^\/channels(?:\/|$)/u;
+const CHANNELS = /^\/(?:channels|models)(?:\/|$)/u;
 
 const bodyOf = async (request) => {
   const chunks = [];
