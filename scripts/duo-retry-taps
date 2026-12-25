@@ -32,6 +32,17 @@ once Tulips
 absent Tap to try again
 absent Sending
 shoot delivered
+# Without a relaunch, a message chex missed goes again by itself.
+chex down
+type thread-input Lilies
+tap thread-send
+frame Delivery unconfirmed
+chex up
+above Got thread-input
+once Lilies
+absent Tap to try again
+shoot resent
+relaunch
 # New task also survives a relaunch, without creating anything until requested.
 tap tasks-tab
 type new-task-input Find a hotel

@@ -252,7 +252,8 @@ mac_install() {
     container=$(xcrun simctl get_app_container "$id" "$bundle" data 2>/dev/null || true)
     if [ -n "$container" ]; then
       rm -rf "$container/Documents/"* "$container/Library/Preferences/$bundle.plist" \
-        "$container/Library/Application Support/RCTAsyncLocalStorage"* 2>/dev/null || true
+        "$container/Library/Application Support/RCTAsyncLocalStorage"* \
+        "$container/Library/Application Support/ChexComposer" 2>/dev/null || true
     fi
   fi
 }
