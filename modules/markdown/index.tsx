@@ -10,7 +10,6 @@ export type MarkdownProps = CommonViewModifierProps & {
   lines?: number | undefined;
   selectable?: boolean | undefined;
   hugs?: boolean | undefined;
-  size: number;
   leading: number;
   gap: number;
   radius: number;
@@ -34,8 +33,17 @@ type Colors = Pick<
   "color" | "secondary" | "edge" | "surface" | "accent" | "progress" | "ask" | "danger"
 >;
 
+interface CopyProps {
+  text: string;
+  label: string;
+  color: ColorValue;
+}
+
 const Native =
   process.env.EXPO_OS === "ios" ? requireNativeView<NativeProps>("Markdown", "MarkdownView") : null;
+
+export const CopyView =
+  process.env.EXPO_OS === "ios" ? requireNativeView<CopyProps>("Markdown", "CopyView") : null;
 
 export const MarkdownView = ({
   modifiers,

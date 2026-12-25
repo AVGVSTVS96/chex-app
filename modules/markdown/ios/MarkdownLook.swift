@@ -5,7 +5,6 @@ import Textual
 // headings as semibold body words, list marks and quotes in the secondary tone, code on the
 // surface with the inner corner, links in the accent.
 struct Look {
-  var size: CGFloat
   var leading: CGFloat
   var gap: CGFloat
   var radius: CGFloat
@@ -34,8 +33,8 @@ extension Look: StructuredText.Style {
   var listItemStyle: Item { Item(look: self) }
   var unorderedListMarker: Bullet { Bullet(look: self) }
   var orderedListMarker: Number { Number(look: self) }
-  var tableStyle: StructuredText.DefaultTableStyle { .default }
-  var tableCellStyle: StructuredText.DefaultTableCellStyle { .default }
+  var tableStyle: Table { Table(look: self) }
+  var tableCellStyle: Cell { Cell() }
   var thematicBreakStyle: StructuredText.DividerThematicBreakStyle { .divider }
 
   // Blocks sit a gap apart, and a list's items closer than that.
@@ -77,6 +76,7 @@ extension Look: StructuredText.Style {
 
   struct Code: StructuredText.CodeBlockStyle {
     let look: Look
+    @ScaledMetric var head: CGFloat = 32
     func makeBody(configuration: Configuration) -> some View {
       Overflow {
         configuration.label
@@ -85,11 +85,56 @@ extension Look: StructuredText.Style {
           .monospaced()
           .fixedSize(horizontal: false, vertical: true)
           .padding(.horizontal, 14)
-          .padding(.vertical, 12)
+          .padding(.top, head + 2)
+          .padding(.bottom, 12)
+      }
+      // Over the scrolling part: Textual's text selection takes every tap outside it.
+      .overlay(alignment: .top) {
+        HStack {
+          Text(configuration.languageHint ?? "code")
+            .font(.caption)
+            .foregroundStyle(look.secondary)
+          Spacer()
+          CopyButton(label: "Copy code", color: look.secondary) {
+            configuration.codeBlock.copyToPasteboard()
+          }
+        }
+        .padding(.leading, 14)
+        .frame(height: head)
       }
       .background(look.surface)
       .clipShape(RoundedRectangle(cornerRadius: look.radius, style: .continuous))
       .textual.blockSpacing(look.spacing(configuration.indentationLevel))
+    }
+  }
+
+  // As wide as the message while its columns stay readable, and scrolling sideways past that.
+  struct Table: StructuredText.TableStyle {
+    let look: Look
+    func makeBody(configuration: Configuration) -> some View {
+      Overflow { state in
+        Offer(width: { _, _ in state.containerWidth }) { configuration.label }
+          .textual.tableOverlay { layout in
+            Canvas { context, _ in
+              for rule in layout.horizontalDividers() {
+                context.fill(Path(rule), with: .color(look.secondary.opacity(0.3)))
+              }
+            }
+          }
+      }
+      .textual.tableCellSpacing(horizontal: 20, vertical: 1)
+      .textual.blockSpacing(look.spacing(configuration.indentationLevel))
+    }
+  }
+
+  struct Cell: StructuredText.TableCellStyle {
+    @ScaledMetric var narrowest: CGFloat = 104
+    func makeBody(configuration: Configuration) -> some View {
+      Offer(width: { ideal, offered in min(ideal, max(offered ?? ideal, narrowest)) }) {
+        configuration.label
+      }
+      .fontWeight(configuration.row == 0 ? .semibold : .regular)
+      .padding(.vertical, 8)
     }
   }
 
@@ -115,6 +160,29 @@ extension Look: StructuredText.Style {
     func makeBody(configuration: Configuration) -> some View {
       Text("\(configuration.ordinal).").monospacedDigit().frame(minWidth: 14, alignment: .leading)
     }
+  }
+}
+
+// Offers its content a width chosen from the content's ideal one and the width offered here, and is as
+// wide as the content then turns out, where a frame would cut it off.
+private struct Offer: Layout {
+  let width: (_ ideal: CGFloat, _ offered: CGFloat?) -> CGFloat?
+
+  func sizeThatFits(proposal: ProposedViewSize, subviews: Subviews, cache _: inout ()) -> CGSize {
+    guard let content = subviews.first else { return .zero }
+    return content.sizeThatFits(offer(proposal, content))
+  }
+
+  func placeSubviews(
+    in bounds: CGRect, proposal: ProposedViewSize, subviews: Subviews, cache _: inout ()
+  ) {
+    guard let content = subviews.first else { return }
+    content.place(at: bounds.origin, proposal: offer(proposal, content))
+  }
+
+  private func offer(_ proposal: ProposedViewSize, _ content: LayoutSubview) -> ProposedViewSize {
+    let ideal = content.sizeThatFits(.unspecified).width
+    return ProposedViewSize(width: width(ideal, proposal.width), height: nil)
   }
 }
 

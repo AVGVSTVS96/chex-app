@@ -1,0 +1,34 @@
+{
+  "/channels/ch_general/chat": {
+    "version": 1,
+    "sends": true,
+    "total": 4,
+    "turns": [
+      {
+        "id": "in_beds",
+        "from": "me",
+        "text": "How are the beds doing?",
+        "at": "2026-12-08T08:20:00.000Z"
+      },
+      {
+        "id": "r1",
+        "from": "chex",
+        "text": "The beds drain well now. I checked the notes from last spring and the forecast for the next ten days.\n\nTwo things changed since then. The back tap has a new valve, and the herb bed moved into the shade, so it needs about half the water it used to.\n\nI’ll compare a timer, a soaker hose and doing it by hand, then come back with one pick.",
+        "at": "2026-12-08T08:21:00.000Z"
+      },
+      {
+        "id": "in_water",
+        "from": "me",
+        "text": "What's the easiest way to keep them watered while I'm away?",
+        "at": "2026-12-08T08:39:55.000Z"
+      },
+      {
+        "id": "r2",
+        "from": "chex",
+        "text": "I compared three ways to water the beds. **Drip on a timer** wins: it uses the least water and you can leave it alone for two weeks.\n\n## What it costs\n\n| Setup | Cost | Water per week | Needs you | Notes |\n| --- | ---: | ---: | --- | --- |\n| Drip on a timer | $84 | 40 L | Every two weeks | Clean the filter once a month |\n| Soaker hose | $35 | 95 L | Every other day | Uneven past 15 metres |\n| Watering can | $0 | 120 L | Twice a day | Fine until you travel |\n\n## Which bed gets what\n\n| Bed | Why |\n| --- | --- |\n| Tomatoes | They split when the soil swings between dry and soaked, so they go first on the line |\n| Herbs | Shallow roots, short runs |\n\n## The schedule\n\n1. Run the tomatoes for 20 minutes at 6 AM.\n2. Run the herbs for 5 minutes right after.\n   - Skip both when more than 4 mm of rain fell overnight.\n3. Send me the week's total on Sunday.\n\nThis is what I'd load on the controller:\n\n```yaml\nschedule:\n  - zone: tomatoes # split when the soil swings, so it goes first\n    start: \"06:00\"\n    minutes: 20\n  - zone: herbs\n    start: \"06:20\"\n    minutes: 5\n```\n\nThen check it once with `beds status`:\n\n```sh\nbeds status --zone tomatoes --last 7d\n```\n\n> The valve on the back tap sticks. Turn it off by hand the first week.\n\n-# Prices are from this morning.\n\nWant me to order the drip kit?",
+        "at": "2026-12-08T08:41:00.000Z"
+      }
+    ],
+    "waiting": []
+  }
+}

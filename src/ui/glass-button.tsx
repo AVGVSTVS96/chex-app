@@ -34,6 +34,7 @@ const symbols = {
   more: "ellipsis",
   add: "plus",
   menu: "line.3.horizontal",
+  latest: "arrow.down",
 } as const;
 
 interface Props {

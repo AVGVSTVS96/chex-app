@@ -1,0 +1,67 @@
+# A long reply: back to the latest message, copying, selecting text, a table and code that scroll
+# sideways without starting a reply, and iOS's text size. Over an invented answer:
+# ANSWERS=scripts/duo-reading.json scripts/duo tap <ref> scripts/duo-reading-taps
+launch chexapp:///chat
+settle
+absent thread-latest
+shoot end
+tap Copy reply
+frame Copied
+snap copied
+tap Copy code
+frame Copied
+hold Want me to order
+frame Share…
+shoot selected
+launch chexapp:///chat
+settle
+# Code gives way to a reply only once it's back at its start.
+reveal zone: tomatoes
+drag zone: tomatoes -120
+settle
+shoot code-scrolled
+drag zone: tomatoes 120
+settle
+absent thread-unquote
+drag zone: tomatoes 160
+settle
+frame thread-unquote
+# Reopened with the quote waiting, the keyboard rises as the chat lays out, and it still opens at the end.
+relaunch
+frame thread-unquote
+settle
+absent thread-latest
+shoot reopened
+tap thread-unquote
+swipe-down thread-messages
+no-keyboard
+swipe-down thread-messages
+settle
+shoot table
+drag Water per week -120
+settle
+absent thread-unquote
+shoot table-scrolled
+frame thread-latest
+tap thread-latest
+settle
+absent thread-latest
+swipe-down thread-messages
+swipe-down thread-messages
+settle
+type thread-input Order it
+shoot typing
+tap thread-send
+settle
+absent thread-latest
+shoot sent
+text-size AccessibilityL
+selected chat-tab
+settle
+absent thread-latest
+shoot large-end
+# iOS's own way to the top.
+tap chat-tab
+settle
+frame thread-latest
+shoot large-top

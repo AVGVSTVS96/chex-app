@@ -11,7 +11,6 @@ final class MarkdownProps: UIBaseViewProps {
   @Field var selectable: Bool = false
   // As wide as its words, for a bubble; otherwise it fills the width it's given.
   @Field var hugs: Bool = false
-  @Field var size: CGFloat = 17
   @Field var leading: CGFloat = 5
   @Field var gap: CGFloat = 12
   @Field var radius: CGFloat = 12
@@ -27,7 +26,7 @@ final class MarkdownProps: UIBaseViewProps {
 
   var look: Look {
     Look(
-      size: size, leading: leading, gap: gap, radius: radius,
+      leading: leading, gap: gap, radius: radius,
       color: color, secondary: secondary, edge: edge, surface: surface, accent: accent,
       progress: progress, ask: ask, danger: danger)
   }
@@ -38,8 +37,6 @@ struct MarkdownView: ExpoSwiftUI.View {
 
   var body: some View {
     words
-      .font(.system(size: props.size))
-      .foregroundStyle(props.color)
       .frame(maxWidth: props.hugs ? nil : .infinity, alignment: .leading)
       .textual.structuredTextStyle(props.look)
       .textual.highlighterTheme(.init(props.look))

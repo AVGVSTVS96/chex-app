@@ -28,7 +28,7 @@ struct Chat: MarkupParser {
         prefixes.append(run.range.lowerBound..<end)
       }
       if small {
-        document[run.range].font = .system(size: look.size * 0.8)
+        document[run.range].font = .footnote
         document[run.range].foregroundColor = look.secondary
       }
       lineStart = run.inlinePresentationIntent?.isDisjoint(with: [.lineBreak, .softBreak]) == false

@@ -11,6 +11,8 @@ final class ConversationProps: UIBaseViewProps {
   @Field var prepended: String?
   @Field var head: CGFloat = 0
   @Field var clearance: CGFloat = 0
+  // Each change goes to the latest message.
+  @Field var latest: Int = 0
   @Field var headColors: [Color] = []
   @Field var footColors: [Color] = []
 }
@@ -47,16 +49,21 @@ private struct QuestionPosition: Equatable {
 struct ConversationView: ExpoSwiftUI.View {
   @ObservedObject var props: ConversationProps
   @Environment(\.pageBleed) private var bleed
+  // How far from the end still counts as reading the latest message.
+  private static let near: CGFloat = 100
   @State private var reserved: CGFloat = 0
   @State private var position = ScrollPosition(edge: .bottom)
   @State private var readingAnchor: (distanceFromEnd: CGFloat, height: CGFloat)?
 
   @State private var questionY: CGFloat?
+  @State private var away = false
+  @State private var scrolling = false
 
   var body: some View {
-    if let children = props.children, children.count == 2 {
+    if let children = props.children, children.count == 3 {
       let messages: any View = children[0].childView
       let dock: any View = children[1].childView
+      let toLatest: any View = children[2].childView
       let prepended = props.prepended
       GeometryReader { room in
         let foot = min(reserved, room.size.height)
@@ -65,6 +72,16 @@ struct ConversationView: ExpoSwiftUI.View {
         ScrollView(.vertical, showsIndicators: false) {
           AnyView(messages)
             .environment(\.messageViewport, head...bottom)
+            .onGeometryChange(for: Bool.self) {
+              $0.frame(in: .scrollView(axis: .vertical)).maxY - bottom > Self.near
+            } action: { left in
+              // The keyboard rising while a chat opens can leave it short of the end before anyone scrolls.
+              if left, !scrolling, !position.isPositionedByUser, questionY == nil {
+                position.scrollTo(edge: .bottom)
+              } else {
+                away = left
+              }
+            }
             .frame(width: room.size.width)
             .overlayPreferenceValue(Question.self) { question in
               if let question {
@@ -82,7 +99,13 @@ struct ConversationView: ExpoSwiftUI.View {
         } action: { old, new in
           preservePosition(old, new)
         }
+        .onChange(of: props.latest) {
+          readingAnchor = nil
+          questionY = nil
+          withAnimation { position.scrollTo(edge: .bottom) }
+        }
         .onScrollPhaseChange { _, phase in
+          scrolling = phase.isScrolling
           if phase == .tracking || phase == .interacting {
             readingAnchor = nil
             questionY = nil
@@ -101,6 +124,14 @@ struct ConversationView: ExpoSwiftUI.View {
           .frame(height: room.size.height)
           .padding(.leading, -bleed.leading)
           .padding(.trailing, -bleed.trailing)
+        }
+        .overlay(alignment: .bottomTrailing) {
+          ZStack {
+            if away {
+              AnyView(toLatest).transition(.scale(scale: 0.8).combined(with: .opacity))
+            }
+          }
+          .animation(.snappy, value: away)
         }
         .safeAreaInset(edge: .bottom, spacing: 0) {
           AnyView(dock)

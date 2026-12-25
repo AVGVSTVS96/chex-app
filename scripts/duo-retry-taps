@@ -53,3 +53,19 @@ tap new-task-send
 frame thread-header
 frame Find a hotel
 shoot started
+# A message sent from further up the chat comes into view.
+launch chexapp:///chat
+type thread-input The tulips should go by the front window where they get the morning light, the roses need the deep vase from the kitchen, and the small one on the shelf is for the mint. Please check the opening hours before you go, because the shop on the corner closes early on Thursdays and the other one is a twenty minute walk. If they only have cut flowers, ask when the next delivery comes in and whether they can keep two bunches aside for us until Saturday morning. Then send me the total, with the delivery price on its own line, and a photo of what they have on the counter today.
+tap thread-send
+settle
+swipe-down thread-messages
+no-keyboard
+swipe-down thread-messages
+settle
+frame thread-latest
+type thread-input Roses
+tap thread-send
+settle
+above Roses thread-input
+absent thread-latest
+shoot sent

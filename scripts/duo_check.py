@@ -33,6 +33,9 @@ SUITES = {
                          "src/hooks/use-general", "src/live/general", "src/live/tasks.ts", "src/components/chat/lines")),
     "calls": ("calls", ("src/call/", "src/calls/", "src/components/voice-settings", "src/live/call", "src/live/session",
                         "src/hooks/use-call", "src/components/call-", "modules/voice-tone/")),
+    "reading": ("reading", ("modules/markdown/", "modules/pages/ios/Conversation", "modules/rows/ios/Swipe",
+                             "src/components/markdown", "src/components/thread/conversation",
+                             "src/components/thread/messages")),
     "reply": ("channels", ("modules/rows/", "src/components/thread/quote", "src/components/thread/ask-card")),
 }
 
