@@ -42,6 +42,7 @@ above Got thread-input
 once Lilies
 absent Tap to try again
 shoot resent
+relaunch
 # New task also survives a relaunch, without creating anything until requested.
 tap tasks-tab
 type new-task-input Find a hotel
