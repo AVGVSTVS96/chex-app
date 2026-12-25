@@ -2,11 +2,12 @@ import { Column } from "@expo/ui";
 import { frame, padding } from "@expo/ui/swift-ui/modifiers";
 import { use, useState } from "react";
 
-import { Failure, UNREACHED } from "@/components/tasks/parts";
+import { Failure, Loading, UNREACHED } from "@/components/tasks/parts";
 import { Conversation, Earlier } from "@/components/thread/conversation";
 import { Asked, Said, Sending, Stamp, Swiped, askKey } from "@/components/thread/messages";
 import { WorkLine } from "@/components/thread/work-line";
 import { Showing } from "@/hooks/use-field";
+import { useLate } from "@/hooks/use-late";
 import type { Thread as Read } from "@/hooks/use-thread";
 import { activeWork } from "@/live/task-list";
 import type { TaskItem } from "@/live/task-list";
@@ -79,6 +80,7 @@ const Messages = ({
   const { chat, pending } = thread;
   const entries = threadOf(chat, pending);
   const showing = use(Showing);
+  const late = useLate(!chat && !thread.offline);
   const [target, setTarget] = useState<RevealQuestion>();
 
   // WHY: refresh a retained tab once per visit. Later replies mustn't pull the reader around.
@@ -94,6 +96,7 @@ const Messages = ({
   return (
     <>
       {thread.offline ? <Unread text={UNREACHED} /> : null}
+      {late ? <Loading /> : null}
       {chat?.total === 0 && !pending.length ? <Unread text="Nothing here yet" /> : null}
       {entries.map((entry) => {
         if (entry.kind === "earlier") {

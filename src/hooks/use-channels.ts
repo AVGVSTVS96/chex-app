@@ -2,16 +2,17 @@ import { useCallback, useEffect, useState, useSyncExternalStore } from "react";
 import * as z from "zod/mini";
 
 import { chex } from "@/chex";
-import { restore, store } from "@/hooks/use-kept";
+import { forget, restore, store } from "@/hooks/use-kept";
 import { useSends } from "@/hooks/use-sends";
 import { useActive } from "@/hooks/use-watch";
 import { Channel } from "@/live/channels";
 import type { ChannelId } from "@/live/channels";
 import { needsRefresh, prepend, refreshEarlier, withLatest } from "@/live/history";
+import { keptChats } from "@/live/kept-chats";
 import { conversationKey, sessionOf, sharedRead, writeTarget } from "@/live/read";
 import type { SharedRead } from "@/live/read";
 import type { TaskItem } from "@/live/task-list";
-import { Chat } from "@/live/tasks";
+import type { Chat } from "@/live/tasks";
 import { WorkList } from "@/live/work";
 import type { WorkId } from "@/live/work";
 
@@ -40,19 +41,7 @@ const channels = sharedRead(chex.channels.watch);
 const tasks = sharedRead(chex.work.watch);
 
 const progress = sharedRead(chex.chat.progress);
-const chats = sharedRead(chex.chat.watch);
-const SavedChat = z.object({ key: z.string(), chat: Chat });
-
-const general = sharedRead(chex.chat.watch, {
-  load: async (key) => {
-    const saved = await restore("kept:general-chat-v2", SavedChat);
-
-    return saved?.key === key ? saved.chat : undefined;
-  },
-  save: (key, chat) => {
-    store("kept:general-chat-v2", { key, chat });
-  },
-});
+const chats = sharedRead(chex.chat.watch, keptChats({ restore, store, forget }));
 
 const useRead = <K extends string, T extends { version: number }>(
   read: SharedRead<K, T>,
@@ -109,8 +98,7 @@ export const useChatSnapshot = (item: TaskItem | undefined, open: boolean) => {
   const active = item && sessionOf(item) ? item : undefined;
   const id = active?.id ?? null;
   const key = active ? conversationKey(active) : null;
-  const source = active && "kind" in active && active.kind === "general" ? general : chats;
-  const { value, offline, current } = useRead(source, id, open, key);
+  const { value, offline, current } = useRead(chats, id, open, key);
   const target = writeTarget(active, value);
   const chat = target ? value : undefined;
 

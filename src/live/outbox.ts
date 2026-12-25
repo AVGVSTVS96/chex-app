@@ -61,6 +61,12 @@ export const receiptKey = ({ key, settles, answerTo, fresh }: Sent) => {
   return fresh === true ? `app:new:${key}` : `app:${key}`;
 };
 
+const unfailed = (sent: Sent): Sent => {
+  const { failed, ...rest } = sent;
+
+  return failed ? rest : sent;
+};
+
 const received = (sent: Sent, chat: Chat, accepted?: ReadonlySet<string> | null) => {
   const receipt = receiptKey(sent);
 
@@ -106,6 +112,7 @@ export const createOutbox = (post: Post, saved: SavedOutbox = {}, save?: Save) =
   );
 
   const attempts = new WeakMap<Sent, AbortController>();
+  const tries = new Map<string, number>();
   const listeners = new Set<() => void>();
 
   const read = (scope: string | null) => (scope === null ? empty : (pending.get(scope) ?? empty));
@@ -143,6 +150,7 @@ export const createOutbox = (post: Post, saved: SavedOutbox = {}, save?: Save) =
   const deliver = async (scope: string, sent: Sent) => {
     const attempt = new AbortController();
     attempts.set(sent, attempt);
+    tries.set(sent.key, (tries.get(sent.key) ?? 0) + 1);
     const failed = await post(sent, attempt.signal);
     attempts.delete(sent);
     const now = read(scope);
@@ -161,6 +169,24 @@ export const createOutbox = (post: Post, saved: SavedOutbox = {}, save?: Save) =
         scope,
         now.flatMap((item) => (item === sent ? left : [item])),
       );
+    }
+  };
+
+  // WHY: chex ignores a key it already has, so sending again is safe. A message from before launch may no longer be wanted.
+  const resends = (sent: Sent) =>
+    sent.failed?.again === true &&
+    !sent.settles &&
+    sent.fresh !== true &&
+    tries.get(sent.key) === 1;
+
+  const resend = async (scope: string, keys: Set<string>) => {
+    for (const key of keys) {
+      const sent = read(scope).find((item) => item.key === key);
+
+      if (sent && !sent.failed) {
+        // oxlint-disable-next-line no-await-in-loop -- messages arrive in the order they were written
+        await deliver(scope, sent);
+      }
     }
   };
 
@@ -262,9 +288,17 @@ export const createOutbox = (post: Post, saved: SavedOutbox = {}, save?: Save) =
         return [checkRetry(sent, chat, current)];
       });
 
-      if (next.length !== now.length || next.some((sent, i) => sent !== now[i])) {
-        publish(scope, next);
+      const keys = new Set(
+        accepted && current ? next.filter(resends).map(({ key }) => key) : undefined,
+      );
+
+      const left = next.map((sent) => (keys.has(sent.key) ? unfailed(sent) : sent));
+
+      if (left.length !== now.length || left.some((sent, i) => sent !== now[i])) {
+        publish(scope, left);
       }
+
+      void resend(scope, keys);
     },
   };
 };

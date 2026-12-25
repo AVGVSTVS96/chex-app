@@ -37,7 +37,9 @@ interface Options {
 
 const READ = 90_000;
 const WRITE = 60_000;
-const WATCH = 120_000;
+
+// WHY: chex answers a watch within 25 s. Anything longer is a dead connection.
+const WATCH = 40_000;
 
 const UPLOAD = 300_000;
 const UNREACHABLE = new Set(["Network request failed", "Failed to fetch", "fetch failed"]);

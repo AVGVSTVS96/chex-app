@@ -1,5 +1,6 @@
 import assert from "node:assert/strict";
 import test from "node:test";
+import { setImmediate as settle } from "node:timers/promises";
 
 import { ChannelId } from "../src/live/channels";
 import { deliveryNote, freshRequest, newKey, pendingText, quoteOf, said } from "../src/live/chat";
@@ -262,6 +263,67 @@ test("a retry preserves the same key and payload, even after leaving a thread, a
   assert.equal(attempts.length, 2);
   assert.deepEqual(attempts[0], attempts[1]);
   assert.deepEqual(outbox.read(id), []);
+});
+
+test("a message chex never got goes again once by itself, in order, then waits for a tap", async () => {
+  const lost = { why: "Delivery unconfirmed" };
+  const attempts: string[] = [];
+
+  const outbox = createOutbox(async (sent) => {
+    attempts.push(sent.text);
+
+    return lost;
+  });
+
+  await outbox.send(id, { ...message, text: "one" });
+  await outbox.send(id, { ...message, text: "two" });
+
+  outbox.reconcile(id, chat([]), true, null);
+  assert.deepEqual(attempts, ["one", "two"]);
+
+  const [first] = outbox.read(id);
+  outbox.reconcile(id, chat([]), true, new Set([`app:${first?.key}`]));
+  await settle();
+  assert.deepEqual(attempts, ["one", "two", "two"]);
+
+  outbox.reconcile(id, chat([]), true, new Set());
+  await settle();
+  assert.deepEqual(attempts, ["one", "two", "two"]);
+  assert.deepEqual(
+    outbox.read(id).map(({ text, failed: state }) => [text, state?.again]),
+    [["two", true]],
+  );
+});
+
+test("a fresh start, an answer or a message from before relaunch never goes again by itself", async () => {
+  const lost = { why: "Delivery unconfirmed" };
+  let attempts = 0;
+
+  const post = async () => {
+    attempts += 1;
+
+    return lost;
+  };
+
+  const settles = { ask: "7", answer: { text: "Warm" }, version: 5 };
+  const saved = { [id]: [{ ...message, key: newKey() }] };
+
+  for (const [outbox, sent] of [
+    [createOutbox(post), { ...message, fresh: true }],
+    [createOutbox(post), { ...message, settles }],
+    [createOutbox(post, saved), undefined],
+  ] as const) {
+    if (sent) {
+      // oxlint-disable-next-line no-await-in-loop -- one case at a time
+      await outbox.send(id, sent);
+    }
+
+    const before = attempts;
+    outbox.reconcile(id, chat([asked("open")]), true, new Set());
+    // oxlint-disable-next-line no-await-in-loop -- one case at a time
+    await settle();
+    assert.equal(attempts, before);
+  }
 });
 
 for (const choices of [["Warm"], null]) {
