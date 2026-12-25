@@ -1,4 +1,4 @@
-import { Column, Icon, RNHostView, Row, TextInput } from "@expo/ui";
+import { Column, Icon, RNHostView, Row, Spacer, TextInput } from "@expo/ui";
 import type { TextInputRef } from "@expo/ui";
 import { Button, Circle, RoundedRectangle, ZStack } from "@expo/ui/swift-ui";
 import {
@@ -9,6 +9,7 @@ import {
   frame,
   glassEffect,
   lineLimit,
+  onGeometryChange,
   padding,
   shapes,
 } from "@expo/ui/swift-ui/modifiers";
@@ -17,7 +18,9 @@ import type { RefObject } from "react";
 
 import { AddMedia } from "@/components/media/add-media";
 import { Waiting } from "@/components/media/waiting";
+import { ModelMenu } from "@/components/thread/model-menu";
 import { Quoted } from "@/components/thread/quote";
+import type { ModelChoice } from "@/hooks/use-agent";
 import { useDraft } from "@/hooks/use-draft";
 import { Showing } from "@/hooks/use-field";
 import { MOST } from "@/live/media";
@@ -41,6 +44,7 @@ export const Composer = ({
   placeholder,
   idle,
   foot,
+  model,
   quote,
   onUnquote,
   onSend,
@@ -50,6 +54,7 @@ export const Composer = ({
   placeholder: string;
   idle?: Idle | undefined;
   foot: number;
+  model?: ModelChoice | undefined;
   quote?: ReplyTarget | undefined;
   onUnquote?: (() => void) | undefined;
   onSend: Send | undefined;
@@ -60,6 +65,16 @@ export const Composer = ({
   const words = text.trim();
   const sends = !!words || media.length > 0;
   const replyingTo = quote?.id;
+  // WHY: a saved draft that starts narrow keeps the extra height after it widens.
+  const [wrapped, setWrapped] = useState(text !== "");
+  const [tail, setTail] = useState<number>(field.button);
+
+  // WHY: text that wraps beside the buttons can fit once it has the full width. Stay tall until it's cleared.
+  if (wrapped && text === "") {
+    setWrapped(false);
+  }
+
+  const tall = !!quote || media.length > 0 || wrapped;
 
   useEffect(() => {
     if (showing && replyingTo !== undefined) {
@@ -73,10 +88,11 @@ export const Composer = ({
     }
   };
 
+  const act = sends ? ({ label: "Send", testID: "thread-send", onPress: send } as const) : idle;
+
   return (
-    <Row
-      alignment="end"
-      spacing={field.between}
+    <ZStack
+      alignment="bottom"
       modifiers={[
         padding({
           leading: field.leading,
@@ -98,34 +114,16 @@ export const Composer = ({
         }),
       ]}
     >
-      <AddMedia
-        testID="thread-add"
-        label="Add a photo or video"
-        most={MOST - media.length}
-        sends={false}
-        onChoose={() => {
-          input.current?.blur();
-        }}
-        onAdd={(more) => {
-          setMedia((now) => [...now, ...more].slice(0, MOST));
-        }}
-      >
-        <Row
-          alignment="center"
-          spacing={0}
-          modifiers={[
-            frame({ width: field.button, height: field.button }),
-            contentShape(shapes.circle()),
-          ]}
-        >
-          <Icon name="plus" size={metrics.symbol.row} color={theme.text} />
-        </Row>
-      </AddMedia>
       <Column
         alignment="start"
         spacing={space[2]}
         modifiers={[
-          padding({ leading: field.after, top: field.text, bottom: field.text }),
+          padding({
+            leading: tall ? field.inset : field.button + field.between + field.after,
+            trailing: tall ? field.inset : tail,
+            top: field.text,
+            bottom: tall ? field.button + field.between : field.text,
+          }),
           frame({ maxWidth: Infinity, alignment: "leading" }),
         ]}
       >
@@ -186,12 +184,53 @@ export const Composer = ({
             foregroundStyle(theme.text),
             lineLimit(field.lines),
             frame({ maxWidth: Infinity, alignment: "leading" }),
+            onGeometryChange(({ height }) => {
+              if (height > field.wraps) {
+                setWrapped(true);
+              }
+            }),
           ]}
         />
       </Column>
-      {onSend && sends ? <Act label="Send" testID="thread-send" onPress={send} /> : null}
-      {onSend && idle && !sends ? <Act {...idle} /> : null}
-    </Row>
+      <Row alignment="center" spacing={field.between}>
+        <AddMedia
+          testID="thread-add"
+          label="Add a photo or video"
+          most={MOST - media.length}
+          sends={false}
+          onChoose={() => {
+            input.current?.blur();
+          }}
+          onAdd={(more) => {
+            setMedia((now) => [...now, ...more].slice(0, MOST));
+          }}
+        >
+          <Row
+            alignment="center"
+            spacing={0}
+            modifiers={[
+              frame({ width: field.button, height: field.button }),
+              contentShape(shapes.circle()),
+            ]}
+          >
+            <Icon name="plus" size={metrics.symbol.row} color={theme.text} />
+          </Row>
+        </AddMedia>
+        <Spacer flexible />
+        <Row
+          alignment="center"
+          spacing={field.between}
+          modifiers={[
+            onGeometryChange(({ width }) => {
+              setTail(width);
+            }),
+          ]}
+        >
+          {model ? <ModelMenu choice={model} full={tall} /> : null}
+          {onSend && act ? <Act {...act} /> : null}
+        </Row>
+      </Row>
+    </ZStack>
   );
 };
 

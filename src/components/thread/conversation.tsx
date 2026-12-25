@@ -16,6 +16,7 @@ import type { ReactNode } from "react";
 import { Failure } from "@/components/tasks/parts";
 import { Composer } from "@/components/thread/composer";
 import type { Idle, Send } from "@/components/thread/composer";
+import { useAgent } from "@/hooks/use-agent";
 import type { HistoryControls } from "@/hooks/use-channels";
 import { useReply } from "@/hooks/use-draft";
 import { useField } from "@/hooks/use-field";
@@ -93,6 +94,7 @@ export const Conversation = ({
   useVisibleThread(channel.id);
   const field = useField();
   const execution = useExecution(channel);
+  const agent = useAgent(channel);
   const draft = conversationKey(channel);
   const [replying, setReplying] = useReply(draft);
   const chat = variant === "chat";
@@ -143,6 +145,7 @@ export const Conversation = ({
         >
           {status}
           <Failure text={execution.failed} modifiers={[padding({ horizontal: gutters.dock })]} />
+          <Failure text={agent.failed} modifiers={[padding({ horizontal: gutters.dock })]} />
           {execution.status === undefined ? null : (
             <Text
               variant="caption"
@@ -158,6 +161,7 @@ export const Conversation = ({
             placeholder={closed ? "Reopen to reply" : placeholder}
             idle={execution.active && (execution.running || waiting) ? stop : idle}
             foot={foot}
+            model={closed ? undefined : agent.choice}
             quote={replying ?? undefined}
             onUnquote={() => {
               setReplying(null);

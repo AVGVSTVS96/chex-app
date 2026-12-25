@@ -69,7 +69,12 @@
         }
       }
     ],
-    "session": "hs_general"
+    "session": "hs_general",
+    "agent": {
+      "harness": "codex",
+      "model": "gpt-6.3-astra",
+      "effort": "medium"
+    }
   },
   "/channels/ch_general/chat?before=in_seedlings": {
     "version": 1,
@@ -84,7 +89,12 @@
         "text": "The frost cloth is ready.",
         "at": "2026-11-20T09:50:00Z"
       }
-    ]
+    ],
+    "agent": {
+      "harness": "codex",
+      "model": "gpt-6.3-astra",
+      "effort": "medium"
+    }
   },
   "/channels/ch_garden/chat": {
     "session": "hs_garden",
@@ -104,7 +114,12 @@
           "kind": "ready"
         }
       }
-    ]
+    ],
+    "agent": {
+      "harness": "codex",
+      "model": "gpt-6.3-astra",
+      "effort": "medium"
+    }
   },
   "/channels/ch_garden/chat?before=task%3Aseeds": {
     "session": "hs_garden",
@@ -174,7 +189,12 @@
         "text": "I’ll include the packet sizes.",
         "at": "2026-12-11T11:57:00Z"
       }
-    ]
+    ],
+    "agent": {
+      "harness": "codex",
+      "model": "gpt-6.3-astra",
+      "effort": "medium"
+    }
   },
   "/channels/ch_garden/chat?before=in_shade": {
     "session": "hs_garden",
@@ -207,7 +227,12 @@
         "text": "Got it. I found your sun map in the notes from last summer.",
         "at": "2026-12-09T07:58:00Z"
       }
-    ]
+    ],
+    "agent": {
+      "harness": "codex",
+      "model": "gpt-6.3-astra",
+      "effort": "medium"
+    }
   },
   "/v2/tasks": {
     "version": 1,
@@ -330,7 +355,12 @@
         "at": "2026-12-11T12:00:00Z",
         "text": "Peas, dill and calendula."
       }
-    ]
+    ],
+    "agent": {
+      "harness": "codex",
+      "model": "gpt-6.3-astra",
+      "effort": "medium"
+    }
   },
   "/v2/tasks/tk_seeds/chat?before=1": {
     "session": "hs_seeds",
@@ -345,7 +375,12 @@
         "text": "Which seeds are missing?",
         "at": "2026-12-11T11:59:00Z"
       }
-    ]
+    ],
+    "agent": {
+      "harness": "codex",
+      "model": "gpt-6.3-astra",
+      "effort": "medium"
+    }
   },
   "/v2/tasks/tk_frost": {
     "version": 1,
@@ -435,7 +470,12 @@
         "text": "All beds covered.",
         "at": "2026-11-21T10:00:00Z"
       }
-    ]
+    ],
+    "agent": {
+      "harness": "codex",
+      "model": "gpt-6.3-astra",
+      "effort": "medium"
+    }
   },
   "/v2/tasks/tk_winter": {
     "version": 1,
@@ -650,7 +690,12 @@
         "at": "2026-12-11T12:25:00Z",
         "text": "**Fence bed**\n\nStart with two short runs each week because this bed stays shaded.\n\n**Middle bed**\n\nTry three mornings a week. Check the soil near the peas before adding a fourth.\n\n**South bed**\n\nCheck this one first on hot mornings. The afternoon sun dries it out faster than the other two."
       }
-    ]
+    ],
+    "agent": {
+      "harness": "codex",
+      "model": "gpt-6.3-astra",
+      "effort": "medium"
+    }
   },
   "/v2/tasks/tk_water/chat?before=hs_water%3A5": {
     "session": "hs_water",
@@ -684,6 +729,11 @@
         "at": "2026-12-11T12:03:00Z",
         "text": "Give me an estimate for each option."
       }
-    ]
+    ],
+    "agent": {
+      "harness": "codex",
+      "model": "gpt-6.3-astra",
+      "effort": "medium"
+    }
   }
 }

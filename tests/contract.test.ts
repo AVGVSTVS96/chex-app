@@ -4,6 +4,7 @@ import test from "node:test";
 
 import * as z from "zod";
 
+import { Models } from "../src/live/agent";
 import {
   CallList,
   CallRecord,
@@ -69,6 +70,10 @@ test("an answer from before chex was renamed, which calls it hex, reads as chex'
 });
 
 const schemaOf = (route: string) => {
+  if (route === "/models") {
+    return Models;
+  }
+
   if (route.startsWith("/channels?") || route === "/channels") {
     return ChannelList;
   }

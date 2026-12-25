@@ -322,7 +322,12 @@
       }
     ],
     "waiting": [],
-    "session": "hs_work_lamp"
+    "session": "hs_work_lamp",
+    "agent": {
+      "harness": "codex",
+      "model": "gpt-6.3-astra",
+      "effort": "medium"
+    }
   },
   "/v2/tasks/tk_garden": {
     "version": 1,
@@ -490,7 +495,12 @@
       }
     ],
     "waiting": [],
-    "session": "hs_work_garden"
+    "session": "hs_work_garden",
+    "agent": {
+      "harness": "codex",
+      "model": "gpt-6.3-astra",
+      "effort": "medium"
+    }
   },
   "/v2/tasks/tk_trip": {
     "version": 1,
@@ -667,7 +677,12 @@
       }
     ],
     "waiting": [],
-    "session": "hs_work_trip"
+    "session": "hs_work_trip",
+    "agent": {
+      "harness": "codex",
+      "model": "gpt-6.3-astra",
+      "effort": "medium"
+    }
   },
   "/v2/tasks/tk_backup": {
     "version": 1,
@@ -734,7 +749,12 @@
       }
     ],
     "waiting": [],
-    "session": "hs_work_backup"
+    "session": "hs_work_backup",
+    "agent": {
+      "harness": "codex",
+      "model": "gpt-6.3-astra",
+      "effort": "medium"
+    }
   },
   "/v2/tasks/tk_crash": {
     "version": 1,
@@ -834,7 +854,12 @@
       }
     ],
     "waiting": [],
-    "session": "hs_work_crash"
+    "session": "hs_work_crash",
+    "agent": {
+      "harness": "codex",
+      "model": "gpt-6.3-astra",
+      "effort": "medium"
+    }
   },
   "/v2/tasks/tk_changelog": {
     "version": 1,
@@ -907,6 +932,11 @@
       }
     ],
     "waiting": [],
-    "session": "hs_work_changelog"
+    "session": "hs_work_changelog",
+    "agent": {
+      "harness": "codex",
+      "model": "gpt-6.3-astra",
+      "effort": "medium"
+    }
   }
 }

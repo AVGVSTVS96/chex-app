@@ -1,5 +1,7 @@
 import * as z from "zod/mini";
 
+import { Models } from "../live/agent";
+import type { Agent } from "../live/agent";
 import { CallId, CallList, CallRecord } from "../live/calls";
 import { ChannelDetail, ChannelList, Made } from "../live/channels";
 import type { ChannelId } from "../live/channels";
@@ -81,6 +83,13 @@ export const createChex = ({ request, send, source, upload }: Client) => {
     return task;
   };
 
+  // WHY: a message sent straight after choosing a model must reach chex second.
+  const choosing = new Map<string, Promise<void>>();
+
+  const chosen = async (session: string) => {
+    await choosing.get(session)?.catch(() => null);
+  };
+
   const callSession: SessionAPI = {
     create: async (sdp, voice) => {
       const { session: opened, transport } = await request("/session", Opened, {
@@ -117,6 +126,7 @@ export const createChex = ({ request, send, source, upload }: Client) => {
   return {
     session: callSession,
     media,
+    models: async () => await request("/models", Models),
     notifications: async (installation: string, token: string | null) => {
       await send("/notifications", {
         method: "PUT",
@@ -213,8 +223,10 @@ export const createChex = ({ request, send, source, upload }: Client) => {
         replyTo?: string,
         signal?: AbortSignal,
       ) => {
+        const shared = await mediaOf(picked, signal);
+        await chosen(session);
         await send(`${threadPath(id)}/chat`, {
-          body: { text, key, replyTo, session, run, ...(await mediaOf(picked, signal)) },
+          body: { text, key, replyTo, session, run, ...shared },
           signal,
         });
       },
@@ -224,7 +236,13 @@ export const createChex = ({ request, send, source, upload }: Client) => {
         text?: string,
         signal?: AbortSignal,
       ) => {
+        await chosen(session);
         await send(`${threadPath(id)}/new`, { body: { session, run, work, key, text }, signal });
+      },
+      choose: async ({ id, session }: Conversation, agent: Agent) => {
+        const saving = send(`${threadPath(id)}/agent`, { body: { session, ...agent } });
+        choosing.set(session, saving);
+        await saving;
       },
       stop: async ({ id, session, run }: Conversation) => {
         await send(`${threadPath(id)}/stop`, { body: { session, run } });

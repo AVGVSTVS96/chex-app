@@ -310,6 +310,8 @@ export const metrics = {
       between: 2,
       after: 3,
       text: 9,
+      inset: space[2],
+      wraps: 40,
       lines: 6,
       stop: 11,
       glyph: 17,

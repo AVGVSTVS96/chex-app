@@ -1,0 +1,38 @@
+# The composer's model menu: a choice shows at once, and the composer grows only when its text wraps.
+# Neon has no Max, so choosing it from Max falls back to Extra high.
+# ANSWERS=scripts/duo-sessions.json CHEX=kept scripts/duo tap <ref> scripts/duo-model-taps
+launch chexapp:///chat
+wait 2
+shoot rest
+tap thread-model
+wait 1
+shoot menu
+tap Opus 5.6
+wait 1
+shoot chosen
+tap thread-model
+wait 1
+tap Effort
+wait 1
+shoot effort
+tap Max
+wait 1
+tap thread-model
+wait 1
+tap Gemini 4 Neon
+wait 1
+shoot clamped
+type thread-input Short
+shoot short
+above-keyboard thread-model
+type thread-input  but this one keeps going until it has to wrap onto a second line of the composer and then some more of it
+wait 1
+shoot tall
+above-keyboard thread-model
+relaunch
+wait 2
+shoot draft
+tap thread-send
+wait 1
+absent thread-send
+shoot sent
