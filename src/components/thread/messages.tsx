@@ -29,6 +29,7 @@ import { theme } from "@/theme";
 import { Text } from "@/ui/text";
 import { gutters, metrics, radius, space } from "@/ui/tokens";
 
+import { CopyView } from "../../../modules/markdown";
 import { questionTarget } from "../../../modules/pages/conversation";
 import { Swipe } from "../../../modules/rows";
 
@@ -272,18 +273,23 @@ const Assistant = ({
     <Column alignment="start" spacing={space[3]}>
       {turn.media ? <Media media={turn.media} size="turn" side="start" /> : null}
       {text ? (
-        <Markdown
-          hugs
-          selectable
-          variant="bubble"
-          modifiers={[
-            inBubble,
-            background(theme.card),
-            clipShape("roundedRectangle", radius.bubble),
-          ]}
-        >
-          {text}
-        </Markdown>
+        <Column alignment="start" spacing={0}>
+          <Markdown
+            hugs
+            selectable
+            variant="bubble"
+            modifiers={[
+              inBubble,
+              background(theme.card),
+              clipShape("roundedRectangle", radius.bubble),
+            ]}
+          >
+            {text}
+          </Markdown>
+          {CopyView && text.includes("\n\n") ? (
+            <CopyView text={text} label="Copy reply" color={theme.secondary} />
+          ) : null}
+        </Column>
       ) : null}
       {(turn.files ?? []).map((file) => (
         <ResourceCard key={file.id} file={file} onPress={onDrawer} />

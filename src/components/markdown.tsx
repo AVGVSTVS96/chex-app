@@ -4,6 +4,7 @@ import type { ModifierConfig } from "@expo/ui/swift-ui/modifiers";
 import { Failure } from "@/components/tasks/parts";
 import { openURL, useFailures } from "@/hooks/use-failures";
 import { theme } from "@/theme";
+import { textLook } from "@/ui/text";
 import { radius, space, type } from "@/ui/tokens";
 import type { TextStyle, TextVariant } from "@/ui/tokens";
 
@@ -37,7 +38,7 @@ export const Markdown = ({
   }
 
   const [failed] = Object.values(tries.failed);
-  const look: TextStyle = type[variant];
+  const { lineSpacing = 0 }: TextStyle = type[variant];
 
   return (
     <Column alignment="start" spacing={space[1]} {...(modifiers && { modifiers })}>
@@ -47,8 +48,8 @@ export const Markdown = ({
         lines={lines}
         selectable={selectable}
         hugs={hugs}
-        size={look.fontSize}
-        leading={look.lineSpacing ?? 0}
+        modifiers={textLook({ variant, tone })}
+        leading={lineSpacing}
         gap={gap}
         radius={radius.inner}
         color={theme[tone]}

@@ -6,9 +6,10 @@ interface Props {
   prepended: string | undefined;
   head: number;
   clearance: number;
+  latest: number;
   headColors: readonly string[];
   footColors: readonly string[];
-  children: [messages: ReactElement, dock: ReactElement];
+  children: [messages: ReactElement, dock: ReactElement, toLatest: ReactElement];
 }
 
 export const ConversationView =

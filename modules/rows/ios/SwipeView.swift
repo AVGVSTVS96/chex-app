@@ -315,7 +315,8 @@ extension View {
 
 // A pan that begins only when the finger first moves mostly sideways, toward a side that's given.
 // Scroll views wait for it to fail, which it does on the first vertical movement, so a vertical drag
-// scrolls as ever and a sideways one never moves the list.
+// scrolls as ever and a sideways one never moves the list. A code block or table under the finger
+// scrolls first, until it has no more to show that way.
 private struct Pan: UIGestureRecognizerRepresentable {
   let leading: Bool
   let trailing: Bool
@@ -352,12 +353,26 @@ private struct Pan: UIGestureRecognizerRepresentable {
   final class Coordinator: NSObject, UIGestureRecognizerDelegate {
     var leading = false
     var trailing = false
+    private weak var touched: UIView?
+
+    func gestureRecognizer(_: UIGestureRecognizer, shouldReceive touch: UITouch) -> Bool {
+      touched = touch.view
+      return true
+    }
 
     func gestureRecognizerShouldBegin(_ recognizer: UIGestureRecognizer) -> Bool {
       guard let pan = recognizer as? UIPanGestureRecognizer else { return false }
       let velocity = pan.velocity(in: pan.view)
       guard abs(velocity.x) > abs(velocity.y) else { return false }
-      return velocity.x > 0 ? leading : trailing
+      return (velocity.x > 0 ? leading : trailing) && !scrolls(toStart: velocity.x > 0)
+    }
+
+    private func scrolls(toStart: Bool) -> Bool {
+      var view = touched
+      while let inside = view, !(inside is UIScrollView) { view = inside.superview }
+      guard let scroll = view as? UIScrollView else { return false }
+      let x = scroll.contentOffset.x
+      return toStart ? x > 0 : x < scroll.contentSize.width - scroll.bounds.width
     }
 
     func gestureRecognizer(

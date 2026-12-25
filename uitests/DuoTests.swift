@@ -4,10 +4,12 @@ import XCTest
 // installed chex app, one command a line:
 //   launch <url>          starts the app afresh from a link, and waits until it has drawn and loaded
 //   relaunch              quits and starts the app without a link
+//   text-size <category>  the same, at that iOS text size until the next launch (AccessibilityL, XXXL)
 //   open <url>            opens a link in the running app
 //   tap <query>           taps the element whose id is the query, or whose label holds it; with the
 //                         keyboard up, in the middle of what shows of it above the keyboard
 //   tap-at <x> <y>        taps that point of the window
+//   hold <query>          holds a finger on that element, as to select its text
 //   swipe-back <query>    drags from that element across the screen, the way an edge swipe goes
 //   swipe-edge            drags right from just inside the window's left edge
 //   swipe-left <query>    swipes left across the row, pager or list holding that element: a row's swipe
@@ -143,12 +145,14 @@ final class DuoTests: XCTestCase {
                     }
                 }
                 launchIfNeeded(nextCommand: firstCommand(after: index, in: lines))
-            case "launch", "relaunch":
+            case "launch", "relaunch", "text-size":
                 if command == "launch" {
                     print("duo-launch \(argument)")
                     waitForDuo()
                 } else {
                     app.terminate()
+                    app.launchArguments = command == "text-size"
+                        ? ["-UIPreferredContentSizeCategoryName", "UICTContentSizeCategory\(argument)"] : []
                     app.launch()
                 }
                 XCTAssertTrue(app.wait(for: .runningForeground, timeout: 20), "\(argument) didn't open the app")
@@ -174,6 +178,12 @@ final class DuoTests: XCTestCase {
                 touch()
                 app.windows.firstMatch.coordinate(withNormalizedOffset: .zero)
                     .withOffset(CGVector(dx: point[0], dy: point[1])).tap()
+                settled = false
+            case "hold":
+                if let found = element(argument) {
+                    touch()
+                    found.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.5)).press(forDuration: 1)
+                }
                 settled = false
             case "swipe-back":
                 if let found = element(argument) {

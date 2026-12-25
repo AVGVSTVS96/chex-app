@@ -27,6 +27,7 @@ import { conversationKey } from "@/live/read";
 import { taskTitle } from "@/live/task-list";
 import type { TaskItem } from "@/live/task-list";
 import type { ReplyTarget } from "@/live/tasks";
+import { GlassButton } from "@/ui/glass-button";
 import { Text } from "@/ui/text";
 import { gaps, mask, metrics, gutters } from "@/ui/tokens";
 
@@ -97,9 +98,14 @@ export const Conversation = ({
   const agent = useAgent(channel);
   const draft = conversationKey(channel);
   const [replying, setReplying] = useReply(draft);
+  const [latest, setLatest] = useState(0);
   const chat = variant === "chat";
   const placeholder = chat ? "Message chex" : "Add a reply";
   const closed = taskTitle(channel).sign === "done";
+
+  const toLatest = () => {
+    setLatest((times) => times + 1);
+  };
 
   const stop: Idle = { label: "Stop", testID: "thread-stop", onPress: execution.stop };
 
@@ -113,7 +119,13 @@ export const Conversation = ({
       return true;
     }
 
-    return onSend?.(first ?? text, media, quote, first !== undefined) ?? false;
+    const sent = onSend?.(first ?? text, media, quote, first !== undefined) ?? false;
+
+    if (sent) {
+      toLatest();
+    }
+
+    return sent;
   };
 
   return (
@@ -123,6 +135,7 @@ export const Conversation = ({
         prepended={prepended}
         head={chat ? metrics.chat.head : metrics.head.under}
         clearance={metrics.chat.foot}
+        latest={latest}
         headColors={mask.chat.head}
         footColors={mask.chat.foot}
       >
@@ -167,6 +180,14 @@ export const Conversation = ({
               setReplying(null);
             }}
             onSend={closed || !onSend || execution.busy ? undefined : send}
+          />
+        </Column>
+        <Column alignment="end" spacing={0} modifiers={[padding({ trailing: gutters.dock })]}>
+          <GlassButton
+            icon="latest"
+            label="Latest message"
+            testID="thread-latest"
+            onPress={toLatest}
           />
         </Column>
       </ConversationView>
