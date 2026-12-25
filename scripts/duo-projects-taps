@@ -16,8 +16,6 @@ settle
 frame drawer-head
 tap activity-direct
 settle
-frame drawer-activity
-settle
 frame Read the planting list
 tap drawer-close
 settle
@@ -170,9 +168,7 @@ selected tasks-tab
 frame All beds covered
 tap thread-header
 settle
-frame drawer-activity
-settle
-tap drawer-earlier
+tap update-step:hs_closed:1
 settle
 frame Read the frost forecast
 shoot earlier-task
@@ -185,9 +181,7 @@ selected chat-tab
 frame All beds covered
 tap thread-header
 settle
-frame drawer-activity
-settle
-tap drawer-earlier
+tap update-step:hs_closed:1
 settle
 frame Read the frost forecast
 tap drawer-close
