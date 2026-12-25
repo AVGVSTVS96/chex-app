@@ -286,7 +286,9 @@ const Assistant = ({
           >
             {text}
           </Markdown>
-          {CopyView && <CopyView text={text} label="Copy reply" color={theme.secondary} />}
+          {CopyView && text.includes("\n\n") ? (
+            <CopyView text={text} label="Copy reply" color={theme.secondary} />
+          ) : null}
         </Column>
       ) : null}
       {(turn.files ?? []).map((file) => (
