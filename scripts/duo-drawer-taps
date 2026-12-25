@@ -8,7 +8,7 @@ tap worker-a_cabin
 frame Open three listings
 tap drawer-back
 absent Open three listings
-tap drawer-activity
+tap update-step:t1
 shoot activity
 tap step-t3
 frame Sun free after 2

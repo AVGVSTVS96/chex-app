@@ -8,7 +8,7 @@ import { Glyph } from "@/components/glyph";
 import { closeDrawer } from "@/hooks/use-drawer";
 import { useTaskList } from "@/hooks/use-tasks";
 import type { Channel, ChannelDetail } from "@/live/channels";
-import { activityOf, plain } from "@/live/drawer";
+import { plain } from "@/live/drawer";
 import { activeWork, activityGroups, SIGN_TONE } from "@/live/task-list";
 import type { TaskItem, TaskLine } from "@/live/task-list";
 import { hairline, theme } from "@/theme";
@@ -30,14 +30,12 @@ export const openConversation = (item: TaskItem, ask?: string) => {
 
 type Visit = (id: TaskItem["id"], overview: boolean) => void;
 
-const directWork = (channel: Channel, detail: ChannelDetail | undefined) => {
+const directWork = (channel: Channel) => {
   const doing = activeWork(channel, [])?.doing[0];
-  const latest = detail ? activityOf(detail, 1).rows[0] : undefined;
-  const action = doing === "Working" ? undefined : doing;
-  const preview = action ?? latest?.text ?? "";
-  const heading = action === undefined ? `${channel.name} activity` : "Working now";
 
-  return { heading, preview };
+  return doing === undefined
+    ? { heading: `${channel.name} activity`, preview: channel.live?.line ?? "" }
+    : { heading: "Working now", preview: doing === "Working" ? "" : doing };
 };
 
 export const Overview = ({
@@ -56,10 +54,12 @@ export const Overview = ({
   const groups = activityGroups(channel, items ?? [], channels ?? []);
 
   if (!general && items && !offline && !groups.length && detail) {
-    return children;
+    const used = detail.steps.length > 0 || detail.workers.length > 0 || detail.ask !== undefined;
+
+    return used ? children : <Text style={styles.note}>Nothing here yet</Text>;
   }
 
-  const { heading, preview } = directWork(channel, detail);
+  const { heading, preview } = directWork(channel);
 
   return (
     <>
@@ -167,7 +167,7 @@ const Group = ({
             }
           }}
         >
-          <LookMark look={MARKS[sign]} />
+          <LookMark look={sign === "idle" && item.status !== "ready" ? "paused" : MARKS[sign]} />
           <View style={styles.words}>
             <Text style={styles.title}>{name}</Text>
             {preview ? (

@@ -2,7 +2,7 @@ import assert from "node:assert/strict";
 import test from "node:test";
 
 import { Channel } from "../src/live/channels";
-import { asksOf, activityOf, leadOf, progressOf, resourceOf, updatesOf } from "../src/live/drawer";
+import { asksOf, leadOf, progressOf, resourceOf, timelineOf } from "../src/live/drawer";
 import {
   activityGroups,
   running,
@@ -152,7 +152,7 @@ test("a suggestion can have evidence without steps or a session", () => {
 
   assert.equal(leadOf(detail)?.at, at);
   assert.equal(progressOf(detail).steps.length, 0);
-  const updates = updatesOf(detail, new Date(at));
+  const updates = timelineOf(detail, new Date(at)).rows;
   assert.equal(updates.length, 1);
   assert.match(nth(updates, 0).note, /Timetable/u);
 });
@@ -182,15 +182,17 @@ test("the drawer shows task steps, open questions and updates even when their ID
   assert.equal(leadOf(detail)?.text, work.description);
   assert.deepEqual(progressOf(detail).bar, ["done", "running"]);
   assert.deepEqual(activeWork(detail.task, []), { doing: ["Checking fares"], workers: 0 });
-  assert.equal(activityOf(detail, 3).rows[0]?.text, "Train times");
-  const updates = updatesOf(detail, new Date(at));
+  const { rows } = timelineOf(detail, new Date(at));
   assert.deepEqual(
     asksOf(detail).map((ask) => ask.question),
     ["Any time?"],
   );
   assert.deepEqual(
-    updates.map((update) => update.text),
-    ["Dates confirmed"],
+    rows.map((row) => [row.text, row.rows.map((step) => step.text), row.current]),
+    [
+      ["", ["Train times"], true],
+      ["Dates confirmed", [], false],
+    ],
   );
 });
 
@@ -290,7 +292,7 @@ test("a pending decision doesn't hide ongoing execution or its Stop action", () 
   );
 });
 
-test("General groups active tasks by project and project activity excludes unrelated work", () => {
+test("General groups open tasks by project, answered ones last, and project activity excludes unrelated work", () => {
   const general = Channel.parse({ ...project, id: "ch_general", kind: "general", name: "General" });
 
   const items = [
@@ -310,7 +312,7 @@ test("General groups active tasks by project and project activity excludes unrel
 
   assert.deepEqual(groups(general), [
     [null, ["tk_ask"]],
-    [project.id, ["tk_trip", "tk_ready"]],
+    [project.id, ["tk_trip", "tk_ready", "tk_idle"]],
   ]);
-  assert.deepEqual(groups(project), [[project.id, ["tk_trip", "tk_ready"]]]);
+  assert.deepEqual(groups(project), [[project.id, ["tk_trip", "tk_ready", "tk_idle"]]]);
 });

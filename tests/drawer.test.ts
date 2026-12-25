@@ -7,7 +7,7 @@ import * as z from "zod/mini";
 import { ChannelDetail, signOf } from "../src/live/channels";
 import type { ChannelLive } from "../src/live/channels";
 import {
-  activityOf,
+  answerOf,
   asksOf,
   repliesAfter,
   operationsOf,
@@ -19,7 +19,7 @@ import {
   spansOf,
   standingLine,
   stepLook,
-  updatesOf,
+  timelineOf,
   workersOf,
 } from "../src/live/drawer";
 import { clock } from "../src/live/tasks";
@@ -184,36 +184,83 @@ test("a retry keeps the earlier worker's report and steps available", () => {
   assert.deepEqual(rows[1]?.steps, stopped.steps);
 });
 
-test("updates are what the agent said as it worked, beside answers and results, newest first", () => {
+test("the timeline is what the agent said, with the work it did under it, newest first", () => {
   assert.equal(asksOf(detailOf("ch_lamp"))[0]?.question, "Warm or cool bulb for the porch?");
-  assert.deepEqual(
-    updatesOf(detailOf("ch_trip"), now).map(({ text }) => text),
-    ["Replied with the booking."],
-    "replies stay in the chat",
-  );
+
+  const garden = taskOf("tk_garden");
+  const [first] = garden.activity;
+  assert.ok(first);
+
+  const step = (id: string, kind: "think" | "say" | "run", minute: string) => ({
+    ...first,
+    id,
+    kind,
+    text: id,
+    at: `2026-12-08T08:${minute}:00.000Z`,
+    state: "done" as const,
+  });
 
   const entry = { source: null, at: "2026-12-08T08:45:00.000Z" };
 
   const detail = {
-    ...taskOf("tk_garden"),
+    ...garden,
+    activity: [
+      step("build", "run", "44"),
+      step("test", "run", "43"),
+      step("Fixing it", "think", "42"),
+      step("Here is what I found", "say", "41"),
+      step("read", "run", "40"),
+      step("Looking", "think", "39"),
+      step("start", "run", "38"),
+    ],
     updates: [
       { ...entry, id: "1", kind: "started", text: "Started" },
       { ...entry, id: "2", kind: "ask_answered", text: "Which shop? — The nearer one" },
       { ...entry, id: "3", kind: "ready", text: "The plan fits.", at: "2026-12-08T08:50:00.000Z" },
+      { ...entry, id: "4", kind: "ready", text: "Ready", at: "2026-12-08T08:51:00.000Z" },
     ],
   };
 
-  const updates = updatesOf(detail, now);
+  const { count, rows } = timelineOf(detail, now);
+  assert.equal(count, "4 steps");
   assert.deepEqual(
-    updates.map(({ yours, note }) => [yours, note]),
+    rows.map((row) => [row.text, row.rows.map(({ text }) => text), row.yours]),
     [
-      [false, shownAt("2026-12-08T08:50:00.000Z")],
-      [true, shownAt("2026-12-08T08:45:00.000Z")],
-      [false, shownAt("2026-12-08T08:40:40.000Z")],
+      ["The plan fits.", [], false],
+      ["Which shop? — The nearer one", [], true],
+      ["Fixing it", ["build", "test"], false],
+      ["Looking", ["read"], false],
+      ["", ["start"], false],
     ],
+    "replies stay in the chat, and a status with nothing to say is left out",
   );
-  assert.equal(updates[0]?.text, "The plan fits.");
-  assert.match(updates[2]?.text ?? "", /^Two things can run side by side/u);
+  assert.deepEqual(
+    rows.map((row) => row.current),
+    [false, false, true, false, false],
+  );
+});
+
+test("a task that isn't running opens on its last reply", () => {
+  const garden = taskOf("tk_garden");
+
+  const turns = [
+    { from: "chex" as const, text: "Started." },
+    { from: "chex" as const, text: "It fits." },
+    { from: "me" as const, text: "thanks" },
+  ];
+
+  const ready = {
+    ...garden,
+    task: { ...garden.task, runState: "idle" as const, status: "ready" as const },
+  };
+
+  assert.equal(answerOf(ready, turns)?.text, "It fits.");
+  assert.equal(answerOf(garden, turns), undefined, "while it works, the last reply is an old one");
+  assert.equal(
+    answerOf(detailOf("ch_garden"), turns),
+    undefined,
+    "a project's reply is in its chat",
+  );
 });
 
 test("a resource says what it is and how big", () => {
@@ -230,29 +277,25 @@ test("a resource says what it is and how big", () => {
   );
 });
 
-test("activity is the tools chex ran, newest first, with how many came before", () => {
-  const trip = activityOf(detailOf("ch_trip"), 3);
-  assert.equal(trip.count, "5 steps · 1 failed", "what it said or thought is not a step");
+test("each step says how it went", () => {
+  const stepsOf = (id: string) =>
+    timelineOf(detailOf(id), now).rows.flatMap((moment) => moment.rows);
+
+  assert.equal(timelineOf(detailOf("ch_trip"), now).count, "5 steps · 1 failed");
   assert.deepEqual(
-    trip.rows.map((row) => [row.tool, row.text, row.preview]),
+    stepsOf("ch_trip")
+      .slice(0, 3)
+      .map((row) => [row.tool, row.text, row.preview]),
     [
       ["Web", "Open pinehollow.example/book", ""],
       ["Edit", "Write notes/packing.md", ""],
       ["Run", "Check the calendar for the weekend", ""],
     ],
   );
-  assert.equal(trip.earlier, 2);
-
-  const all = activityOf(detailOf("ch_trip"), 6);
+  assert.equal(stepsOf("ch_garden")[0]?.preview, "running");
+  assert.equal(stepsOf("ch_backup")[0]?.preview, "failed");
   assert.deepEqual(
-    all.rows.filter((row) => row.failed).map((row) => row.preview),
-    ["failed"],
-  );
-  assert.equal(all.earlier, 0);
-  assert.equal(activityOf(detailOf("ch_garden"), 6).rows[0]?.preview, "running");
-  assert.equal(activityOf(detailOf("ch_backup"), 6).rows[0]?.preview, "failed");
-  assert.deepEqual(
-    activityOf(detailOf("ch_sync"), 6).rows.map((row) => row.preview),
+    stepsOf("ch_sync").map((row) => row.preview),
     ["exit 65", ""],
     "nothing is running once the session has stopped",
   );
@@ -262,7 +305,7 @@ test("opening activity preserves the full command, multiline output and failure 
   const trip = detailOf("ch_trip");
   const command = "Check all dates\nincluding Saturday and Sunday";
   const steps = trip.steps.map((step) => ({ ...step, detail: command }));
-  const { rows } = activityOf({ ...trip, steps }, Infinity);
+  const rows = timelineOf({ ...trip, steps }, now).rows.flatMap((moment) => moment.rows);
   assert.equal(rows[0]?.result, "Confirmation PH-2291");
   assert.equal(rows[0]?.detail, command);
   assert.equal(rows.find((row) => row.id === "t3")?.result, "Sat free\nSun free after 2");
