@@ -107,7 +107,9 @@ final class SidebarView: ExpoView, UIGestureRecognizerDelegate {
     moving = true
     moves += 1
     show(true)
+    // iOS places the tab bar again as the keyboard leaves, so that happens before the app slides.
     window?.endEditing(true)
+    window?.layoutIfNeeded()
   }
 
   private func settle(_ open: Bool, velocity: CGFloat, reveal: Bool) {
