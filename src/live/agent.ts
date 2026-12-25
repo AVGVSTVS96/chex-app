@@ -4,25 +4,30 @@ export const Agent = z.object({ harness: z.string(), model: z.string(), effort: 
 
 export type Agent = z.infer<typeof Agent>;
 
-const Model = z.object({ harness: z.string(), model: z.string(), name: z.string() });
+const Model = z.object({
+  harness: z.string(),
+  model: z.string(),
+  name: z.string(),
+  efforts: z.array(z.string()),
+});
 
-type Model = z.infer<typeof Model>;
+export type Model = z.infer<typeof Model>;
 
-export const Models = z.object({ models: z.array(Model), efforts: z.array(z.string()) });
+export const Models = z.object({ models: z.array(Model) });
 
-export type Models = z.infer<typeof Models>;
+export const sameAgent = (a: Agent, b: Agent) =>
+  a.harness === b.harness && a.model === b.model && a.effort === b.effort;
 
-export const sameAgent = (a: Agent | undefined, b: Agent | undefined) =>
-  a?.harness === b?.harness && a?.model === b?.model && a?.effort === b?.effort;
+// WHY: efforts run from low to high, and a model may stop short of the one in use.
+export const switchTo = ({ harness, model, efforts }: Model, { effort }: Agent): Agent => ({
+  harness,
+  model,
+  effort: efforts.includes(effort) ? effort : (efforts.at(-1) ?? effort),
+});
 
-const capital = (word: string) => word.slice(0, 1).toUpperCase() + word.slice(1);
+export const effortName = (effort: string) =>
+  effort === "xhigh" ? "Extra high" : effort.slice(0, 1).toUpperCase() + effort.slice(1);
 
-export const modelsByHarness = (models: Model[]) =>
-  [...new Set(models.map(({ harness }) => harness))].map((harness) => ({
-    name: capital(harness),
-    models: models.filter((model) => model.harness === harness),
-  }));
-
-export const effortName = (effort: string) => (effort === "xhigh" ? "Extra high" : capital(effort));
-
-export const familyOf = (name: string) => name.split(" ").find((word) => !/\d/u.test(word)) ?? name;
+// WHY: "GPT-6.3 Astra" and "Opus 5.6" go by "Astra" and "Opus" where there's only room for a word.
+export const familyOf = (name: string) =>
+  name.split(" ").findLast((word) => !/\d/u.test(word)) ?? name;

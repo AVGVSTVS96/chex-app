@@ -763,6 +763,38 @@ test("an upload that finishes after Stop cannot post its first message or leave 
   assert.deepEqual(posted, [`${chexUrl}/v2/tasks/tk_demo/stop`]);
 });
 
+test("a message sent right after choosing a model reaches chex second", async () => {
+  const saving = Promise.withResolvers<undefined>();
+  const reached: string[] = [];
+
+  const { chat } = createChex(
+    createClient({
+      url: chexUrl,
+      fetch: async (input) => {
+        const path = urlOf(input);
+
+        if (path.endsWith("/agent")) {
+          await saving.promise;
+        }
+
+        reached.push(path);
+
+        return new Response(null, { status: 204 });
+      },
+    }),
+  );
+
+  const agent = { harness: "claude", model: "claude-opus-5-6", effort: "high" };
+  const sent = [chat.choose(thread, agent), chat.send(thread, "Go", "go")];
+  saving.resolve(undefined);
+  await Promise.all(sent);
+
+  assert.deepEqual(
+    reached.map((path) => path.split("/").at(-1)),
+    ["agent", "chat"],
+  );
+});
+
 test("an unchanged watch immediately re-arms without publishing an empty chat", async () => {
   const controller = new AbortController();
   const calls: string[] = [];

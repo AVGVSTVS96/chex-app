@@ -223,9 +223,10 @@ export const createChex = ({ request, send, source, upload }: Client) => {
         replyTo?: string,
         signal?: AbortSignal,
       ) => {
+        const shared = await mediaOf(picked, signal);
         await chosen(session);
         await send(`${threadPath(id)}/chat`, {
-          body: { text, key, replyTo, session, run, ...(await mediaOf(picked, signal)) },
+          body: { text, key, replyTo, session, run, ...shared },
           signal,
         });
       },
