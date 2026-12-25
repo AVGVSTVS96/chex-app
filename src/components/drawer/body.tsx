@@ -23,20 +23,26 @@ import { timeOfDay } from "@/live/calls";
 import {
   operationsOf,
   asksOf,
+  answerOf,
   repliesAfter,
-  activityOf,
   resourceOf,
   leadOf,
   plain,
   progressOf,
   spansOf,
-  updatesOf,
+  timelineOf,
+  whenOf,
   workersOf,
 } from "@/live/drawer";
-import type { DrawerDetail, Look, Resource as FileResource, activityRow } from "@/live/drawer";
-import { activeWork } from "@/live/task-list";
+import type {
+  DrawerDetail,
+  Look,
+  Resource as FileResource,
+  TimelineRow,
+  activityRow,
+} from "@/live/drawer";
 import type { TaskItem } from "@/live/task-list";
-import { clock, startOfDay, took } from "@/live/tasks";
+import { took } from "@/live/tasks";
 import { motion } from "@/motion";
 import { hairline, theme } from "@/theme";
 import { Host } from "@/ui/host";
@@ -65,14 +71,10 @@ export const DrawerBody = ({
   const progress = progressOf(detail);
   const workers = workersOf(detail, now);
 
-  const [all, setAll] = useState(false);
-  const updates = updatesOf(detail, now);
-  const shown = all ? updates : updates.slice(0, drawer.updates.shown);
-  const automatic = showRecent(detail, updates.length);
-
   return (
     <>
       {lead ? <Lead suggested={suggested} text={lead.text} at={lead.at} now={now} /> : null}
+      <Answer item={item} detail={detail} now={now} />
       {asks.map((ask) => (
         <Pressable
           key={ask.id}
@@ -113,49 +115,6 @@ export const DrawerBody = ({
           ))}
         </Section>
       ) : null}
-      {!progress.steps.length && <Current item={item} detail={detail} automatic={automatic} />}
-      {automatic && <Activity detail={detail} initialOpen />}
-      {updates.length ? (
-        <Section name="Updates" count={String(updates.length)}>
-          {shown.map((update, i) => (
-            <Line
-              key={update.id}
-              mark={<Dot yours={update.yours} />}
-              join={i < shown.length - 1 ? "dot" : undefined}
-            >
-              <Details
-                testID={`update-${update.id}`}
-                renderSummary={(open) => (
-                  <>
-                    {open ? null : (
-                      <Text numberOfLines={2} style={styles.line}>
-                        {plain(update.text)}
-                      </Text>
-                    )}
-                    <Text style={styles.note}>{update.note}</Text>
-                  </>
-                )}
-              >
-                <Report text={update.text} />
-              </Details>
-            </Line>
-          ))}
-          {updates.length > drawer.updates.shown ? (
-            <Pressable
-              accessibilityRole="button"
-              testID="drawer-updates"
-              hitSlop={space[2]}
-              onPress={() => {
-                setAll(!all);
-              }}
-            >
-              <Text style={styles.note}>
-                {all ? "Show fewer" : `Show all ${updates.length} updates`}
-              </Text>
-            </Pressable>
-          ) : null}
-        </Section>
-      ) : null}
       {workers.rows.length ? (
         <Section name="Workers" count={workers.count}>
           {workers.rows.map((worker) => (
@@ -185,8 +144,7 @@ export const DrawerBody = ({
           ))}
         </Section>
       ) : null}
-
-      {!automatic && <Activity detail={detail} />}
+      <Timeline detail={detail} now={now} />
       {files.length ? (
         <Section name="Resources" count={String(files.length)}>
           <View style={styles.resources}>
@@ -200,39 +158,95 @@ export const DrawerBody = ({
   );
 };
 
-const showRecent = (detail: DrawerDetail, updates: number) =>
-  !detail.workers.length && ("channel" in detail || (!updates && !detail.task.steps.length));
+// WHY: the chat keeps the whole reply. A task's drawer opens on what came of the request.
+const Answer = ({ item, detail, now }: { item: TaskItem; detail: DrawerDetail; now: Date }) => {
+  const { chat } = useChatSnapshot(item, true);
+  const answer = answerOf(detail, chat?.turns ?? []);
 
-const Current = ({
-  item,
-  detail,
-  automatic,
-}: {
-  item: TaskItem;
-  detail: DrawerDetail;
-  automatic: boolean;
-}) => {
-  const doing = activeWork(item, [])?.doing[0] ?? "";
-
-  if (
-    !doing ||
-    doing === "Working" ||
-    doing === leadOf(detail)?.text ||
-    (automatic && doing === activityOf(detail, 1).rows[0]?.text)
-  ) {
+  if (!answer) {
     return null;
   }
 
-  return <Text style={styles.none}>{plain(doing)}</Text>;
+  return (
+    <Section name="Latest reply" count={answer.at === undefined ? "" : whenOf(answer.at, now)}>
+      <Details
+        testID="drawer-answer"
+        renderSummary={(open) =>
+          open ? (
+            <Text style={styles.note}>Show less</Text>
+          ) : (
+            <Host matchContents={{ vertical: true }} pointerEvents="none">
+              <Markdown inline lines={drawer.answer.lines}>
+                {answer.text}
+              </Markdown>
+            </Host>
+          )
+        }
+      >
+        <Report text={answer.text} />
+      </Details>
+    </Section>
+  );
 };
 
-const updatedAt = (at: string, now: Date) => {
-  const when = new Date(at);
+const Timeline = ({ detail, now }: { detail: DrawerDetail; now: Date }) => {
+  const [all, setAll] = useState(false);
+  const { count, rows } = timelineOf(detail, now);
+  const shown = all ? rows : rows.slice(0, drawer.updates.shown);
 
-  return when.getTime() >= startOfDay(now)
-    ? timeOfDay(at)
-    : `${clock(when, now)}, ${timeOfDay(at)}`;
+  if (!rows.length) {
+    return null;
+  }
+
+  return (
+    <Section name="Activity" count={count}>
+      {shown.map((row, i) => (
+        <Line
+          key={row.id}
+          mark={row.current ? <LookMark look="running" /> : <Dot yours={row.yours} />}
+          join={i < shown.length - 1 ? "dot" : undefined}
+        >
+          <Details
+            testID={`update-${row.id}`}
+            renderSummary={(open) => <Said row={row} open={open} />}
+          >
+            {row.text ? <Report text={row.text} /> : null}
+            {row.rows.length ? (
+              <View testID="drawer-activity-steps" style={styles.block}>
+                {row.rows.map((step) => (
+                  <Step key={step.id} row={step} />
+                ))}
+              </View>
+            ) : null}
+          </Details>
+        </Line>
+      ))}
+      {rows.length > drawer.updates.shown ? (
+        <Pressable
+          accessibilityRole="button"
+          testID="drawer-updates"
+          hitSlop={space[2]}
+          onPress={() => {
+            setAll(!all);
+          }}
+        >
+          <Text style={styles.note}>{all ? "Show fewer" : `Show all ${rows.length}`}</Text>
+        </Pressable>
+      ) : null}
+    </Section>
+  );
 };
+
+const Said = ({ row, open }: { row: TimelineRow; open: boolean }) => (
+  <>
+    {open && row.text ? null : (
+      <Text numberOfLines={2} style={styles.line}>
+        {plain(row.text || (row.rows[0]?.text ?? ""))}
+      </Text>
+    )}
+    <Text style={styles.note}>{row.note}</Text>
+  </>
+);
 
 const Fold = ({
   children,
@@ -304,7 +318,7 @@ const Lead = ({
     ) : null}
     <Text
       style={[styles.note, styles.updated]}
-    >{`${suggested ? "Noticed" : "Updated"} ${updatedAt(at, now)}`}</Text>
+    >{`${suggested ? "Noticed" : "Updated"} ${whenOf(at, now)}`}</Text>
   </View>
 );
 
@@ -597,6 +611,8 @@ const OPERATION_ICON = {
 
 const Step = ({ row }: { row: ReturnType<typeof activityRow> }) => {
   const { detail = "", result = "" } = row;
+  // WHY: Codex sends a command with no description, so the command is all there is to show.
+  const bare = row.kind === "run" && !detail;
 
   const elapsed = row.end === undefined ? 0 : Date.parse(row.end) - Date.parse(row.at);
 
@@ -610,7 +626,7 @@ const Step = ({ row }: { row: ReturnType<typeof activityRow> }) => {
       <View style={styles.words}>
         <Text
           numberOfLines={open ? undefined : 2}
-          style={[styles.line, row.failed && styles.failed]}
+          style={[bare ? styles.command : styles.line, row.failed && styles.failed]}
         >
           {row.text}
         </Text>
@@ -629,7 +645,11 @@ const Step = ({ row }: { row: ReturnType<typeof activityRow> }) => {
   );
 
   return (
-    <Details testID={`step-${row.id}`} expandable={!!detail || !!result} renderSummary={heading}>
+    <Details
+      testID={`step-${row.id}`}
+      expandable={bare || !!detail || !!result}
+      renderSummary={heading}
+    >
       {detail ? (
         <>
           <Text style={styles.sectionName}>{row.kind === "run" ? "Command" : "Details"}</Text>
@@ -650,25 +670,12 @@ const Step = ({ row }: { row: ReturnType<typeof activityRow> }) => {
   );
 };
 
-const activityTitle = (detail: DrawerDetail) => ("task" in detail ? "Task activity" : "Activity");
-
-const Activity = (props: { detail: DrawerDetail; initialOpen?: boolean } | { worker: Worker }) => {
-  const [open, setOpen] = useState("worker" in props || props.initialOpen === true);
+const Activity = ({ worker }: { worker: Worker }) => {
+  const [open, setOpen] = useState(true);
   const [expanded, setExpanded] = useState(false);
-
-  const limit =
-    "detail" in props && props.initialOpen === true
-      ? drawer.activity.recent
-      : drawer.activity.shown;
-
-  const shown = expanded ? Infinity : limit;
-
-  const { count, rows, earlier } =
-    "worker" in props
-      ? operationsOf(props.worker.steps, props.worker.look === "running", shown)
-      : activityOf(props.detail, shown);
-
-  const title = "worker" in props ? "Worker activity" : activityTitle(props.detail);
+  const shown = expanded ? Infinity : drawer.activity.shown;
+  const { count, rows, earlier } = operationsOf(worker.steps, worker.look === "running", shown);
+  const title = "Worker activity";
 
   if (!rows.length) {
     return null;
@@ -763,7 +770,6 @@ const styles = StyleSheet.create({
   note: { ...textOf("caption"), color: theme.secondary },
   failed: { color: theme.danger },
   name: { flex: 1 },
-  none: { ...textOf("detail"), color: theme.secondary, paddingTop: space[2] },
   resources: { paddingTop: space[0.5] },
   resource: {
     flexDirection: "row",
@@ -791,4 +797,5 @@ const styles = StyleSheet.create({
   },
   operation: { flexDirection: "row", gap: space[2], alignItems: "center" },
   mono: { ...textOf("code"), fontFamily: MONO, color: theme.secondary },
+  command: { ...textOf("code"), fontFamily: MONO, color: theme.text },
 });

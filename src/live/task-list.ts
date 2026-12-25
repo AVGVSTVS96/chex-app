@@ -150,13 +150,9 @@ export const activityGroups = (owner: Channel, tasks: Work[], channels: Channel[
   const groups = new Map<Work["channelId"], TaskLine[]>();
 
   for (const line of tasksOf(tasks, channels).now) {
-    const { item, sign } = line;
+    const { item } = line;
 
-    if (
-      !item.sessionId ||
-      (sign === "idle" && item.status !== "ready") ||
-      (owner.kind !== "general" && item.channelId !== owner.id)
-    ) {
+    if (!item.sessionId || (owner.kind !== "general" && item.channelId !== owner.id)) {
       continue;
     }
 

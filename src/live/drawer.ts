@@ -1,8 +1,9 @@
+import { timeOfDay } from "./calls";
 import { signOf } from "./channels";
 import type { Channel, ChannelDetail, ChannelLive } from "./channels";
 import { linkLabel } from "./sidebar";
 import { workSign } from "./task-list";
-import { agentsInOrder, clock, took } from "./tasks";
+import { agentsInOrder, clock, startOfDay, took } from "./tasks";
 import type { AgentTrail, ChatTurn, ReplyFile, StepKind, TaskStep } from "./tasks";
 import { AttachmentPath } from "./work";
 import type { Work, WorkDetail } from "./work";
@@ -53,7 +54,9 @@ export const leadOf = (detail: DrawerDetail) => {
 
   const text = task.description ?? task.line;
 
-  return text !== null && text !== "" ? { text, at: task.updatedAt } : undefined;
+  const at = [task.updatedAt, detail.live?.at ?? ""].sort().at(-1) ?? task.updatedAt;
+
+  return text !== null && text !== "" ? { text, at } : undefined;
 };
 
 // WHY: once a session is idle nothing is running, so a step it left in progress is drawn paused.
@@ -160,30 +163,93 @@ export const asksOf = (detail: DrawerDetail) =>
 
 const stepsOf = (detail: DrawerDetail) => ("task" in detail ? detail.activity : detail.steps);
 
-const LIFECYCLE = new Set(["created", "started"]);
+export const whenOf = (at: string, now: Date) => {
+  const when = new Date(at);
 
-export const updatesOf = (detail: DrawerDetail, now: Date) => {
-  const said = stepsOf(detail)
-    .filter((step) => step.kind === "think")
-    .map(({ id, at, text }) => ({ id: `step:${id ?? at}`, at, text, yours: false, source: null }));
+  return when.getTime() >= startOfDay(now)
+    ? timeOfDay(at)
+    : `${clock(when, now)}, ${timeOfDay(at)}`;
+};
+
+// WHY: a status change with nothing to say repeats the header.
+const STATUS_WORDS = new Set(["Created", "Started", "Ready", "Completed", "Reopened", "Dismissed"]);
+
+interface Moment {
+  id: string;
+  at: string;
+  text: string;
+  yours: boolean;
+  source: string | null;
+  steps: TaskStep[];
+}
+
+// WHY: an agent says what it's about to do and then does it, so each step belongs to the last thing it said.
+const momentsOf = (steps: TaskStep[]) => {
+  const moments: Moment[] = [];
+  let current: Moment | undefined;
+
+  for (const step of steps.toReversed()) {
+    const { id, at, kind } = step;
+
+    if (kind === "say") {
+      current = undefined;
+    } else if (kind === "think" || !current) {
+      const text = kind === "think" ? step.text : "";
+      current = { id: `step:${id ?? at}`, at, text, yours: false, source: null, steps: [] };
+      moments.push(current);
+    }
+
+    if (current && isOperation(step)) {
+      current.steps.unshift(step);
+    }
+  }
+
+  return moments.filter(({ text, steps: done }) => text !== "" || done.length > 0);
+};
+
+export const timelineOf = (detail: DrawerDetail, now: Date) => {
+  const live = liveOf(detail);
+  const active = !!live && live.state !== "idle" && !exited(live);
+  const worked = momentsOf(stepsOf(detail));
+  const latest = worked.at(-1);
 
   const saved = ("task" in detail ? detail.updates : [])
-    .filter((entry) => !LIFECYCLE.has(entry.kind))
-    .map(({ id, at, text, kind, source }) => ({
-      id: `update:${id}`,
-      at,
-      text,
-      yours: kind === "ask_answered",
-      source,
-    }));
+    .filter((entry) => !STATUS_WORDS.has(entry.text))
+    .map(({ id, at, text, kind, source }): Moment => {
+      const yours = kind === "ask_answered";
 
-  return [...said, ...saved]
+      return { id: `update:${id}`, at, text, yours, source, steps: [] };
+    });
+
+  const { count } = operationsOf(stepsOf(detail), active, 0);
+
+  const rows = [...worked, ...saved]
     .sort((a, b) => Date.parse(b.at) - Date.parse(a.at))
-    .map(({ at, source, ...update }) => ({
-      ...update,
-      note: [source, clock(new Date(at), now)].filter(Boolean).join(" · "),
-    }));
+    .map((moment) => {
+      const work = operationsOf(moment.steps, active && moment === latest, Infinity);
+
+      return {
+        ...moment,
+        ...work,
+        current: active && moment === latest,
+        note: [moment.source, whenOf(moment.at, now), moment.steps.length ? work.count : ""]
+          .filter(Boolean)
+          .join(" · "),
+      };
+    });
+
+  return { count, rows };
 };
+
+export type TimelineRow = ReturnType<typeof timelineOf>["rows"][number];
+
+// WHY: while a task runs, its last reply answers an earlier message.
+export const answerOf = (detail: DrawerDetail, turns: ChatTurn[]) =>
+  "task" in detail && ["idle", "done"].includes(workSign(detail.task))
+    ? turns.findLast(
+        ({ from, via, ask, text }) => from === "chex" && !via && !ask && text.trim() !== "",
+      )
+    : undefined;
 
 const FILE_KINDS: [RegExp, string][] = [
   [/^image\//u, "Image"],
@@ -299,17 +365,10 @@ export const activityRow = (step: TaskStep, i: number, active: boolean) => ({
   failed: step.state === "failed",
 });
 
-export const activityOf = (detail: DrawerDetail, shown: number) => {
-  const live = liveOf(detail);
-  const active = !!live && live.state !== "idle" && !exited(live);
-
-  return operationsOf(stepsOf(detail), active, shown);
-};
+const isOperation = ({ kind }: TaskStep) => kind !== "think" && kind !== "say" && kind !== "agent";
 
 export const operationsOf = (steps: TaskStep[], active: boolean, shown: number) => {
-  const acts = steps.filter(
-    (step) => step.kind !== "think" && step.kind !== "say" && step.kind !== "agent",
-  );
+  const acts = steps.filter(isOperation);
 
   const failed = acts.filter((step) => step.state === "failed").length;
 

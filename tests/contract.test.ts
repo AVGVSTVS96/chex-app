@@ -16,7 +16,7 @@ import {
 } from "../src/live/calls";
 import { ChannelDetail, ChannelList } from "../src/live/channels";
 import { quoteOf, said } from "../src/live/chat";
-import { activityOf } from "../src/live/drawer";
+import { timelineOf } from "../src/live/drawer";
 import { pointersIn } from "../src/live/general";
 import { prepend } from "../src/live/history";
 import { selectionOf } from "../src/live/sidebar";
@@ -220,8 +220,8 @@ test("a task in Earlier opens from its own link and has its full history", () =>
   assert.equal(nth(earlier, 0).item.id, task.id);
   assert.equal(past.session, task.sessionId);
   assert.equal(nth(past.turns, 0).text, "All beds covered.");
-  assert.equal(activityOf(sheet, 6).earlier, 1);
-  assert.equal(activityOf(sheet, Infinity).rows.at(-1)?.text, "Read the frost forecast");
+  const steps = timelineOf(sheet, new Date()).rows.flatMap((row) => row.rows);
+  assert.equal(steps.at(-1)?.text, "Read the frost forecast");
   assert.equal(past.sends, false);
 });
 
