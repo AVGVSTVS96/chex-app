@@ -29,3 +29,10 @@ type thread-input  but this one keeps going until it has to wrap onto a second l
 wait 1
 shoot tall
 above-keyboard thread-model
+relaunch
+wait 2
+shoot draft
+tap thread-send
+wait 1
+absent thread-send
+shoot sent

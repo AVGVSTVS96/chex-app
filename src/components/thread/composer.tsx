@@ -65,7 +65,8 @@ export const Composer = ({
   const words = text.trim();
   const sends = !!words || media.length > 0;
   const replyingTo = quote?.id;
-  const [wrapped, setWrapped] = useState(false);
+  // WHY: a saved draft that starts narrow keeps the extra height after it widens.
+  const [wrapped, setWrapped] = useState(text !== "");
   const [tail, setTail] = useState<number>(field.button);
 
   // WHY: text that wraps beside the buttons can fit once it has the full width. Stay tall until it's cleared.
